@@ -11756,6 +11756,13 @@
 = {0F} was trapped by {0D}!
 > {0F}は {0D}で とらわれた!
 
+
+= money
+> おかね
+
+= MONEY
+> おかね
+
 = Preparing the mod "%s" from your game disc...
 > MOD「%s」をゲームディスクから準備しています...
 = The mod "%s" could not be prepared: %s

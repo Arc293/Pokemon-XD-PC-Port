@@ -7,6 +7,22 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.9
+
+- **Nothing changes in how the game plays**: this update brings new tools for mod makers and the next steps of the decompilation. All of the new tools are off unless a mod uses them: without such a mod the game plays exactly like 0.9.8, and your saves and settings are not touched.
+- **More of the original game's code**: another 52 functions of the game are now matched to the original game's own code and the port builds from them (the port's build uses a newer snapshot of that work). You should not see a difference; every check of the game passed with it.
+- **Online: a 0.9.9 game still battles 0.9.8 games** (battle version 13 stays): battles work out exactly as in 0.9.8, so you do not have to update together. Trades are not affected.
+
+**For mod makers:**
+
+- **A mode of your own**: a mod can add a row to the title menu's VS MODE page (next to ONLINE BATTLE when that is offered) that starts a mode with a save of its own, in a room of the mod, and a field-menu entry to leave it. The player's story save is never touched. [Details](modding/story-scripts.md).
+- **A mod's own storage**: a script mod can keep records (whole numbers and short texts) in collections of its own; they go into the save and come back after CONTINUE. [Details](modding/save-extension.md).
+- **Party, PC box and bag**: a script can swap Pokemon between the party and a PC box, put a whole party or bag away and bring it back, open the game's own PC box as a chooser, and learn when a Pokemon was caught and where it went.
+- **Shadow Pokemon of your own**: a mod can fill the disc's empty Shadow rows, make a foe's Pokemon a Shadow Pokemon (with its catch rate), give a Pokemon made to measure (also shiny), and purify a Pokemon from a script. [Details](modding/change-data.md).
+- **Menu and picture helpers**: pages, picks and shops in the game's own windows, a shop that sells for the player's own money, stars and hearts in texts, a small box in the corner of the screen, and your own experience rules. [Details](modding/story-scripts.md).
+
+**Optional mods** (separate downloads, not part of this update): none changed.
+
 ## 0.9.8
 
 - **Fix: three rules did nothing in 0.9.7**: the "No items in battle" challenge, the Nuzlocke rule of one catch per area (a Poke Ball was not refused after the first catch) and the cheat that lets you catch a trainer's Pokemon had no effect in 0.9.7. They work again, as in 0.9.6. Saves and settings are not touched.

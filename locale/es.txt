@@ -12026,6 +12026,12 @@
 = %d%%: Pokemon of trainers become Shadow Pokemon, one per evolution line.
 > %d%%: Pokémon de entrenadores se vuelven Oscuros, uno por línea evolutiva.
 
+= money
+> dinero
+
+= MONEY
+> DINERO
+
 = Draft and offers are not built for a battle on one PC yet. Choose another team source.
 > El draft y las ofertas aún no están listos para un combate en un solo PC. Elige otra fuente de equipo.
 

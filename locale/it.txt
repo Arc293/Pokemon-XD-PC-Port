@@ -12026,6 +12026,12 @@
 = %d%%: Pokemon of trainers become Shadow Pokemon, one per evolution line.
 > %d%%: Pokémon degli allenatori diventano Pokémon Ombra, uno per linea evolutiva.
 
+= money
+> soldi
+
+= MONEY
+> SOLDI
+
 = Draft and offers are not built for a battle on one PC yet. Choose another team source.
 > Draft e offerte non sono ancora pronti per una lotta su un solo PC. Scegli un'altra fonte per la squadra.
 

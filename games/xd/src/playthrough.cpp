@@ -1,3 +1,4 @@
+#include "xd_mod_mode.h"
 #include "xd_forms.h"
 #include "xd_playthrough.h"
 #include "i18n.h"
@@ -31,6 +32,7 @@
 #include "xd_extra_shadows.h"
 #include "xd_rental_box.h"
 #include "xd_pc_boxes.h"
+#include "script_store.h"
 #include "xd_user_folder.h"
 #include "xd_test_run.h"
 #include "xd_xg.h"
@@ -382,6 +384,7 @@ extern "C" void PortXD_PlaythroughBoot(void) {
   PortXD_PlaythroughGuardAdvice();
   xd::memo::RegisterSaveExt();
   xd::shadowrows::RegisterSaveExt();
+  xd::scriptstore::RegisterSaveExt();
   xd::pcboxes::Install();
   if (const char* e = std::getenv("XD_PC_BOXES"); e != nullptr && std::atoi(e) > 8) xd::pcboxes::Configure(std::atoi(e));
   PortXD_SetSaveExtHooks(PortXD_SaveExtBeforeWrite, PortXD_SaveExtAfterWrite, PortXD_SaveExtOnRead);
@@ -2373,6 +2376,7 @@ void PortXD_PlaythroughFrame(void) {
     PortAudio_SetPeakLimiter(plain ? 0 : 1);
   }
   xd::speedrun::Frame();
+  xd::modmode::Frame();
   xd::challenges::Frame();
   xd::mail::Frame();
   xd::forms::PlateFrame();

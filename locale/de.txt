@@ -12026,6 +12026,12 @@
 = %d%%: Pokemon of trainers become Shadow Pokemon, one per evolution line.
 > %d%%: Pokémon von Trainern werden Crypto-Pokémon, eines pro Entwicklungslinie.
 
+= money
+> Geld
+
+= MONEY
+> GELD
+
 = Draft and offers are not built for a battle on one PC yet. Choose another team source.
 > Draft und Angebote gibt es für einen Kampf an einem PC noch nicht. Wähle eine andere Team-Quelle.
 

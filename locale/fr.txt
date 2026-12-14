@@ -12026,6 +12026,12 @@
 = %d%%: Pokemon of trainers become Shadow Pokemon, one per evolution line.
 > %d%% : des Pokémon de dresseurs deviennent Obscurs, un par lignée d'évolution.
 
+= money
+> argent
+
+= MONEY
+> ARGENT
+
 = Draft and offers are not built for a battle on one PC yet. Choose another team source.
 > Le draft et les offres ne sont pas encore prêts pour un combat sur un seul PC. Choisissez une autre source d'équipe.
 

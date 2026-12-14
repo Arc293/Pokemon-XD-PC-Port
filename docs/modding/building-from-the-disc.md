@@ -111,7 +111,7 @@ the place of the script's own function of that name (callers of the old one go t
 end). Calls by name inside the plan reach the new function of that name first, else the script's own. Two more instruction lines: `store SCOPE INDEX`
 and `jnz LABEL` (`plan_ops` in `tools/story/examples/plan_common.py` writes both). A plan with a `replace` needs no `preprocess` start (unless it
 also has a `reach`, which is not allowed together with `replace`). A jump into a function the plan replaces, from outside it, stops the make with "wrong disc".
-Interface 1 and 2 plans work as before.
+Interface 1 and 2 plans work as before. A battle-run example mod's rooms use it (its make script, plans written by `tools/story/examples/battle_run.py --static`): the same bytes as the story tool's whole rooms, 11 of 11.
 
 ## Example: the Battle Tower (`tools/mods/battle-tower/make/make.luau`)
 
