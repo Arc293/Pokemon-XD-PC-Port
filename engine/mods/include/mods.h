@@ -261,6 +261,7 @@ struct LoadResult {
   std::vector<Message> messages;
   bool listWritten = false;
   bool listWriteSkipped = false;
+  std::vector<ModOverride> dataOverrides;
   std::vector<DataChange> dataChanges;
   std::vector<AddedRow> addedRows;
   std::vector<AddedText> addedTexts;

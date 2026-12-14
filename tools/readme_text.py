@@ -197,6 +197,79 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_098 = """New in 0.9.8
+------------
+- Fix: three rules did nothing in 0.9.7: the "No items in battle" challenge, the Nuzlocke rule of one catch per area
+  (a Poke Ball was not refused after the first catch) and the cheat that lets you catch a trainer's Pokemon had no
+  effect in 0.9.7. They work again, as in 0.9.6. Saves and settings are not touched.
+- Every Gen 4 to 7 move works now (with the Gen 4 pack and the Gen 5-7 pack): 206 of the Gen 5-7 pack's moves do what
+  they do in the games. New this time: Bestow, Power Split, Guard Split, Simple Beam, Entrainment, Clear Smog,
+  Incinerate, Echoed Voice, Techno Blast (takes the type of Genesect's Drive), Celebrate, Magnetic Flux, Gear Up,
+  Laser Focus, Autotomize, Shore Up, Floral Healing, Strength Sap, Burn Up, Sparkling Aria, Smack Down, Thousand
+  Arrows, Telekinesis, Final Gambit, Happy Hour, Wide Guard, Quick Guard, Crafty Shield, Mat Block, Wonder Room, Magic
+  Room, Topsy-Turvy, Reflect Type, Electrify, Ion Deluge, Powder, Instruct, Speed Swap, Fusion Flare, Fusion Bolt,
+  Retaliate, Stomping Tantrum, Belch, Throat Chop, Revelation Dance, Spectral Thief, Synchronoise, Moongeist Beam,
+  Sunsteel Strike, Core Enforcer, Phantom Force, Hyperspace Hole, Fairy Lock, and Fling with a power and an effect for
+  the usual items. Moves that hit a Minimized foe for double, the guard moves' wording and Beak Blast's "started
+  heating up" message are in too. Celebrate says "Congratulations" with the trainer's name. All new messages are in
+  English, French, German, Italian, Spanish and Japanese. Status of every move (see the docs folder).
+- Double battles: the moves that need a partner work: After You and Quash change who moves next, Spotlight draws the
+  foes' single-target moves, Hold Hands and Aromatic Mist can be aimed at your partner, Pollen Puff heals your partner
+  instead of hitting it, Floral Healing heals a partner too, and Shell Trap only counts a hit from a foe. The three
+  Pledge moves combine when partners use two different ones in one turn: a sea of fire hurts the foes, a rainbow
+  doubles your extra-effect chances, a swamp cuts the foes' Speed, each for four turns. In single battles these moves
+  fail or hit plainly, as in the games. Ally Switch still fails: the game cannot swap two Pokemon's places. Z-moves
+  are not in this version (planned for 0.10.0).
+- Every Gen 4 to 7 ability works now (149 abilities, and the ones that help a partner in double battles). New or fixed
+  this time: Contrary turns round plain stat moves too (Swords Dance lowers Attack), Big Pecks stops plain stat drops
+  such as Screech, Defiant and Competitive answer right after a stat really fell (and also to the game's own
+  Intimidate), Overcoat, Sand Force, Sand Rush, Ice Body and Snow Cloak take no weather damage they should not take,
+  Long Reach moves no longer set off Rough Skin, Static and the other contact abilities, Analytic works when the
+  Pokemon moves last, Komala's Comatose counts as asleep, Minior's Meteor form takes no status problems, Soul-Heart
+  reacts to every faint, Parental Bond really hits twice, Battle Bond's Ash-Greninja throws its Water Shuriken three
+  times, every Dancer copies a dance move (the fastest first), Infiltrator gets its status moves past a Substitute,
+  and Imposter plays the Transform picture. In double battles Friend Guard, Battery, Telepathy, Victory Star, Sweet
+  Veil, Healer, Receiver, Power of Alchemy, Aroma Veil, Flower Veil and Symbiosis work on the partner. Still missing:
+  a model of its own for Zygarde's Complete Forme. Status of every ability (see the docs folder).
+- A mod you add is not undone by the Gen 4 to 7 rules or the randomizer any more: with the rule set's numbers on
+  (Enhanced XD with Gen 4+ rules), the rules were applied after your mods and rewrote the abilities (and stats and
+  types) a mod had set, so a mod's new ability on Milotic or Gyarados never ran. Now your mods come after every
+  built-in rule and option, the randomizer included, and win where they set the same number. The log says so; with the
+  randomizer, the spoiler log and the New Game page say to share your mods together with the code. A mod can also
+  change a Pokemon that the Gen 4 / Gen 5-7 packs add.
+- A newer version of a place mod you have on is taken quietly: Continue no longer says "carries on without it" when
+  the place mod only got an update.
+- Ultra Sun / Ultra Moon models, limbs and wings (make the models again to get it): an arm or leg no longer twitches
+  or spins for a moment (Meditite's arm, Gabite's limbs; their walk too, which looked like not walking), a bird's
+  second, folded wing no longer stays on screen beside the flapping one (Pidgey, Pidgeot, Spearow ...), and meshes a
+  move switches on and off, such as Torchic's mouth, follow the move. The launcher tells you when your Ultra Sun /
+  Ultra Moon models were made by an older version.
+- Online: a 0.9.8 game only battles another 0.9.8 game (battle version 13), because moves and abilities now work out
+  differently. An older game is refused with a message that the other player needs the same game version. Trades are
+  not affected.
+
+For mod makers:
+- Make interface 3: a mod's make script can put whole new functions in the place of a disc script's own (a `replace`
+  section in a plan, with the new `store` and `jnz` lines). Use `"make_api": 3`; mods written for 1 or 2 come out
+  exactly as before. See docs/modding/building-from-the-disc.md.
+- Change the abilities the game already has: give one of the game's own abilities (ids 1-123, and the Gen 4 pack's)
+  new effects with `"override": true`, without using up one of the few free ability numbers. The game's own effect is
+  switched off, or kept with `"keep_native": true`; a new description line is possible too. Details (see the docs
+  folder).
+- Two Pokemon in one message: in a battle effect's "message", `{user}` is the Pokemon whose ability or move it is, and
+  `{target}` (the same as `{name}`) is the Pokemon the effect acted on, so an Intimidate-like ability can say
+  "{user}'s Quell cut {target}'s Sp. Atk!". A made-up word in braces is now listed as a problem by the mod checker.
+  Details (see the docs folder).
+- hidden_abilities in a battle file can name an ability that a mod defines (by the mod's name). Details (see the docs
+  folder).
+
+Optional mods (separate downloads, not part of this update): More Player Models 1.4.3 (needs 0.9.8): Wes, Brendan, Rui
+and May no longer stand in a T-pose in the visor look that the story switches to after the Snag Machine is stolen;
+remake the heroes from the Extra assets page. Pokemon Follow, Co-op: Player 2, Battle Tower and Safari Zone did not
+change.
+"""
+
+
 NEW_097 = """New in 0.9.7
 ------------
 - Held battle items at Mt. Battle: with Enhanced XD, the Gen 4 pack and the Gen 4 to 7 rules, the Mt. Battle prize
@@ -1335,7 +1408,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_097 + chr(10) + NEW_096 + chr(10) + NEW_095 + chr(10) + NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_098 + chr(10) + NEW_097 + chr(10) + NEW_096 + chr(10) + NEW_095 + chr(10) + NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):

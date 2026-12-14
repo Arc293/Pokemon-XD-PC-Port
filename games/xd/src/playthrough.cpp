@@ -599,6 +599,16 @@ void AfterModsLoaded(const em::LoadResult& result, const fs::path& modsFolder, c
     for (const ep::ModUse* p : ep::PlacesMissing(sCardSetup, LoadedModIds())) {
       if (FoundMod(p->id) != nullptr) sContinueProblems.push_back(Fmt(Tr("the place %s is switched off in the mod list"), (p->name.empty() ? p->id : p->name).c_str()));
     }
+    const std::vector<std::string> updated = ep::AdoptPlaceVersions(sCardSetup, sFound, LoadedModIds());
+    if (!updated.empty()) {
+      std::string list;
+      for (const std::string& u : updated) list += (list.empty() ? "" : ", ") + u;
+      if (WriteSetup(xp::SetupFileFor(sCardId), sCardSetup)) {
+        std::fprintf(stderr, "[playthrough] place version updated in the setup: %s\n", list.c_str());
+      } else {
+        std::fprintf(stderr, "[playthrough] could not write %ls\n", xp::SetupFileFor(sCardId).wstring().c_str());
+      }
+    }
     for (const std::string& p : sContinueProblems) std::fprintf(stderr, "[playthrough] the save's setup: %s\n", p.c_str());
     for (const std::string& n : sContinueNotes) std::fprintf(stderr, "[playthrough] the save's setup (note): %s\n", n.c_str());
   }

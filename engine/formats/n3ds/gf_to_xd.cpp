@@ -596,9 +596,19 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
     m.joints.push_back(j);
   }
   const GfMotion& idle = *sp.mot("idle");
+  std::set<std::string> vis_varies;
+  for (const char* role : {"idle", "hit", "faint", "phys", "special"}) {
+    const GfMotion* mo_ = sp.mot(role);
+    if (!mo_) continue;
+    for (auto& p : mo_->vis) {
+      int on = 0;
+      for (bool b : p.second) on += b ? 1 : 0;
+      if (on != 0 && on != (int)p.second.size()) vis_varies.insert(p.first);
+    }
+  }
   std::map<std::string, int> mat_index;
   for (size_t i = 0; i < gm.materials.size(); i++) mat_index[gm.materials[i].name] = (int)i;
-  auto hidden_mesh = [&](const GfMesh& me) { return mesh_hidden_at_idle(idle, me.name); };
+  auto hidden_mesh = [&](const GfMesh& me) { return mesh_hidden_at_idle(idle, me.name) && !vis_varies.count(me.name); };
   auto drawn = [&](const GfMesh& me, const GfSub& sm) {
     if (hidden_mesh(me)) return false;
     auto it = mat_index.find(sm.name);
@@ -1159,6 +1169,31 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
             ao.tracks.push_back(std::move(t));
           }
       if (!ao.tracks.empty()) an.set_joint(jn[i], std::move(ao));
+    }
+    if (!vis_varies.empty()) {
+      const GfMotion* vmo = sp.mot(slot_role[slot]);
+      if (!vmo) vmo = sp.mot("idle");
+      for (auto& me_ : gm.meshes) {
+        if (!vis_varies.count(me_.name) || !holder.count(me_.name)) continue;
+        const std::vector<bool>* vv = nullptr;
+        for (auto& p : vmo->vis) if (p.first == me_.name) vv = &p.second;
+        std::vector<char> col;
+        for (int k = 0; k <= n; k++) {
+          bool on = true;
+          if (vv && !vv->empty()) {
+            int f = (int)std::nearbyint(sm.src[(size_t)k]);
+            on = (*vv)[(size_t)std::max(0, std::min((int)vv->size() - 1, f))];
+          }
+          col.push_back(on ? 1 : 0);
+        }
+        pbr::AnimObj vo;
+        vo.end = (double)n;
+        Track vt;
+        vt.kind = 11;
+        vt.keys = pbr::vis_keys(col);
+        vo.tracks.push_back(std::move(vt));
+        an.set_joint(holder.at(me_.name), std::move(vo));
+      }
     }
     std::vector<std::array<double, 6>> boxes;
     std::array<double, 6> last{};

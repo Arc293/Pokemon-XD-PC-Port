@@ -3115,7 +3115,8 @@ std::string RowInfo(const SRow& r) {
     return Fmt(Tr("Code: %s. It holds the seed and every switch below, so a friend who uses the same code gets exactly your game: "
                   "same Pokemon, same teams, same items. Share it from the launcher's Save page. Left / right or A: a new random "
                   "seed, which makes a different game. A save keeps its code for good."),
-               s.rCode.c_str());
+               s.rCode.c_str()) + " " +
+           Tr("A mod you turn on wins over the randomizer on the numbers it sets, so share your mods together with the code.");
   case Kind::Starter:
     if (!StarterBlockedWhy().empty()) return StarterBlockedWhy() + " " + Tr("Turn its starter switch off to choose your own.");
     return std::string(Tr("Choosing your starter marks this playthrough as cheats used.")) + " " + Tr("Eevee: the game's own partner Pokemon. Choose: after you name yourself, pick your starter from every Pokemon of this playthrough "
