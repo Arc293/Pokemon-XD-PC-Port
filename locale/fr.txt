@@ -13158,3 +13158,6 @@
 
 = Also, Ultra Sun / Ultra Moon models no longer have limbs that flip or twitch, folded bird wings stay hidden, and meshes a move switches on and off (such as Torchic's mouth) follow the move.
 > De plus, les modèles d'Ultra-Soleil / Ultra-Lune n'ont plus de membres qui se retournent ou tressaillent, les ailes d'oiseau repliées restent cachées, et les parties qu'un mouvement affiche ou masque (par exemple le bec de Poussifeu) suivent le mouvement.
+
+= Also, the flames of Alolan Marowak, Mega Charizard and Mega Blaziken look like flames again (see-through, with their own shape) and no longer like flat orange sheets.
+> De plus, les flammes d'Ossatueur d'Alola, de Méga-Dracaufeu et de Méga-Braségali ressemblent de nouveau à des flammes (transparentes, avec leur propre forme) et non plus à des plaques orange plates.

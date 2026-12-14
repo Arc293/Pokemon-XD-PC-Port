@@ -13182,3 +13182,6 @@
 
 = Also, Ultra Sun / Ultra Moon models no longer have limbs that flip or twitch, folded bird wings stay hidden, and meshes a move switches on and off (such as Torchic's mouth) follow the move.
 > また、ウルトラサン・ウルトラムーンのモデルで、手足が反転したりぴくついたりしなくなり、たたんだ鳥の翼は見えなくなり、わざで出たり消えたりする部分(アチャモの口など)がわざに合わせて動きます。
+
+= Also, the flames of Alolan Marowak, Mega Charizard and Mega Blaziken look like flames again (see-through, with their own shape) and no longer like flat orange sheets.
+> また、アローラガラガラ、メガリザードン、メガバシャーモの炎が、平らなオレンジ色の板ではなく、透け感のある本来の形の炎として表示されます。

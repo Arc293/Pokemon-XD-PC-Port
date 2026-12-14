@@ -197,6 +197,25 @@ Saves, settings, mods, logs and bug reports live in one data folder: {p['data']}
 """
 
 
+NEW_0910 = """New in 0.9.10
+------------
+- Ultra Sun / Ultra Moon models: flames look like flames (make the models again to get it): the fire on Alolan
+  Marowak's bone and head, and the flames of Mega Charizard X, Mega Charizard Y and Mega Blaziken, were drawn as big
+  flat orange sheets. They now keep the flame's own shape, are see-through at the edges, run from yellow at the foot
+  to red at the tip, and flicker. Primal Kyogre's glowing red and yellow patches under its body are yellow and red,
+  not plain white. (If Primal Kyogre looked half see-through and pale in your game, your models were made by a
+  converter older than 0.2.13: the launcher's Make button makes them again.)
+- Online: a 0.9.10 game still battles 0.9.9 and 0.9.8 games (battle version 13 stays): battles work out exactly as
+  before, so you do not have to update together. Trades are not affected.
+
+For mod makers:
+- A fix for mods that add their own mode: a mod that gives the title's VS MODE page a row of its own (a mode with its
+  own save) now shows that row on every story save, also one that was started without the mod; before, the row only
+  showed on a story started with the mod switched on. The mod writes its rows in `mod.json` ("modes") and is still
+  only loaded when its mode starts, so the player's story save is not touched. Details (see the docs folder).
+"""
+
+
 NEW_099 = """New in 0.9.9
 ------------
 - Nothing changes in how the game plays: this update brings new tools for mod makers and the next steps of the
@@ -1438,7 +1457,7 @@ The full history is on the GitHub releases page: """ + RELEASES_URL + """
 
 
 def new_in():
-    return NEW_099 + chr(10) + NEW_098 + chr(10) + NEW_097 + chr(10) + NEW_096 + chr(10) + NEW_095 + chr(10) + NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
+    return NEW_0910 + chr(10) + NEW_099 + chr(10) + NEW_098 + chr(10) + NEW_097 + chr(10) + NEW_096 + chr(10) + NEW_095 + chr(10) + NEW_094 + chr(10) + NEW_093 + chr(10) + NEW_092 + chr(10) + NEW_091 + chr(10) + NEW_090 + chr(10) + NEW_0817 + chr(10) + NEW_0816 + chr(10) + NEW_0815 + chr(10) + NEW_0814 + chr(10) + NEW_0813 + chr(10) + NEW_0812 + chr(10) + NEW_0811 + chr(10) + NEW_0810 + chr(10) + NEW_089 + chr(10) + NEW_088 + chr(10) + NEW_087 + chr(10) + NEW_086 + chr(10) + NEW_085 + chr(10) + NEW_084 + chr(10) + NEW_083 + chr(10) + NEW_082 + chr(10) + NEW_081 + chr(10) + NEW_080 + chr(10) + NEW_077 + chr(10) + NEW_076 + chr(10) + NEW_075 + chr(10) + NEW_074 + chr(10) + NEW_073 + chr(10) + NEW_072 + chr(10) + NEW_071 + chr(10) + NEW_070 + chr(10) + NEW_061 + chr(10) + NEW_060 + chr(10) + NEW_05X
 
 
 def known_issues(system):

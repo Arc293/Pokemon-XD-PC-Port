@@ -13158,3 +13158,6 @@
 
 = Also, Ultra Sun / Ultra Moon models no longer have limbs that flip or twitch, folded bird wings stay hidden, and meshes a move switches on and off (such as Torchic's mouth) follow the move.
 > Además, en los modelos de Ultrasol / Ultraluna las extremidades ya no se voltean ni se sacuden, las alas plegadas de las aves siguen ocultas y las piezas que un movimiento enciende y apaga (por ejemplo el pico de Torchic) siguen el movimiento.
+
+= Also, the flames of Alolan Marowak, Mega Charizard and Mega Blaziken look like flames again (see-through, with their own shape) and no longer like flat orange sheets.
+> Además, las llamas de Marowak de Alola, Mega-Charizard y Mega-Blaziken vuelven a parecer llamas (translúcidas y con su propia forma) y ya no láminas naranjas planas.
