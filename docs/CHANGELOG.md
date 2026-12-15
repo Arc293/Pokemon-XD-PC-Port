@@ -7,6 +7,15 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.10
+
+- **Ultra Sun / Ultra Moon models: flames look like flames (make the models again to get it)**: the fire on Alolan Marowak's bone and head, and the flames of Mega Charizard X, Mega Charizard Y and Mega Blaziken, were drawn as big flat orange sheets. They now keep the flame's own shape, are see-through at the edges, run from yellow at the foot to red at the tip, and flicker. Primal Kyogre's glowing red and yellow patches under its body are yellow and red, not plain white. (If Primal Kyogre looked half see-through and pale in your game, your models were made by a converter older than 0.2.13: the launcher's Make button makes them again.)
+- **Online: a 0.9.10 game still battles 0.9.9 and 0.9.8 games** (battle version 13 stays): battles work out exactly as before, so you do not have to update together. Trades are not affected.
+
+**For mod makers:**
+
+- **A fix for mods that add their own mode**: a mod that gives the title's VS MODE page a row of its own (a mode with its own save) now shows that row on every story save, also one that was started without the mod; before, the row only showed on a story started with the mod switched on. The mod writes its rows in `mod.json` ("modes") and is still only loaded when its mode starts, so the player's story save is not touched. [Details](modding/story-scripts.md).
+
 ## 0.9.9
 
 - **Nothing changes in how the game plays**: this update brings new tools for mod makers and the next steps of the decompilation. All of the new tools are off unless a mod uses them: without such a mod the game plays exactly like 0.9.8, and your saves and settings are not touched.

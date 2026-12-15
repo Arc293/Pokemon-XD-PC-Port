@@ -1039,6 +1039,11 @@ leave_mode()      -- (a story function) start the game again on the player's own
 - **Leaving.** `leave_mode()` from a story function (for example an `add_menu_entry{ id = "leave", label = "LEAVE ...", run = "leave_run" }` that
   you add only `if mode() ~= nil`): the game starts again at the title menu on the player's own save. False when the game is not in a mode or in a
   battle.
+- **Without loading the mod: `modes` in mod.json (0.9.10).** A mode's mod is a `new_playthrough` mod, so it is not loaded into a story save that was
+  started without it. To show its VS MODE row on any save anyway, write the row in `mod.json` as well:
+  `"modes": [{"id": "run", "label": "MY MODE", "info": "One line.", "room": "my_room", "entrance": 0, "story": 25}]`
+  (the same fields as `add_menu_entry{ where = "vs_mode" }`; `entrance` and `story` may be left out). The game shows the row whenever the mod is
+  switched on, and loads the mod only when the mode starts. Keep the row in the script as well: the script's row is the one used while the mod is loaded.
 - How it is done (src/mod_mode.cpp): the mode is `XD_MOD_MODE=<mod>/<id>` in the environment of the restarted game (the restart intent of
   save_picker.cpp chooses NEW GAME or CONTINUE); `xd::CardRoot()` answers the mode's folder while it is set. The game hands only the VS MODE
   row 2 to the port (menuTop.cpp's PC hook), so an A on a later row is answered as row 2 by the controller filter, which remembers the real row.

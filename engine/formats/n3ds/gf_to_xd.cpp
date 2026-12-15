@@ -472,9 +472,9 @@ void add_particle_tracks(pbr::Model& m, const pbr::Model& xd_model, const std::v
   if (n) log(sf("INFO: fx: %d particle-spawn tracks copied from XD (flame / spark generators)", n));
 }
 
-void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, const Logger& log, double sign = -1.0) {
+void add_fire_scroll(pbr::Model& m, const GfModel& gm, const GfMotion* fxmo, const Logger& log, bool flame_only = false, double sign = -1.0) {
   std::set<int> fire;
-  for (size_t i = 0; i < gm.materials.size(); i++) if (gfi::is_fire_material(gm.materials[i])) fire.insert((int)i);
+  for (size_t i = 0; i < gm.materials.size(); i++) if (flame_only ? gfi::is_flame_mesh(gm.materials[i]) : gfi::is_fire_material(gm.materials[i])) fire.insert((int)i);
   if (fire.empty()) return;
   struct Place { int joint, k, mat; };
   std::vector<Place> place;
@@ -755,7 +755,7 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       auto wrap = [](uint32_t w) -> uint32_t { return w == 0 ? 0 : w == 1 ? 0 : w == 2 ? 1 : w == 3 ? 2 : 1; };
       tx.wrap_s = wrap(co->wrap[0]);
       tx.wrap_t = wrap(co->wrap[1]);
-      if (opts.fx && gfi::is_fire_material(mt)) tx.wrap_s = tx.wrap_t = 1;
+      if ((opts.fx ? gfi::is_fire_material(mt) : (opts.fire_fx && gfi::is_flame_mesh(mt)))) tx.wrap_s = tx.wrap_t = 1;
       if (ma.draw_class == "texedge") {
         tx.flags = 0x00230010;
         ma.rendermode = 0x40002015;
@@ -766,7 +766,7 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       ma.textures.push_back(tx);
     } else {
       ma.rendermode = 0x2005;
-      const uint8_t* c = gfi::is_constant_glow(mt) ? mt.colors[3] : mt.colors[11];
+      const uint8_t* c = gfi::is_constant_glow(mt) ? mt.colors[3] : (mt.coords.empty() && mt.shader.find("Core") != std::string::npos) ? mt.colors[4] : mt.colors[11];
       ma.ambient = ma.diffuse = {(double)c[0], (double)c[1], (double)c[2], 255.0};
     }
     m.materials.push_back(ma);
@@ -1349,10 +1349,8 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
     }
     return cand[best].first;
   };
-  if (opts.fx) {
-    add_particle_tracks(m, xd_model, xwm, jn, sk, gm, nb, log);
-    add_fire_scroll(m, gm, sp.mot("_fx"), log);
-  }
+  if (opts.fx) add_particle_tracks(m, xd_model, xwm, jn, sk, gm, nb, log);
+  if (opts.fx || opts.fire_fx) add_fire_scroll(m, gm, sp.mot("_fx"), log, !opts.fx);
   pbr::Pkx pkx;
   pkx.header = xd_pkx.header;
   pkx.sections = xd_pkx.sections;
@@ -1536,7 +1534,7 @@ std::vector<uint8_t> convert_ladder(const Species& sp, const std::vector<uint8_t
   int step = start;
   for (step = start; step < (int)L.size(); step++) {
     Opts o;
-    o.ground = true; o.fire = true; o.light = 1.0; o.eyes = true; o.size_rule = 2; o.size_flat = true; o.max_side = L[step].side; o.height_cm = height_cm;
+    o.ground = true; o.fire = true; o.fire_fx = true; o.light = 1.0; o.eyes = true; o.size_rule = 2; o.size_flat = true; o.max_side = L[step].side; o.height_cm = height_cm;
     o.shiny = true; o.hover_model = true; o.anim_tol = L[step].atol; o.chan_tol = L[step].ctol; o.quant = L[step].quant; o.decimate = L[step].dec;
     pkx = convert(sp, xd_bytes, o, [](const std::string&) {}, info);
     if (pkx.size() <= FILE_CAP_BYTES) break;

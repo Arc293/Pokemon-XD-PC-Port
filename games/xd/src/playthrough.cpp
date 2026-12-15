@@ -573,6 +573,18 @@ void AfterModsLoaded(const em::LoadResult& result, const fs::path& modsFolder, c
   for (const auto& [id, on] : list.Active().mods) {
     if (on && FoundMod(id) != nullptr) sLibraryOn.push_back(id);
   }
+  for (const std::string& id : sLibraryOn) {
+    const em::ModFolder* f = FoundMod(id);
+    const bool loaded = std::any_of(result.active.begin(), result.active.end(), [&](const em::Manifest& a) { return Lower(a.id) == Lower(id); });
+    if (f == nullptr || loaded) continue;
+    for (const em::ModeDef& d : f->manifest.modes) {
+      xd::modmode::Entry e;
+      e.mod = f->manifest.id, e.id = d.id, e.label = d.label.substr(0, 20), e.info = d.info.substr(0, 60), e.room = d.room, e.entrance = d.entrance, e.story = d.story;
+      std::string why;
+      if (xd::modmode::Add(e, why)) std::fprintf(stderr, "[mode] VS MODE row \"%s\" (%s/%s) from mod.json: the mod is not loaded in this run\n", e.label.c_str(), e.mod.c_str(), e.id.c_str());
+      else std::fprintf(stderr, "[mode] VS MODE row of %s refused: %s\n", e.mod.c_str(), why.c_str());
+    }
+  }
   for (size_t i = 0; i < result.active.size(); i++) {
     const em::Manifest& m = result.active[i];
     ep::ModUse u{m.id, m.name, m.version, i < result.activeApplies.size() ? result.activeApplies[i].effective : em::Applies::NewPlaythrough, {}};
