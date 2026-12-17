@@ -39,10 +39,15 @@ DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
 int32_t pcboxCount(void);
 void* heroItemGetItemKindToItemAryPtr(void* hero, uint8_t kind, uint16_t* count, uint16_t* max, uint8_t* f1, uint8_t* f2);
 void itemInitAry(void* ary, uint16_t count);
+uintptr_t savedataGetStatus(uint32_t save, uint32_t kind);
+void heroBiosSetPokedoru(void* hero, int32_t value);
 uint32_t itemBiosGetNum(uint8_t* p);
 uint32_t itemBiosGetItemDataId(uint8_t* p);
 uint8_t fightIsFight(void);
 int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max);
+int PortXD_EvolutionItems(uint16_t species, uint16_t* out, int max);
+int PortXD_EvolvesByFriendship(uint16_t species);
+void pokemonBiosSetFriend(void* pokemon, uint16_t value);
 extern uint32_t* pokemon_data_number;
 int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t m1, int32_t m2, int32_t m3, int32_t m4, int32_t partyOnly);
 int32_t PortXD_GiftShadow(int32_t shadowId, int32_t level);
@@ -60,6 +65,7 @@ void pokemonBiosSetTokuseiFlag(void* pokemon, bool second);
 void pokemon_SetPokemonWazaDataId(void* pokemon, uint32_t index, uint16_t waza);
 void pokemon_SetPokemonWazaPp(void* pokemon, uint32_t index, uint8_t pp);
 uint16_t pokemon_GetPokemonWazaDataId(void* pokemon, uint32_t slot);
+uint8_t pokemon_GetPokemonWazaPp(void* pokemon, uint32_t slot);
 uint8_t wazaDB_GetPp(uint16_t waza);
 extern uint32_t* waza_data_number;
 int32_t pokemon_GetHp(void* p);
@@ -396,14 +402,16 @@ void RestoreDarkWaza(uint32_t row) {
   sOrigDarkWaza.erase(it);
 }
 
+void SetOwnMovePp(uint8_t* rec, uint32_t i, uint8_t pp) { if (i < 4) rec[0x80 + 4 * i + 2] = pp; }
+
 Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, std::string& error) {
-  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under"};
+  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under", "friendship"};
   if (a.size() != 1 || a[0].kind != Value::Kind::Table) { error = "give_party_pokemon{species = ..., level = ..., [shadow, heart, ivs, moves, shiny]}"; return Value(); }
   const Value& t = a[0];
   for (const std::string& k : t.fieldNames) {
     bool ok = false;
     for (const char* n : kKnown) ok = ok || k == n;
-    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under)"; return Value(); }
+    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under, friendship)"; return Value(); }
   }
   auto num = [&](const char* name, int64_t lo, int64_t hi, int64_t def, int64_t& out) {
     const Value* v = Get(t, name);
@@ -412,9 +420,9 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     out = v->integer;
     return true;
   };
-  int64_t species = 0, level = 0, shadow = 0, heart = -1, ability = -1, extraMove = 0;
+  int64_t species = 0, level = 0, shadow = 0, heart = -1, ability = -1, extraMove = 0, friendship = -1;
   if (!num("species", 1, 0xFFFF, 0, species) || !num("level", 1, 100, 5, level) || !num("shadow", 0, 0xFFFF, 0, shadow) || !num("heart", 0, 65535, -1, heart) ||
-      !num("ability", 0, 1, -1, ability) || !num("extra_move", 0, 0xFFFF, 0, extraMove)) return Value();
+      !num("ability", 0, 1, -1, ability) || !num("extra_move", 0, 0xFFFF, 0, extraMove) || !num("friendship", 0, 255, -1, friendship)) return Value();
   if (extraMove != 0 && (waza_data_number == nullptr || extraMove >= static_cast<int64_t>(*waza_data_number))) { error = "give_party_pokemon: extra_move is not a move"; return Value(); }
   if (species == 0) { error = "give_party_pokemon: species is needed"; return Value(); }
   int32_t moves[4] = {0, 0, 0, 0};
@@ -499,8 +507,11 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
       int32_t m = picks[i];
       if (m >= 0x164 && m < 0x176) { while (nextUnder < 4 && under[nextUnder] == 0) nextUnder++; m = nextUnder < 4 ? under[nextUnder++] : 0; }
       pokemon_SetPokemonWazaDataId(p, static_cast<uint32_t>(i) + 4, static_cast<uint16_t>(m));
-      pokemon_SetPokemonWazaPp(p, static_cast<uint32_t>(i) + 4, m != 0 ? wazaDB_GetPp(static_cast<uint16_t>(m)) : 0);
+      SetOwnMovePp(p, static_cast<uint32_t>(i), m != 0 ? wazaDB_GetPp(static_cast<uint16_t>(m)) : 0);
     }
+    std::fprintf(stderr, "[script %s] give_party_pokemon: PP of places 0..7: %u %u %u %u | %u %u %u %u\n", mod.c_str(), pokemon_GetPokemonWazaPp(p, 0), pokemon_GetPokemonWazaPp(p, 1),
+                 pokemon_GetPokemonWazaPp(p, 2), pokemon_GetPokemonWazaPp(p, 3), p[0x82], p[0x86], p[0x8A],
+                 p[0x8E]);
     std::fprintf(stderr, "[script %s] give_party_pokemon: Shadow places %d %d %d %d, record (raw) %u %u %u %u, shown now %u %u %u %u\n", mod.c_str(), picks[0], picks[1], picks[2], picks[3],
                  pokemon_GetPokemonWazaDataId(p, 4), pokemon_GetPokemonWazaDataId(p, 5), pokemon_GetPokemonWazaDataId(p, 6), pokemon_GetPokemonWazaDataId(p, 7),
                  pokemon_GetPokemonWazaDataId(p, 0), pokemon_GetPokemonWazaDataId(p, 1), pokemon_GetPokemonWazaDataId(p, 2), pokemon_GetPokemonWazaDataId(p, 3));
@@ -523,13 +534,14 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
       for (uint32_t i = 0; i < 4; i++) {
         if (target[i] != 0 && underShadow[i] == (pass == 0)) {
           pokemon_SetPokemonWazaDataId(p, i + 4, static_cast<uint16_t>(target[i]));
-          pokemon_SetPokemonWazaPp(p, i + 4, wazaDB_GetPp(static_cast<uint16_t>(target[i])));
+          SetOwnMovePp(p, i, wazaDB_GetPp(static_cast<uint16_t>(target[i])));
         }
       }
     }
     std::fprintf(stderr, "[script %s] give_party_pokemon: Shadow moves asked %d %d %d %d, now (raw) %u %u %u %u\n", mod.c_str(), moves[0], moves[1], moves[2], moves[3],
                  pokemon_GetPokemonWazaDataId(p, 4), pokemon_GetPokemonWazaDataId(p, 5), pokemon_GetPokemonWazaDataId(p, 6), pokemon_GetPokemonWazaDataId(p, 7));
   }
+  if (friendship >= 0) pokemonBiosSetFriend(p, static_cast<uint16_t>(friendship));
   if (ivs[0] >= 0) {
     pokemonBiosSetMaxHpRnd(p, static_cast<uint16_t>(ivs[0])), pokemonBiosSetPhyAtkRnd(p, static_cast<uint16_t>(ivs[1]));
     pokemonBiosSetPhyDefRnd(p, static_cast<uint16_t>(ivs[2])), pokemonBiosSetSpeAtkRnd(p, static_cast<uint16_t>(ivs[3]));
@@ -683,6 +695,18 @@ Value ApiEvolutions(const std::string&, const std::vector<Value>& a, std::string
   Value list = Value::List();
   for (int i = 0; i < n; i++) list.Add(Value::Int(to[i]));
   return list;
+}
+Value ApiEvolutionItems(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 1 || a[0].kind != Value::Kind::Int) { error = "evolution_items(species)"; return Value(); }
+  uint16_t items[16];
+  const int n = PortXD_EvolutionItems(static_cast<uint16_t>(a[0].integer), items, 16);
+  Value list = Value::List();
+  for (int i = 0; i < n; i++) list.Add(Value::Int(items[i]));
+  return list;
+}
+Value ApiEvolvesByFriendship(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 1 || a[0].kind != Value::Kind::Int) { error = "evolves_by_friendship(species)"; return Value(); }
+  return Value::Bool(PortXD_EvolvesByFriendship(static_cast<uint16_t>(a[0].integer)) != 0);
 }
 Value ApiFirstEvolution(const std::string&, const std::vector<Value>& a, std::string& error) {
   if (a.size() != 1 || a[0].kind != Value::Kind::Int) { error = "first_evolution(species)"; return Value(); }
@@ -872,6 +896,40 @@ Value ApiBagStash(const std::string& mod, const std::vector<Value>& a, std::stri
   c[BagHead(name)]["pockets"].number = mask;
   std::fprintf(stderr, "[script %s] bag_stash(\"%s\"): %d bag slot(s) put away, those pockets are empty\n", mod.c_str(), name.c_str(), slots);
   return Value::Int(slots);
+}
+
+Value ApiBagClear(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  uint32_t mask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4) | (1u << 6);
+  bool ok = a.size() <= 1;
+  if (ok && a.size() == 1) {
+    ok = a[0].kind == Value::Kind::List || a[0].kind == Value::Kind::Table;
+    mask = 0;
+    for (size_t i = 0; ok && i < a[0].fieldValues.size(); i++) {
+      const int k = a[0].fieldValues[i].kind == Value::Kind::String ? PocketKind(a[0].fieldValues[i].text) : 0;
+      ok = k != 0, mask |= 1u << k;
+    }
+  }
+  if (!ok) { error = "bag_clear([{ \"balls\", \"items\", \"berries\", \"tms\", \"key_items\", \"colognes\" }])"; return Value(); }
+  if (fightIsFight()) { std::fprintf(stderr, "[script %s] bag_clear refused: a battle is running\n", mod.c_str()); return Value::Bool(false); }
+  int slots = 0;
+  for (int kind = 1; kind <= 6; kind++) {
+    if (!(mask & (1u << kind))) continue;
+    uint16_t count = 0, max = 0;
+    uint8_t f1 = 0, f2 = 0;
+    uint8_t* ary = static_cast<uint8_t*>(heroItemGetItemKindToItemAryPtr(nullptr, static_cast<uint8_t>(kind), &count, &max, &f1, &f2));
+    if (ary == nullptr) continue;
+    for (int i = 0; i < count; i++) if (U32(ary + 4 * i) != 0) slots++;
+    itemInitAry(ary, count);
+  }
+  std::fprintf(stderr, "[script %s] bag_clear: %d bag slot(s) emptied\n", mod.c_str(), slots);
+  return Value::Int(slots);
+}
+
+Value ApiSetMoney(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 1 || a[0].kind != Value::Kind::Int || a[0].integer < 0 || a[0].integer > 9999999) { error = "set_money(amount): a whole number 0 to 9999999"; return Value(); }
+  heroBiosSetPokedoru(reinterpret_cast<void*>(savedataGetStatus(0, 2)), static_cast<int32_t>(a[0].integer));
+  std::fprintf(stderr, "[script %s] set_money(%lld)\n", mod.c_str(), static_cast<long long>(a[0].integer));
+  return Value::Bool(true);
 }
 
 Value ApiBagRestore(const std::string& mod, const std::vector<Value>& a, std::string& error) {
@@ -1112,6 +1170,8 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("box_pokemon", ApiBoxPokemon);
   host.SetApi("evolutions", ApiEvolutions);
   host.SetApi("first_evolution", ApiFirstEvolution);
+  host.SetApi("evolution_items", ApiEvolutionItems);
+  host.SetApi("evolves_by_friendship", ApiEvolvesByFriendship);
   host.SetApi("give_party_pokemon", ApiGivePartyPokemon);
   host.SetApi("release_party_pokemon", ApiReleasePartyPokemon);
   host.SetApi("heal_party_pokemon", ApiHealPartyPokemon);
@@ -1121,6 +1181,8 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("stashed_party", ApiStashedParty);
   host.SetApi("bag_stash", ApiBagStash);
   host.SetApi("bag_restore", ApiBagRestore);
+  host.SetApi("bag_clear", ApiBagClear);
+  host.SetApi("set_money", ApiSetMoney);
   host.SetApi("item_count", ApiItemCount);
 }
 

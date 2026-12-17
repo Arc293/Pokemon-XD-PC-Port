@@ -45,6 +45,39 @@ int main(int argc, char** argv) {
   r.ApplyPreset(es::Preset::Original);
   check(r.IsOriginal(), "Enhanced and back: Original");
 
+  {
+    const size_t gm = r.Find("video.graphics_mode");
+    check(gm != es::kNoSetting && r.Get(gm).type == es::Type::Enum, "Graphics mode is registered as a choice");
+    if (gm != es::kNoSetting) {
+      const es::Definition& d = r.Get(gm);
+      check(r.ChoiceIndex("video.graphics_mode", "auto") == 0 && d.choices[0].name == "Automatic" &&
+                r.Enum("video.graphics_mode").Get() == 0,
+            "Graphics mode: Automatic is the first choice and the default");
+#if defined(_WIN32)
+      check(d.choices.size() == 4 && r.ChoiceIndex("video.graphics_mode", "d3d12") >= 0 &&
+                r.ChoiceIndex("video.graphics_mode", "vulkan") >= 0 && r.ChoiceIndex("video.graphics_mode", "d3d11") >= 0 &&
+                r.ChoiceIndex("video.graphics_mode", "opengles") < 0 && d.implemented,
+            "Graphics mode on Windows: Automatic, DirectX 12, Vulkan, DirectX 11");
+#elif defined(__APPLE__)
+      check(d.choices.size() == 1 && !d.implemented, "Graphics mode on a Mac: only Automatic (Metal), shown greyed");
+#else
+      check(d.choices.size() == 3 && r.ChoiceIndex("video.graphics_mode", "vulkan") >= 0 &&
+                r.ChoiceIndex("video.graphics_mode", "opengles") >= 0 && r.ChoiceIndex("video.graphics_mode", "d3d12") < 0 && d.implemented,
+            "Graphics mode on Linux/Android: Automatic, Vulkan, OpenGL ES");
+#endif
+      check(d.original.i == d.enhanced.i && d.preference && d.description.find("next time the game starts") != std::string::npos,
+            "Graphics mode: same in Original and Enhanced; the help says it takes effect on the next start");
+      if (d.choices.size() > 1) {
+        check(r.SetEnum("video.graphics_mode", "vulkan") && !r.SetEnum("video.graphics_mode", "no_such_mode"),
+              "Graphics mode: a real mode can be set, an unknown one is refused");
+        r.ApplyPreset(es::Preset::Original);
+        check(r.Enum("video.graphics_mode").Get() == r.ChoiceIndex("video.graphics_mode", "vulkan") && r.IsOriginal(),
+              "Graphics mode: a preset keeps the player's choice and it does not make the run non-Original");
+        r.SetEnum("video.graphics_mode", "auto");
+      }
+    }
+  }
+
   const size_t purify = r.Find("gameplay.purification_speed");
   check(purify != es::kNoSetting && r.Get(purify).AppliesTo("xd") && !r.Get(purify).AppliesTo("colo"),
         "purification speed is XD's");

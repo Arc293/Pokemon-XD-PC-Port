@@ -19,7 +19,7 @@ const std::map<std::string, Effect>& Functions() {
   static const std::map<std::string, Effect> table = {
       {"flag", Effect::LooksOnly}, {"party", Effect::LooksOnly}, {"position", Effect::LooksOnly}, {"room", Effect::LooksOnly},
       {"in_zone", Effect::LooksOnly}, {"have_item", Effect::LooksOnly}, {"species_info", Effect::LooksOnly}, {"move_info", Effect::LooksOnly}, {"species_moves", Effect::LooksOnly},
-      {"mail_received", Effect::LooksOnly}, {"shadow_species", Effect::LooksOnly}, {"shadow_moves", Effect::LooksOnly}, {"shiny_odds", Effect::LooksOnly},
+      {"mail_received", Effect::LooksOnly}, {"shadow_species", Effect::LooksOnly}, {"shadow_moves", Effect::LooksOnly}, {"shiny_odds", Effect::LooksOnly}, {"button_label", Effect::LooksOnly},
       {"money", Effect::LooksOnly}, {"battle_id", Effect::LooksOnly}, {"battle_result", Effect::LooksOnly}, {"place_name", Effect::LooksOnly},
       {"field_in_view", Effect::LooksOnly}, {"triggered_by", Effect::LooksOnly}, {"mod_choice", Effect::LooksOnly}, {"notice", Effect::LooksOnly}, {"fill", Effect::LooksOnly},
       {"message_text", Effect::LooksOnly}, {"message_number", Effect::LooksOnly}, {"message_species", Effect::LooksOnly},
@@ -32,15 +32,18 @@ const std::map<std::string, Effect>& Functions() {
       {"give_item", Effect::Place}, {"give_pokemon", Effect::Place}, {"give_shadow_pokemon", Effect::Place}, {"set_flag", Effect::Place},
       {"send_mail", Effect::Place}, {"pay", Effect::Place}, {"currency_get", Effect::Place}, {"currency_add", Effect::Place},
       {"currency_spend", Effect::Place}, {"define_currency", Effect::Place}, {"start_battle", Effect::Place}, {"wild_battle", Effect::Place},
-      {"safari_battle", Effect::Place}, {"safari_result", Effect::Place}, {"lend_team", Effect::Place}, {"set_trainer_team", Effect::Place},
+      {"safari_battle", Effect::Place}, {"safari_result", Effect::Place}, {"lend_team", Effect::Place}, {"set_trainer_team", Effect::Place}, {"edit_foe_member", Effect::World}, {"model_looks", Effect::LooksOnly},
       {"save_game", Effect::Place}, {"field_pokemon", Effect::Place}, {"field_pokemon_hide", Effect::Place}, {"field_pokemon_clear", Effect::Place},
       {"field_walk", Effect::Place}, {"mod_page", Effect::Place}, {"mod_pick", Effect::Place}, {"mod_shop", Effect::Place},
-      {"add_menu_entry", Effect::Place}, {"story_function", Effect::Place},
+      {"add_menu_entry", Effect::Place}, {"story_function", Effect::Place}, {"enter_room", Effect::Place},
+      {"minigame", Effect::Place}, {"minigame_result", Effect::LooksOnly}, {"mg_rect", Effect::LooksOnly}, {"mg_image", Effect::LooksOnly},
+      {"mg_image_size", Effect::LooksOnly}, {"mg_text", Effect::LooksOnly}, {"mg_text_center", Effect::LooksOnly}, {"mg_window", Effect::LooksOnly},
+      {"mg_button", Effect::LooksOnly}, {"mg_sound", Effect::LooksOnly}, {"mg_menu_sound", Effect::LooksOnly}, {"mg_cue", Effect::LooksOnly}, {"mg_end", Effect::LooksOnly},
       {"player2_enable", Effect::World}, {"player2_disable", Effect::World}, {"player2_get", Effect::World}, {"player2_to_player1", Effect::World},
       {"battle_rules", Effect::World}, {"battle_tables", Effect::World},
       {"on_room_ready", Effect::LooksOnly}, {"on_step", Effect::LooksOnly}, {"on_battle_start", Effect::LooksOnly}, {"on_battle_end", Effect::LooksOnly},
       {"on_flag_changed", Effect::LooksOnly}, {"on_money_changed", Effect::LooksOnly}, {"on_pokemon_caught", Effect::LooksOnly},
-      {"on_menu_open", Effect::LooksOnly}, {"on_replay_kept", Effect::LooksOnly},
+      {"on_menu_open", Effect::LooksOnly}, {"on_replay_kept", Effect::LooksOnly}, {"on_input_changed", Effect::LooksOnly}, {"on_foe_team", Effect::World},
       {"on_item_use", Effect::World},
   };
   return table;
@@ -48,7 +51,7 @@ const std::map<std::string, Effect>& Functions() {
 
 Effect HookEffect(const std::string& hook) {
   static const std::set<std::string> tell = {"field.room_ready", "field.battle_start", "field.battle_end", "field.step", "field.flag_changed",
-                                             "field.money_changed", "field.pokemon_caught", "field.menu_open", "field.replay_kept"};
+                                             "field.money_changed", "field.pokemon_caught", "field.menu_open", "field.replay_kept", "input.device_changed"};
   return tell.count(hook) != 0 ? Effect::LooksOnly : Effect::World;
 }
 
@@ -163,7 +166,7 @@ em::ScriptVerdict Judge(const std::string&, const std::string& text) {
 
 void Install() {
   em::SetScriptJudge(Judge);
-  em::SetPlaceTables({"floors", "flags", "mails", "battles", "fight_floor_data", "trainers"});
+  em::SetPlaceTables({"floors", "flags", "mails", "battles", "fight_floor_data", "trainers", "peopleInfoData"});
   em::SetLooksOnlyColumns({{"peopleInfoData", {"neckIndex, chestIndex, unk3", "speakParts, blinkParts, unk33"}}});
 }
 
