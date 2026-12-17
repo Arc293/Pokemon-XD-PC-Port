@@ -250,6 +250,13 @@ static size_t library_span(const char* path) {
   return (size_t)(((hi - (lo & ~(uint64_t)0xFFFF)) + 0xFFFF) & ~(uint64_t)0xFFFF);
 }
 
+static uintptr_t reserve_at(uintptr_t at, size_t size) {
+  void* p = mmap((void*)at, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+  if (p == (void*)at) return at;
+  if (p != MAP_FAILED) munmap(p, size);
+  return 0;
+}
+
 static uintptr_t reserve_low(size_t size, uintptr_t limit) {
   static char buf[1 << 16];
   const int fd = open("/proc/self/maps", O_RDONLY | O_CLOEXEC);
@@ -292,14 +299,7 @@ static uintptr_t reserve_low(size_t size, uintptr_t limit) {
       bestEnd = ge;
     }
   }
-  if (bestEnd == 0) return 0;
-  {
-    const uintptr_t at = bestStart;
-    void* p = mmap((void*)at, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-    if (p == (void*)at) return at;
-    if (p != MAP_FAILED) munmap(p, size);
-    return 0;
-  }
+  return bestEnd != 0 ? reserve_at(bestStart, size) : 0;
 }
 
 static int load_game(void) {
@@ -337,6 +337,10 @@ static int load_game(void) {
   if (useWindow) {
     span = library_span(path);
     at = span != 0 ? reserve_low(span, 0x50000000u) : 0;
+    if (at == 0 && span != 0 && span <= 0x10000000u) {
+      // Preserve the image's 32-bit address alias (PORT_WIN_IMG_LO) when ART leaves no low gap.
+      at = reserve_at((uintptr_t)0x7040000000ull, span);
+    }
     if (at != 0) {
       memset(&ext, 0, sizeof(ext));
       ext.flags = ANDROID_DLEXT_RESERVED_ADDRESS;
@@ -351,7 +355,7 @@ static int load_game(void) {
       LOGE("loading %s failed: %s", path, dlerror());
       return 0;
     }
-    LOGI("the game's window library is in place: %s, %s %p, SDL_main at %p", path, at != 0 ? "low at" : "anywhere:", (void*)at, dlsym(sGame, "SDL_main"));
+    LOGI("the game's window library is in place: %s, %s %p, SDL_main at %p", path, at != 0 ? "reserved at" : "anywhere:", (void*)at, dlsym(sGame, "SDL_main"));
     return 1;
   }
   span = library_span(path);

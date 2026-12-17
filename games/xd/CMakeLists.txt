@@ -100,6 +100,17 @@ foreach (_i RANGE ${_xd_last})
       set(XD_MUSYX_STREAM_C "${_path}")
       continue()
     endif ()
+    if (_src MATCHES "/runtime/hw_aramdma\\.c$" AND EXISTS "${_path}")
+      # Aurora passes a host ARQRequest pointer. MusyX's GameCube unsigned long
+      # is 32-bit in the port, even on a host where the request lives above 4 GB.
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_path}")
+      file(READ "${_path}" _xd_aramdma)
+      string(REPLACE "aramQueueCallback(unsigned long ptr)" "aramQueueCallback(uintptr_t ptr)"
+        _xd_aramdma "${_xd_aramdma}")
+      set(_path "${CMAKE_CURRENT_BINARY_DIR}/hw_aramdma.c")
+      file(WRITE "${_path}.new" "${_xd_aramdma}")
+      file(COPY_FILE "${_path}.new" "${_path}" ONLY_IF_DIFFERENT)
+    endif ()
     list(APPEND XD_MUSYX_SOURCES "${_path}")
     continue()
   endif ()
