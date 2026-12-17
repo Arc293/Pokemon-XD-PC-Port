@@ -1148,6 +1148,9 @@ const Row kRows[] = {
     {"gameplay.auto_save_battles", [] { return Tr("Save after battles"); }, 0, true, ""},
     {"system.save_states", [] { return Tr("Save states"); }, 0, true, ""},
     {"cheats.enabled", [] { return Tr("Enable cheats"); }, 0, true, ""},
+    //Faint Delay Adjustment & Tweaks Menu Addition
+    {"tweaks.faint_delay", [] { return Tr("Pokemon Faint Delay"); }, 0, true, ""},
+    //END
     {nullptr, [] { return Tr("Back"); }, 0, false, ""},
 };
 
@@ -1168,19 +1171,31 @@ Page sPage;
 
 namespace secs {
 
-constexpr int kSections = 5;
+//Original.
+//constexpr int kSections = 5;
+//Faint Delay Adjustment & Tweaks Menu Addition
+constexpr int kSections = 6;
+//END
 const char* SectionName(int i) {
   switch (i) {
   case 0: return Tr("PICTURE");
   case 1: return Tr("SOUND");
   case 2: return Tr("SPEED");
   case 3: return Tr("CONTROLS");
-  default: return Tr("MEMO");
+  //Original.
+  //default: return Tr("MEMO");
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  case 4: return Tr("MEMO");
+  default: return Tr("TWEAKS");
+  //END
   }
 }
 int SectionOf(const Row& r) {
   if (r.id == nullptr) return 4;
   const std::string id = r.id;
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  if (id.rfind("tweaks.", 0) == 0) return 5;
+  //END
   if (id == "x.looks") return 0;
   if (id == "video.speedrun_timer_position" || id == "video.speedrun_timer_size" || id == "video.speedrun_timer_splits") return 4;
   if (id.rfind("video.", 0) == 0) return 0;
@@ -2001,7 +2016,11 @@ void Frame(ImDrawList* dl, const Screen& sc, int active, const bool* live) {
   Spr(dl, sc, kSheet, 184, 0, 27, 35, 10, 405, 27, 35);
   Spr(dl, sc, kSheet, 184, 0, 27, 35, 335, 405, -27, 35);
   for (int i = 0; live != nullptr && i < kSections; i++) {
-    const float x = 91.f + 40.f * static_cast<float>(i);
+    //Original.
+    //const float x = 91.f + 40.f * static_cast<float>(i);
+    //Faint Delay Adjustment & Tweaks Menu Addition
+    const float x = 86.f + 34.f * static_cast<float>(i);
+    //END
     const uint8_t a = live[i] ? 255 : 90;
     Spr(dl, sc, kSheet, 33, 144, 31, 31, x, 80, 31, 31, a);
     if (i == active) Spr(dl, sc, kSheet, 1, 144, 31, 31, x, 80, 31, 31);
@@ -2114,7 +2133,11 @@ void DrawMods(ImDrawList* dl) {
   const Screen sc = ScreenNow();
   const uint8_t white[4] = {0xF0, 0xF0, 0xF0, 0xFF};
   FillWindow(dl, IM_COL32(0, 0, 0, 128));
-  const bool dots[kSections] = {true, false, false, false, false};
+  //Original.
+  //const bool dots[kSections] = {true, false, false, false, false};
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  const bool dots[kSections] = {true, false, false, false, false, false};
+  //END
   Frame(dl, sc, 0, dots);
   Plate(dl, sc, Tr("MODS"));
   const int n = static_cast<int>(xd::scriptext::MenuEntryCount()), shown = std::min(n, static_cast<int>(kRowsShown));

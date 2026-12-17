@@ -196,8 +196,13 @@ std::string SettingsMarkdown(const Registry& r, std::string_view title, std::str
     }
   };
 
+  //Original.
+  //for (Category c : {Category::Video, Category::System, Category::Gameplay, Category::Controls, Category::Audio,
+  //                   Category::Accessibility}) {
+  //Faint Delay Adjustment & Tweaks Menu Addition
   for (Category c : {Category::Video, Category::System, Category::Gameplay, Category::Controls, Category::Audio,
-                     Category::Accessibility}) {
+                     Category::Accessibility, Category::Tweaks}) {
+  //END
     bool any = false;
     std::set<std::string> numbered;
     for (size_t i = 0; i < r.Count(); i++) {

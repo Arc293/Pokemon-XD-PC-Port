@@ -91,7 +91,11 @@ int main(int argc, char** argv) {
   bool sharedForAll = true, controlsWork = true;
   for (size_t i = 0; i < r.Count(); i++) {
     const es::Definition& d = r.Get(i);
-    if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0) {
+    //Original.
+    //if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0) {
+    //Faint Delay Adjustment & Tweaks Menu Addition
+    if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0 && d.id.rfind("tweaks.", 0) != 0) {
+    //END
       sharedForAll &= d.games.empty();
     }
     if (d.category == es::Category::Controls && d.id.rfind("controls.", 0) != 0) {

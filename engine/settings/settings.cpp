@@ -37,6 +37,9 @@ const char* CategoryId(Category category) {
   case Category::Controls: return "controls";
   case Category::Accessibility: return "accessibility";
   case Category::System: return "system";
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  case Category::Tweaks: return "tweaks";
+  //END
   }
   return "gameplay";
 }
@@ -49,6 +52,9 @@ const char* CategoryName(Category category) {
   case Category::Controls: return "Controls";
   case Category::Accessibility: return "Accessibility";
   case Category::System: return "System";
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  case Category::Tweaks: return "Tweaks";
+  //END
   }
   return "Gameplay";
 }

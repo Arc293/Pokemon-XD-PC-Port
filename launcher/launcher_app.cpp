@@ -7472,8 +7472,13 @@ void App::DrawSettingsPage() {
   ImGui::Spacing();
   tabIds_.clear();
   if (ImGui::BeginTabBar("##cats")) {
+    //Original.
+    //for (es::Category c : {es::Category::Video, es::Category::Audio, es::Category::Gameplay,
+    //                       es::Category::Accessibility, es::Category::System}) {
+    //Faint Delay Adjustment & Tweaks Menu Addition
     for (es::Category c : {es::Category::Video, es::Category::Audio, es::Category::Gameplay,
-                           es::Category::Accessibility, es::Category::System}) {
+                           es::Category::Accessibility, es::Category::System, es::Category::Tweaks}) {
+    //END
       if (ui::VisibleSettings(registry_, c, options_).empty()) {
         continue;
       }

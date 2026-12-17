@@ -1,0 +1,427 @@
+diff --git a/engine/settings/include/settings.h b/engine/settings/include/settings.h
+--- a/engine/settings/include/settings.h
++++ b/engine/settings/include/settings.h
+@@ -21,8 +21,12 @@
+ enum class Type { Bool, Int, Float, Enum, Text };
+ 
+ enum class Preset { Original, Enhanced, Custom };
+ 
+-enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System };
++//Original.
++//enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System };
++//Faint Delay Adjustment & Tweaks Menu Addition
++enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System, Tweaks };
++//END
+ 
+ const char* PresetId(Preset preset);
+ const char* CategoryId(Category category);
+diff --git a/engine/settings/settings.cpp b/engine/settings/settings.cpp
+--- a/engine/settings/settings.cpp
++++ b/engine/settings/settings.cpp
+@@ -32,23 +32,29 @@
+ const char* CategoryId(Category category) {
+   switch (category) {
+   case Category::Video: return "video";
+   case Category::Audio: return "audio";
+   case Category::Gameplay: return "gameplay";
+   case Category::Controls: return "controls";
+   case Category::Accessibility: return "accessibility";
+   case Category::System: return "system";
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  case Category::Tweaks: return "tweaks";
++  //END
+   }
+   return "gameplay";
+ }
+ 
+ const char* CategoryName(Category category) {
+   switch (category) {
+   case Category::Video: return "Video";
+   case Category::Audio: return "Audio";
+   case Category::Gameplay: return "Gameplay";
+   case Category::Controls: return "Controls";
+   case Category::Accessibility: return "Accessibility";
+   case Category::System: return "System";
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  case Category::Tweaks: return "Tweaks";
++  //END
+   }
+   return "Gameplay";
+ }
+diff --git a/engine/settings/settings_rules.cpp b/engine/settings/settings_rules.cpp
+--- a/engine/settings/settings_rules.cpp
++++ b/engine/settings/settings_rules.cpp
+@@ -197,6 +197,11 @@
+   };
+ 
+-  for (Category c : {Category::Video, Category::System, Category::Gameplay, Category::Controls, Category::Audio,
+-                     Category::Accessibility}) {
++  //Original.
++  //for (Category c : {Category::Video, Category::System, Category::Gameplay, Category::Controls, Category::Audio,
++  //                   Category::Accessibility}) {
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  for (Category c : {Category::Video, Category::System, Category::Gameplay, Category::Controls, Category::Audio,
++                     Category::Accessibility, Category::Tweaks}) {
++  //END
+     bool any = false;
+     std::set<std::string> numbered;
+diff --git a/launcher/launcher_app.cpp b/launcher/launcher_app.cpp
+--- a/launcher/launcher_app.cpp
++++ b/launcher/launcher_app.cpp
+@@ -7473,7 +7473,12 @@
+   tabIds_.clear();
+   if (ImGui::BeginTabBar("##cats")) {
+-    for (es::Category c : {es::Category::Video, es::Category::Audio, es::Category::Gameplay,
+-                           es::Category::Accessibility, es::Category::System}) {
++    //Original.
++    //for (es::Category c : {es::Category::Video, es::Category::Audio, es::Category::Gameplay,
++    //                       es::Category::Accessibility, es::Category::System}) {
++    //Faint Delay Adjustment & Tweaks Menu Addition
++    for (es::Category c : {es::Category::Video, es::Category::Audio, es::Category::Gameplay,
++                           es::Category::Accessibility, es::Category::System, es::Category::Tweaks}) {
++    //END
+       if (ui::VisibleSettings(registry_, c, options_).empty()) {
+         continue;
+       }
+diff --git a/games/xd/CMakeLists.txt b/games/xd/CMakeLists.txt
+--- a/games/xd/CMakeLists.txt
++++ b/games/xd/CMakeLists.txt
+@@ -513,9 +513,73 @@
+     get_filename_component(_orig_dir "${_orig}" DIRECTORY)
+     set_property(SOURCE "${_new}" APPEND PROPERTY INCLUDE_DIRECTORIES "${_orig_dir}")
+     break()
+   endif ()
+ endforeach ()
+ 
++#Faint Delay Adjustment & Tweaks Menu Addition
++foreach (_orig IN LISTS XD_GAME_SOURCES)
++  if (_orig MATCHES "/wazaSequence/wazaSequence[.]cpp$")
++    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_orig}")
++    file(READ "${_orig}" _fr_src)
++    string(REPLACE "/disc_tables/src/" "/disc_tables/stripped/" _fr_impl "${_orig}")
++    if (NOT _fr_impl STREQUAL _orig)
++      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_fr_impl}")
++      file(READ "${_fr_impl}" _fr_body)
++      string(REPLACE "#include \"${_fr_impl}\"" "${_fr_body}" _fr_src "${_fr_src}")
++    endif ()
++    string(REPLACE "\r\n" "\n" _fr_src "${_fr_src}")
++    set(_fr_motion "        ms->ModelMotionStart();")
++    string(FIND "${_fr_src}" "${_fr_motion}" _fr_at)
++    if (_fr_at LESS 0)
++      message(FATAL_ERROR "Check the faint recall motion hook against the new wazaSequence snapshot")
++    endif ()
++    string(REPLACE "${_fr_motion}"
++      "        if (!ms->ModelMotionStart() && PortXD_IsBallDowninWaza(m_kind, m_wazaID)) {\n            ms->m_section = 0;\n        }"
++      _fr_src "${_fr_src}")
++    set(_fr_start "    m_time = 0.0f;\n    m_started = 0;\n    g_LastStartedWaza = Update(0.0f) ? this : 0;")
++    string(FIND "${_fr_src}" "${_fr_start}" _fr_at)
++    if (_fr_at LESS 0)
++      message(FATAL_ERROR "Check the faint recall start hook against the new wazaSequence snapshot")
++    endif ()
++    string(REPLACE "${_fr_start}"
++      "    m_time = 0.0f;\n    m_started = 0;\n    PortXD_ClearDowninSynced(this);\n    g_LastStartedWaza = Update(0.0f) ? this : 0;"
++      _fr_src "${_fr_src}")
++    set(_fr_stop "        m_active = 0;\n        m_started = 0;\n    }")
++    string(FIND "${_fr_src}" "${_fr_stop}" _fr_at)
++    if (_fr_at LESS 0)
++      message(FATAL_ERROR "Check the faint recall stop hook against the new wazaSequence snapshot")
++    endif ()
++    string(REPLACE "${_fr_stop}"
++      "        m_active = 0;\n        m_started = 0;\n        PortXD_ClearDowninSynced(this);\n    }"
++      _fr_src "${_fr_src}")
++    set(_fr_upd "    m_time += dt;\n    if (GetTime(3) > m_time) {\n        running = 1;\n    }\n    ms = AsModel(m_owner);\n    if (ms != 0) {\n        u8 f = ms->m_flags;\n        if ((f & 8) != 8 && (f & 0x10) == 0x10) {\n            if (GetTime(2) < m_time) {\n                return false;\n            }\n        }\n        if (ms->m_section != 0 && (ms->m_flags & 4) != 4) {\n            running++;\n        }\n    }\n    for (; e != 0; e = e->m_next) {\n        switch (e->m_state) {\n        case 0:\n            if (e->m_start <= 0.00001f + m_time) {")
++    string(FIND "${_fr_src}" "${_fr_upd}" _fr_at)
++    if (_fr_at LESS 0)
++      message(FATAL_ERROR "Check the faint recall update hook against the new wazaSequence snapshot")
++    endif ()
++    set(_fr_upd_new "    m_time += dt;\n    const bool ballDownin = PortXD_IsBallDowninWaza(m_kind, m_wazaID);\n    if (!ballDownin && GetTime(3) > m_time) {\n        running = 1;\n    }\n    ms = AsModel(m_owner);\n    if (ms != 0) {\n        u8 f = ms->m_flags;\n        if ((f & 8) != 8 && (f & 0x10) == 0x10) {\n            if (GetTime(2) < m_time) {\n                return false;\n            }\n        }\n        if (ms->m_section != 0 && (ms->m_flags & 4) != 4) {\n            running++;\n        }\n    }\n    const bool holdDowninRecall = ballDownin && ms != 0 && ms->m_section != 0 && (ms->m_flags & 4) != 4;\n    if (ballDownin && !holdDowninRecall && PortXD_MarkDowninSynced(this)) {\n        bool hasPending = false;\n        f32 minStart = 0.0f;\n        for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {\n            if (p->m_state == 0 && (!hasPending || p->m_start < minStart)) {\n                minStart = p->m_start;\n                hasPending = true;\n            }\n        }\n        if (hasPending) {\n            f32 delta = minStart - m_time;\n            PortXD_LogDowninSync(m_wazaID, m_time, minStart, delta);\n            for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {\n                if (p->m_state == 0) {\n                    p->m_start -= delta;\n                    p->m_nextTime -= delta;\n                }\n            }\n        }\n    }\n    for (; e != 0; e = e->m_next) {\n        switch (e->m_state) {\n        case 0:\n            if (holdDowninRecall && e->m_start > 0.00001f) {\n                e->m_nextTime = e->m_start;\n                waiting++;\n                break;\n            }\n            if (e->m_start <= 0.00001f + m_time) {")
++    string(REPLACE "${_fr_upd}" "${_fr_upd_new}" _fr_src "${_fr_src}")
++    set(_fr_decls "extern \"C\" {\nbool PortXD_IsBallDowninWaza(unsigned char kind, unsigned short wazaID);\nvoid PortXD_ClearDowninSynced(const void* waza);\nbool PortXD_MarkDowninSynced(const void* waza);\nvoid PortXD_LogDowninSync(unsigned short wazaID, float now, float minStart, float delta);\n}\n")
++    set(_new "${CMAKE_CURRENT_BINARY_DIR}/faint_recall/wazaSequence/wazaSequence.cpp")
++    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/faint_recall/wazaSequence")
++    file(WRITE "${_new}.new" "${_fr_decls}${_fr_src}")
++    file(COPY_FILE "${_new}.new" "${_new}" ONLY_IF_DIFFERENT)
++    list(FIND XD_GAME_SOURCES "${_orig}" _idx)
++    list(REMOVE_AT XD_GAME_SOURCES ${_idx})
++    list(INSERT XD_GAME_SOURCES ${_idx} "${_new}")
++    foreach (_prop LANGUAGE COMPILE_DEFINITIONS COMPILE_OPTIONS INCLUDE_DIRECTORIES)
++      get_source_file_property(_v "${_orig}" ${_prop})
++      if (_v)
++        set_property(SOURCE "${_new}" PROPERTY ${_prop} ${_v})
++      endif ()
++    endforeach ()
++    get_filename_component(_orig_dir "${_orig}" DIRECTORY)
++    set_property(SOURCE "${_new}" APPEND PROPERTY INCLUDE_DIRECTORIES "${_orig_dir}")
++    break()
++  endif ()
++endforeach ()
++#END
++
+ add_library(xd_game OBJECT ${XD_GAME_SOURCES})
+ 
+ if (DEFINED ENV{XD_GAME_NOOPT} AND NOT "$ENV{XD_GAME_NOOPT}" STREQUAL "")
+@@ -1522,4 +1586,7 @@
+   src/widescreen.cpp src/field_orbit.cpp src/long_names.cpp src/menu_int_hook.cpp src/save_picker.cpp src/mod_mode.cpp src/title_job.cpp src/title_pcbox.cpp src/rental_box.cpp src/playthrough.cpp src/challenges.cpp src/level_caps.cpp src/battles_won.cpp src/discord_presence.cpp src/stream_overlay.cpp src/stream_overlay_assets.cpp src/walk_helper.cpp src/live_console.cpp src/gen4_evolutions.cpp src/gen4_eevee.cpp src/pc_trade.cpp src/starter.cpp src/save_ext.cpp src/memo_overflow.cpp src/xd_rulesets.cpp src/gen_rules.cpp src/forms.cpp src/forms_battle.cpp src/forms_shop.cpp src/forms_summary.cpp src/hidden_ability.cpp src/real_windows.cpp src/port_window.cpp src/xd_extra_shadows.cpp src/xd_shadow_capacity.cpp src/xd_pc_boxes.cpp src/online_edited.cpp src/exp_share_all.cpp src/savestate.cpp src/critical_capture.cpp src/forms_moves.cpp src/mega_fx.cpp src/auto_save.cpp src/people_rows.cpp src/sharp_text.cpp src/font_extra.cpp src/xg_battle_cds.cpp src/xg_restore.cpp src/forms_glass.cpp src/forms_catalog.cpp)
++#Faint Delay Adjustment & Tweaks Menu Addition
++list(APPEND XD_PROGRAM_PORT_SOURCES src/faint_recall.cpp)
++#END
+ if (XD_HAVE_FIELD_MENU_FREE)
+   set_source_files_properties(src/auto_save.cpp PROPERTIES COMPILE_DEFINITIONS "XD_HAVE_FIELD_MENU_FREE=1")
+ endif ()
+diff --git a/games/xd/src/faint_recall.cpp b/games/xd/src/faint_recall.cpp
+new file mode 100644
+--- /dev/null
++++ b/games/xd/src/faint_recall.cpp
+@@ -0,0 +1,87 @@
++//Faint Delay Adjustment & Tweaks Menu Addition
++#include "online_battle.h"
++
++#include <settings.h>
++
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++namespace {
++
++constexpr int kMaxTrackedDownin = 16;
++const void* s_downinSynced[kMaxTrackedDownin] = {};
++int s_downinNextSlot = 0;
++
++bool faintDelayEnabled() {
++  const char* origEnv = std::getenv("XD_REQUIRE_ORIGINAL");
++  if (origEnv != nullptr && std::strcmp(origEnv, "1") == 0) {
++    return false;
++  }
++  namespace es = engine::settings;
++  const es::Registry& reg = es::Global();
++  if (reg.IsOriginal()) {
++    return false;
++  }
++  if (xd::online::Active()) {
++    return false;
++  }
++  const size_t i = reg.Find("tweaks.faint_delay");
++  return i != es::kNoSetting && reg.ValueOf(i).i != 0;
++}
++
++bool logEnabled() {
++  static int enabled = -1;
++  if (enabled < 0) {
++    const char* env = std::getenv("XD_FAINT_RECALL_LOG");
++    enabled = (env != nullptr && env[0] != '\0' && env[0] != '0') ? 1 : 0;
++  }
++  return enabled != 0;
++}
++
++}  // namespace
++
++extern "C" {
++
++bool PortXD_IsBallDowninWaza(uint8_t kind, uint16_t wazaID) {
++  if (kind != 4 || wazaID < 0x3D || wazaID > 0x48) {
++    return false;
++  }
++  return faintDelayEnabled();
++}
++
++void PortXD_ClearDowninSynced(const void* waza) {
++  for (int i = 0; i < kMaxTrackedDownin; i++) {
++    if (s_downinSynced[i] == waza) {
++      s_downinSynced[i] = nullptr;
++    }
++  }
++}
++
++bool PortXD_MarkDowninSynced(const void* waza) {
++  for (int i = 0; i < kMaxTrackedDownin; i++) {
++    if (s_downinSynced[i] == waza) {
++      return false;
++    }
++  }
++  for (int i = 0; i < kMaxTrackedDownin; i++) {
++    if (s_downinSynced[i] == nullptr) {
++      s_downinSynced[i] = waza;
++      return true;
++    }
++  }
++  s_downinSynced[s_downinNextSlot] = waza;
++  s_downinNextSlot = (s_downinNextSlot + 1) % kMaxTrackedDownin;
++  return true;
++}
++
++void PortXD_LogDowninSync(uint16_t wazaID, float now, float minStart, float delta) {
++  if (logEnabled()) {
++    std::fprintf(stderr, "[faint_recall] wzx=0x%02X anim_end=%.3fs orig_start=%.3fs shift=%+.3fs\n",
++                 static_cast<unsigned>(wazaID), now, minStart, -delta);
++  }
++}
++
++}  // extern "C"
++//END
+diff --git a/games/xd/src/xd_settings.cpp b/games/xd/src/xd_settings.cpp
+--- a/games/xd/src/xd_settings.cpp
++++ b/games/xd/src/xd_settings.cpp
+@@ -122,7 +122,14 @@
+   registry.Add(D::Enum("gameplay.auto_save_battles", C::Gameplay, "Auto save: after battles",
+                        "With auto save on: a save at the first quiet moment after a battle (trainer battles, or every battle). Off by default: "
+                        "with it on a lost battle is saved at once, and trying again from your last save is no longer possible.",
+                        {{"off", "Off"}, {"trainer", "Trainer battles"}, {"every", "Every battle"}}, "off", "off")
+                    .ForGames({kGameId})
+                    .Implemented());
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  registry.Add(D::Bool("tweaks.faint_delay", C::Tweaks, "Pokemon Faint Delay",
++                       "Pokemon play their full animation before being recalled in their pokeball.",
++                       false, false)
++                   .ForGames({kGameId})
++                   .Implemented());
++  //END
+   registry.Add(D::Bool("system.dev_menu", C::System, "Developer menu (cheats)",
+diff --git a/games/xd/src/settings_menu.cpp b/games/xd/src/settings_menu.cpp
+--- a/games/xd/src/settings_menu.cpp
++++ b/games/xd/src/settings_menu.cpp
+@@ -1148,5 +1148,8 @@
+     {"gameplay.auto_save_battles", [] { return Tr("Save after battles"); }, 0, true, ""},
+     {"system.save_states", [] { return Tr("Save states"); }, 0, true, ""},
+     {"cheats.enabled", [] { return Tr("Enable cheats"); }, 0, true, ""},
++    //Faint Delay Adjustment & Tweaks Menu Addition
++    {"tweaks.faint_delay", [] { return Tr("Pokemon Faint Delay"); }, 0, true, ""},
++    //END
+     {nullptr, [] { return Tr("Back"); }, 0, false, ""},
+ };
+@@ -1169,16 +1172,28 @@
+ namespace secs {
+ 
+-constexpr int kSections = 5;
++//Original.
++//constexpr int kSections = 5;
++//Faint Delay Adjustment & Tweaks Menu Addition
++constexpr int kSections = 6;
++//END
+ const char* SectionName(int i) {
+   switch (i) {
+   case 0: return Tr("PICTURE");
+   case 1: return Tr("SOUND");
+   case 2: return Tr("SPEED");
+   case 3: return Tr("CONTROLS");
+-  default: return Tr("MEMO");
++  //Original.
++  //default: return Tr("MEMO");
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  case 4: return Tr("MEMO");
++  default: return Tr("TWEAKS");
++  //END
+   }
+ }
+ int SectionOf(const Row& r) {
+   if (r.id == nullptr) return 4;
+   const std::string id = r.id;
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  if (id.rfind("tweaks.", 0) == 0) return 5;
++  //END
+   if (id == "x.looks") return 0;
+@@ -2001,8 +2016,12 @@
+   Spr(dl, sc, kSheet, 184, 0, 27, 35, 10, 405, 27, 35);
+   Spr(dl, sc, kSheet, 184, 0, 27, 35, 335, 405, -27, 35);
+   for (int i = 0; live != nullptr && i < kSections; i++) {
+-    const float x = 91.f + 40.f * static_cast<float>(i);
++    //Original.
++    //const float x = 91.f + 40.f * static_cast<float>(i);
++    //Faint Delay Adjustment & Tweaks Menu Addition
++    const float x = 86.f + 34.f * static_cast<float>(i);
++    //END
+     const uint8_t a = live[i] ? 255 : 90;
+     Spr(dl, sc, kSheet, 33, 144, 31, 31, x, 80, 31, 31, a);
+     if (i == active) Spr(dl, sc, kSheet, 1, 144, 31, 31, x, 80, 31, 31);
+   }
+@@ -2114,6 +2133,10 @@
+   const Screen sc = ScreenNow();
+   const uint8_t white[4] = {0xF0, 0xF0, 0xF0, 0xFF};
+   FillWindow(dl, IM_COL32(0, 0, 0, 128));
+-  const bool dots[kSections] = {true, false, false, false, false};
++  //Original.
++  //const bool dots[kSections] = {true, false, false, false, false};
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  const bool dots[kSections] = {true, false, false, false, false, false};
++  //END
+   Frame(dl, sc, 0, dots);
+   Plate(dl, sc, Tr("MODS"));
+diff --git a/games/xd/src/settings_real.inc b/games/xd/src/settings_real.inc
+--- a/games/xd/src/settings_real.inc
++++ b/games/xd/src/settings_real.inc
+@@ -4,20 +4,32 @@
+ constexpr int32_t kMenu = 0x200;
+ constexpr uint32_t kSheetT = 0x16BD1200u, kArrowsT = 0x16BE1200u, kCursorT = 0x16C11200u, kHelpT = 0x16CA1200u, kPdaT = 0x18131200u;
+-constexpr int kPages = 5;
++//Original.
++//constexpr int kPages = 5;
++//Faint Delay Adjustment & Tweaks Menu Addition
++constexpr int kPages = 6;
++//END
+ constexpr int kShown = 9;
+ constexpr int kRowTop = 141, kPitch = 30;
+ constexpr int kLabelX = 51, kValueRight = 316;
+ constexpr int kBarW = 80, kBarH = 10;
+ 
+ const char* PageName(int p) {
+   switch (p) {
+   case 0: return Tr("PICTURE");
+   case 1: return Tr("SOUND");
+   case 2: return Tr("PLAY");
+   case 3: return Tr("CONTROLS");
+-  default: return Tr("EXTRAS");
++  //Original.
++  //default: return Tr("EXTRAS");
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  case 4: return Tr("EXTRAS");
++  default: return Tr("TWEAKS");
++  //END
+   }
+ }
+ int PageOf(const Row& r) {
+   const std::string id = r.id != nullptr ? r.id : "";
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  if (id.rfind("tweaks.", 0) == 0) return 5;
++  //END
+   if (id == "video.speedrun_timer_position" || id == "video.speedrun_timer_size" || id == "video.speedrun_timer_splits") return 4;
+@@ -88,6 +100,11 @@
+   Piece(kSheetT, 184, 0, 27, 35, 10, 405, 27, 35);
+   Piece(kSheetT, 184, 0, 27, 35, 335, 405, -27, 35);
+-  for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 91 + 40 * i, 80, 31, 31);
+-  L.redDot = Piece(kSheetT, 1, 144, 31, 31, 91, 80, 31, 31);
++  //Original.
++  //for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 91 + 40 * i, 80, 31, 31);
++  //L.redDot = Piece(kSheetT, 1, 144, 31, 31, 91, 80, 31, 31);
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 86 + 34 * i, 80, 31, 31);
++  L.redDot = Piece(kSheetT, 1, 144, 31, 31, 86, 80, 31, 31);
++  //END
+   Piece(kArrowsT, 2, 15, 10, 17, 44, 48, 10, 17);
+   Piece(kArrowsT, 2, 15, 10, 17, 319, 48, -10, 17);
+@@ -348,4 +365,8 @@
+   }
+   for (int i = 0; i < kPages; i++) Tint(L.dots[i], RowsOf(i).empty() ? 0x50 : 0xFF);
+-  Show(L.redDot, true, 91 + 40 * S.page, 80);
++  //Original.
++  //Show(L.redDot, true, 91 + 40 * S.page, 80);
++  //Faint Delay Adjustment & Tweaks Menu Addition
++  Show(L.redDot, true, 86 + 34 * S.page, 80);
++  //END
+   for (int k = 0; k < kShown; k++) {
+diff --git a/games/xd/tools/xd_settings_test.cpp b/games/xd/tools/xd_settings_test.cpp
+--- a/games/xd/tools/xd_settings_test.cpp
++++ b/games/xd/tools/xd_settings_test.cpp
+@@ -91,7 +91,11 @@
+   bool sharedForAll = true, controlsWork = true;
+   for (size_t i = 0; i < r.Count(); i++) {
+     const es::Definition& d = r.Get(i);
+-    if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0) {
++    //Original.
++    //if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0) {
++    //Faint Delay Adjustment & Tweaks Menu Addition
++    if (i != purify && i != devMenu && d.id != "system.language" && d.id != "system.mods_hot_reload" && d.id != "gameplay.replay_bar" && d.id != "gameplay.exp_share_all" && d.id != "system.save_states" && d.id.rfind("system.extra_disc.", 0) != 0 && d.id.rfind("playthrough.new_", 0) != 0 && d.id.rfind("cheats.", 0) != 0 && d.id.rfind("gameplay.auto_save", 0) != 0 && d.id.rfind("tweaks.", 0) != 0) {
++    //END
+       sharedForAll &= d.games.empty();
+     }
+     if (d.category == es::Category::Controls && d.id.rfind("controls.", 0) != 0) {

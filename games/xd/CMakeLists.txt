@@ -516,6 +516,70 @@ foreach (_orig IN LISTS XD_GAME_SOURCES)
   endif ()
 endforeach ()
 
+#Faint Delay Adjustment & Tweaks Menu Addition
+foreach (_orig IN LISTS XD_GAME_SOURCES)
+  if (_orig MATCHES "/wazaSequence/wazaSequence[.]cpp$")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_orig}")
+    file(READ "${_orig}" _fr_src)
+    string(REPLACE "/disc_tables/src/" "/disc_tables/stripped/" _fr_impl "${_orig}")
+    if (NOT _fr_impl STREQUAL _orig)
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_fr_impl}")
+      file(READ "${_fr_impl}" _fr_body)
+      string(REPLACE "#include \"${_fr_impl}\"" "${_fr_body}" _fr_src "${_fr_src}")
+    endif ()
+    string(REPLACE "\r\n" "\n" _fr_src "${_fr_src}")
+    set(_fr_motion "        ms->ModelMotionStart();")
+    string(FIND "${_fr_src}" "${_fr_motion}" _fr_at)
+    if (_fr_at LESS 0)
+      message(FATAL_ERROR "Check the faint recall motion hook against the new wazaSequence snapshot")
+    endif ()
+    string(REPLACE "${_fr_motion}"
+      "        if (!ms->ModelMotionStart() && PortXD_IsBallDowninWaza(m_kind, m_wazaID)) {\n            ms->m_section = 0;\n        }"
+      _fr_src "${_fr_src}")
+    set(_fr_start "    m_time = 0.0f;\n    m_started = 0;\n    g_LastStartedWaza = Update(0.0f) ? this : 0;")
+    string(FIND "${_fr_src}" "${_fr_start}" _fr_at)
+    if (_fr_at LESS 0)
+      message(FATAL_ERROR "Check the faint recall start hook against the new wazaSequence snapshot")
+    endif ()
+    string(REPLACE "${_fr_start}"
+      "    m_time = 0.0f;\n    m_started = 0;\n    PortXD_ClearDowninSynced(this);\n    g_LastStartedWaza = Update(0.0f) ? this : 0;"
+      _fr_src "${_fr_src}")
+    set(_fr_stop "        m_active = 0;\n        m_started = 0;\n    }")
+    string(FIND "${_fr_src}" "${_fr_stop}" _fr_at)
+    if (_fr_at LESS 0)
+      message(FATAL_ERROR "Check the faint recall stop hook against the new wazaSequence snapshot")
+    endif ()
+    string(REPLACE "${_fr_stop}"
+      "        m_active = 0;\n        m_started = 0;\n        PortXD_ClearDowninSynced(this);\n    }"
+      _fr_src "${_fr_src}")
+    set(_fr_upd "    m_time += dt;\n    if (GetTime(3) > m_time) {\n        running = 1;\n    }\n    ms = AsModel(m_owner);\n    if (ms != 0) {\n        u8 f = ms->m_flags;\n        if ((f & 8) != 8 && (f & 0x10) == 0x10) {\n            if (GetTime(2) < m_time) {\n                return false;\n            }\n        }\n        if (ms->m_section != 0 && (ms->m_flags & 4) != 4) {\n            running++;\n        }\n    }\n    for (; e != 0; e = e->m_next) {\n        switch (e->m_state) {\n        case 0:\n            if (e->m_start <= 0.00001f + m_time) {")
+    string(FIND "${_fr_src}" "${_fr_upd}" _fr_at)
+    if (_fr_at LESS 0)
+      message(FATAL_ERROR "Check the faint recall update hook against the new wazaSequence snapshot")
+    endif ()
+    set(_fr_upd_new "    m_time += dt;\n    const bool ballDownin = PortXD_IsBallDowninWaza(m_kind, m_wazaID);\n    if (!ballDownin && GetTime(3) > m_time) {\n        running = 1;\n    }\n    ms = AsModel(m_owner);\n    if (ms != 0) {\n        u8 f = ms->m_flags;\n        if ((f & 8) != 8 && (f & 0x10) == 0x10) {\n            if (GetTime(2) < m_time) {\n                return false;\n            }\n        }\n        if (ms->m_section != 0 && (ms->m_flags & 4) != 4) {\n            running++;\n        }\n    }\n    const bool holdDowninRecall = ballDownin && ms != 0 && ms->m_section != 0 && (ms->m_flags & 4) != 4;\n    if (ballDownin && !holdDowninRecall && PortXD_MarkDowninSynced(this)) {\n        bool hasPending = false;\n        f32 minStart = 0.0f;\n        for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {\n            if (p->m_state == 0 && (!hasPending || p->m_start < minStart)) {\n                minStart = p->m_start;\n                hasPending = true;\n            }\n        }\n        if (hasPending) {\n            f32 delta = minStart - m_time;\n            PortXD_LogDowninSync(m_wazaID, m_time, minStart, delta);\n            for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {\n                if (p->m_state == 0) {\n                    p->m_start -= delta;\n                    p->m_nextTime -= delta;\n                }\n            }\n        }\n    }\n    for (; e != 0; e = e->m_next) {\n        switch (e->m_state) {\n        case 0:\n            if (holdDowninRecall && e->m_start > 0.00001f) {\n                e->m_nextTime = e->m_start;\n                waiting++;\n                break;\n            }\n            if (e->m_start <= 0.00001f + m_time) {")
+    string(REPLACE "${_fr_upd}" "${_fr_upd_new}" _fr_src "${_fr_src}")
+    set(_fr_decls "extern \"C\" {\nbool PortXD_IsBallDowninWaza(unsigned char kind, unsigned short wazaID);\nvoid PortXD_ClearDowninSynced(const void* waza);\nbool PortXD_MarkDowninSynced(const void* waza);\nvoid PortXD_LogDowninSync(unsigned short wazaID, float now, float minStart, float delta);\n}\n")
+    set(_new "${CMAKE_CURRENT_BINARY_DIR}/faint_recall/wazaSequence/wazaSequence.cpp")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/faint_recall/wazaSequence")
+    file(WRITE "${_new}.new" "${_fr_decls}${_fr_src}")
+    file(COPY_FILE "${_new}.new" "${_new}" ONLY_IF_DIFFERENT)
+    list(FIND XD_GAME_SOURCES "${_orig}" _idx)
+    list(REMOVE_AT XD_GAME_SOURCES ${_idx})
+    list(INSERT XD_GAME_SOURCES ${_idx} "${_new}")
+    foreach (_prop LANGUAGE COMPILE_DEFINITIONS COMPILE_OPTIONS INCLUDE_DIRECTORIES)
+      get_source_file_property(_v "${_orig}" ${_prop})
+      if (_v)
+        set_property(SOURCE "${_new}" PROPERTY ${_prop} ${_v})
+      endif ()
+    endforeach ()
+    get_filename_component(_orig_dir "${_orig}" DIRECTORY)
+    set_property(SOURCE "${_new}" APPEND PROPERTY INCLUDE_DIRECTORIES "${_orig_dir}")
+    break()
+  endif ()
+endforeach ()
+#END
+
 add_library(xd_game OBJECT ${XD_GAME_SOURCES})
 
 if (DEFINED ENV{XD_GAME_NOOPT} AND NOT "$ENV{XD_GAME_NOOPT}" STREQUAL "")
@@ -1520,6 +1584,9 @@ set(XD_PROGRAM_PORT_SOURCES src/boot.c src/cli_boot.cpp src/disc_tables.cpp src/
   src/choice_lock.cpp
   src/particle_check.cpp src/settings_menu.cpp src/ui_kit2.cpp src/speedups.cpp src/move_split.cpp src/gen4_moves.cpp src/xg_calc_harness.cpp src/xg_calc_questions.cpp src/gen4_abilities.cpp src/gen4_ability_effects.cpp src/mod_battle.cpp src/script_hooks.cpp src/field_pokemon.cpp src/script_global_ext.cpp src/script_gifts.cpp src/safari_battle.cpp src/script_events.cpp src/script_teams.cpp src/script_follower.cpp src/people_share.cpp src/follower_menu.cpp src/script_player2.cpp src/script_puppet.cpp src/script_puppet_legs.cpp src/pack_locomotion.cpp src/script_ext.cpp src/script_store.cpp src/common_script.cpp src/online_battle.cpp src/tables_file.cpp src/battle_replay.cpp src/trainer_card.cpp src/trainer_card_game.cpp src/trainer_card_page.cpp src/online_lobby.cpp src/online_setups.cpp src/online_mirror.cpp src/online_room.cpp src/online_team.cpp src/online_commit.cpp src/online_draft.cpp src/online_draft_game.cpp src/online_vs_row.cpp src/added_rows.cpp src/worldmap_places.cpp src/mod_mail.cpp src/species_tables.cpp src/gen4_pack.cpp src/gen57_pack.cpp src/xd_move_targets.cpp src/pack_match.cpp src/pack_tables.cpp src/gen4_machines.cpp src/gen4_xg.cpp src/replay_pacing.cpp src/audio_categories.cpp src/button_icons.cpp src/settings_switches.cpp src/hook_defaults.cpp src/menu_face_flush.cpp src/tm_names.cpp src/move_doc_fit.cpp src/shiny_odds.cpp src/hd_textures.cpp src/texture_observers.cpp src/type_icons.cpp src/modern_types.cpp src/speedrun.cpp src/mods_reload.cpp src/pokedex_data.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/trap_message.cpp src/mod_automake.cpp
   src/widescreen.cpp src/field_orbit.cpp src/long_names.cpp src/menu_int_hook.cpp src/save_picker.cpp src/mod_mode.cpp src/title_job.cpp src/title_pcbox.cpp src/rental_box.cpp src/playthrough.cpp src/challenges.cpp src/level_caps.cpp src/battles_won.cpp src/discord_presence.cpp src/stream_overlay.cpp src/stream_overlay_assets.cpp src/walk_helper.cpp src/live_console.cpp src/gen4_evolutions.cpp src/gen4_eevee.cpp src/pc_trade.cpp src/starter.cpp src/save_ext.cpp src/memo_overflow.cpp src/xd_rulesets.cpp src/gen_rules.cpp src/forms.cpp src/forms_battle.cpp src/forms_shop.cpp src/forms_summary.cpp src/hidden_ability.cpp src/real_windows.cpp src/port_window.cpp src/xd_extra_shadows.cpp src/xd_shadow_capacity.cpp src/xd_pc_boxes.cpp src/online_edited.cpp src/exp_share_all.cpp src/savestate.cpp src/critical_capture.cpp src/forms_moves.cpp src/mega_fx.cpp src/auto_save.cpp src/people_rows.cpp src/sharp_text.cpp src/font_extra.cpp src/xg_battle_cds.cpp src/xg_restore.cpp src/forms_glass.cpp src/forms_catalog.cpp)
+#Faint Delay Adjustment & Tweaks Menu Addition
+list(APPEND XD_PROGRAM_PORT_SOURCES src/faint_recall.cpp)
+#END
 if (XD_HAVE_FIELD_MENU_FREE)
   set_source_files_properties(src/auto_save.cpp PROPERTIES COMPILE_DEFINITIONS "XD_HAVE_FIELD_MENU_FREE=1")
 endif ()

@@ -22,7 +22,11 @@ enum class Type { Bool, Int, Float, Enum, Text };
 
 enum class Preset { Original, Enhanced, Custom };
 
-enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System };
+//Original.
+//enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System };
+//Faint Delay Adjustment & Tweaks Menu Addition
+enum class Category { Video, Audio, Gameplay, Controls, Accessibility, System, Tweaks };
+//END
 
 const char* PresetId(Preset preset);
 const char* CategoryId(Category category);

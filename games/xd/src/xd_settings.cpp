@@ -125,6 +125,13 @@ void Register(es::Registry& registry) {
                        {{"off", "Off"}, {"trainer", "Trainer battles"}, {"every", "Every battle"}}, "off", "off")
                    .ForGames({kGameId})
                    .Implemented());
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  registry.Add(D::Bool("tweaks.faint_delay", C::Tweaks, "Pokemon Faint Delay",
+                       "Pokemon play their full animation before being recalled in their pokeball.",
+                       false, false)
+                   .ForGames({kGameId})
+                   .Implemented());
+  //END
   registry.Add(D::Bool("system.dev_menu", C::System, "Developer menu (cheats)",
                        "For mod makers and testing only. F9 opens a menu of the developers' own debug tools left in the game: go to any place, any "
                        "point of the story, set story flags, start battles, get items and Pokemon. A cheat: runs that used it are marked as "

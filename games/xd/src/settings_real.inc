@@ -3,7 +3,11 @@ namespace real {
 namespace pw = xd::portwin;
 constexpr int32_t kMenu = 0x200;
 constexpr uint32_t kSheetT = 0x16BD1200u, kArrowsT = 0x16BE1200u, kCursorT = 0x16C11200u, kHelpT = 0x16CA1200u, kPdaT = 0x18131200u;
-constexpr int kPages = 5;
+//Original.
+//constexpr int kPages = 5;
+//Faint Delay Adjustment & Tweaks Menu Addition
+constexpr int kPages = 6;
+//END
 constexpr int kShown = 9;
 constexpr int kRowTop = 141, kPitch = 30;
 constexpr int kLabelX = 51, kValueRight = 316;
@@ -15,11 +19,19 @@ const char* PageName(int p) {
   case 1: return Tr("SOUND");
   case 2: return Tr("PLAY");
   case 3: return Tr("CONTROLS");
-  default: return Tr("EXTRAS");
+  //Original.
+  //default: return Tr("EXTRAS");
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  case 4: return Tr("EXTRAS");
+  default: return Tr("TWEAKS");
+  //END
   }
 }
 int PageOf(const Row& r) {
   const std::string id = r.id != nullptr ? r.id : "";
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  if (id.rfind("tweaks.", 0) == 0) return 5;
+  //END
   if (id == "video.speedrun_timer_position" || id == "video.speedrun_timer_size" || id == "video.speedrun_timer_splits") return 4;
   if (id == "video.battle_revolution_models") return 0;
   if (id == "x.looks") return 0;
@@ -87,8 +99,13 @@ void Build() {
   Piece(kSheetT, 144, 166, 6, 6, 37, 434, 298, 6);
   Piece(kSheetT, 184, 0, 27, 35, 10, 405, 27, 35);
   Piece(kSheetT, 184, 0, 27, 35, 335, 405, -27, 35);
-  for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 91 + 40 * i, 80, 31, 31);
-  L.redDot = Piece(kSheetT, 1, 144, 31, 31, 91, 80, 31, 31);
+  //Original.
+  //for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 91 + 40 * i, 80, 31, 31);
+  //L.redDot = Piece(kSheetT, 1, 144, 31, 31, 91, 80, 31, 31);
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  for (int i = 0; i < kPages; i++) L.dots[i] = Piece(kSheetT, 33, 144, 31, 31, 86 + 34 * i, 80, 31, 31);
+  L.redDot = Piece(kSheetT, 1, 144, 31, 31, 86, 80, 31, 31);
+  //END
   Piece(kArrowsT, 2, 15, 10, 17, 44, 48, 10, 17);
   Piece(kArrowsT, 2, 15, 10, 17, 319, 48, -10, 17);
   L.plateText = TextItem(kSlotPlate, 62, 44, 248, 26);
@@ -347,7 +364,11 @@ void FillBag() {
     Show(L.preset, true, 394 + (w - pw::TextWidth(pm)) / 2, 64);
   }
   for (int i = 0; i < kPages; i++) Tint(L.dots[i], RowsOf(i).empty() ? 0x50 : 0xFF);
-  Show(L.redDot, true, 91 + 40 * S.page, 80);
+  //Original.
+  //Show(L.redDot, true, 91 + 40 * S.page, 80);
+  //Faint Delay Adjustment & Tweaks Menu Addition
+  Show(L.redDot, true, 86 + 34 * S.page, 80);
+  //END
   for (int k = 0; k < kShown; k++) {
     const int at = S.first + k;
     const int top = kRowTop + kPitch * k;
