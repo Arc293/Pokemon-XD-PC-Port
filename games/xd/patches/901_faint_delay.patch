@@ -1,0 +1,177 @@
+diff --git a/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp b/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
+--- a/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
++++ b/src/game/pxdvs/app/wazaSequence/wazaSequence.cpp
+@@ -286,7 +286,18 @@
+ static inline u8* Align32(u8* p) {
+     return PC_PTR(u8*, ((u32)p + 0x1F) & ~0x1F);
+ }
+ 
++//Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++extern "C" {
++bool PortXD_IsBallDowninWaza(unsigned char kind, unsigned short wazaID);
++void PortXD_ClearDowninSynced(const void* waza);
++bool PortXD_MarkDowninSynced(const void* waza);
++void PortXD_LogDowninSync(unsigned short wazaID, float now, float minStart, float delta);
++}
++#endif
++//END
++
+ bool WazaSequence::Load(u8* data, u32 a, u32 b) {
+     u8* p = data;
+     MainSequenceEntry main(0, &p);
+@@ -544,29 +555,44 @@
+         if (m_flags & 0x08000000) {
+             GSmodelLinkToGSparticleBank(model, 0);
+         }
+-        ms->ModelMotionStart();
++        //Original.
++        //ms->ModelMotionStart();
++        //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++        if (!ms->ModelMotionStart() && PortXD_IsBallDowninWaza(m_kind, m_wazaID)) {
++            ms->m_section = 0;
++        }
++#else
++        ms->ModelMotionStart();
++#endif
++        //END
+         if ((m_flags & 2) && g_EnableModelLayerChange) {
+             s32 layers[1] = {4};
+             GSmodelSetRenderLayer(model, 1, layers);
+         }
+         if (camera) {
+             battleCameraStartWaza(this);
+         }
+         if (m_flags & 0x04000000) {
+             battleGridHideModelsExcept(ms);
+         }
+     }
+     m_active = 1;
+     for (; e != 0; e = e->m_next) {
+         e->m_state = 0;
+     }
+     distmtx[0][1] = distmtx[1][1] = 0.5f * m_distortion;
+     for (layer = GSgfxLayerGetLayerList(); layer != 0; layer = (*(GSgfxLayer**)&layer->next)) {
+         if ((*(s32*)&layer->type) == 1) {
+             layer->SetDistortionParams(distmtx, 0);
+         }
+     }
+     m_time = 0.0f;
+     m_started = 0;
++    //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++    PortXD_ClearDowninSynced(this);
++#endif
++    //END
+     g_LastStartedWaza = Update(0.0f) ? this : 0;
+ }
+@@ -610,5 +636,10 @@
+         }
+         m_active = 0;
+         m_started = 0;
++        //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++        PortXD_ClearDowninSynced(this);
++#endif
++        //END
+     }
+ }
+@@ -647,42 +678,94 @@
+         }
+         m_active = 0;
+         m_started = 0;
++        //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++        PortXD_ClearDowninSynced(this);
++#endif
++        //END
+     }
+ }
+ 
+ bool WazaSequence::Update(f32 dt) {
+     SequenceEntry* e = m_entries;
+     int waiting = 0;
+     int running = 0;
+     ModelSequence* ms;
+ 
+     m_time += dt;
+-    if (GetTime(3) > m_time) {
+-        running = 1;
+-    }
++    //Original.
++    //if (GetTime(3) > m_time) {
++    //    running = 1;
++    //}
++    //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++    const bool ballDownin = PortXD_IsBallDowninWaza(m_kind, m_wazaID);
++    if (!ballDownin && GetTime(3) > m_time) {
++        running = 1;
++    }
++#else
++    if (GetTime(3) > m_time) {
++        running = 1;
++    }
++#endif
++    //END
+     ms = AsModel(m_owner);
+     if (ms != 0) {
+         u8 f = ms->m_flags;
+         if ((f & 8) != 8 && (f & 0x10) == 0x10) {
+             if (GetTime(2) < m_time) {
+                 return false;
+             }
+         }
+         if (ms->m_section != 0 && (ms->m_flags & 4) != 4) {
+             running++;
+         }
+     }
++    //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++    const bool holdDowninRecall = ballDownin && ms != 0 && ms->m_section != 0 && (ms->m_flags & 4) != 4;
++    if (ballDownin && !holdDowninRecall && PortXD_MarkDowninSynced(this)) {
++        bool hasPending = false;
++        f32 minStart = 0.0f;
++        for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {
++            if (p->m_state == 0 && (!hasPending || p->m_start < minStart)) {
++                minStart = p->m_start;
++                hasPending = true;
++            }
++        }
++        if (hasPending) {
++            f32 delta = minStart - m_time;
++            PortXD_LogDowninSync(m_wazaID, m_time, minStart, delta);
++            for (SequenceEntry* p = m_entries; p != 0; p = p->m_next) {
++                if (p->m_state == 0) {
++                    p->m_start -= delta;
++                    p->m_nextTime -= delta;
++                }
++            }
++        }
++    }
++#endif
++    //END
+     for (; e != 0; e = e->m_next) {
+         switch (e->m_state) {
+         case 0:
++            //Faint Delay Adjustment & Tweaks Menu Addition
++#ifndef __MWERKS__
++            if (holdDowninRecall && e->m_start > 0.00001f) {
++                e->m_nextTime = e->m_start;
++                waiting++;
++                break;
++            }
++#endif
++            //END
+             if (e->m_start <= 0.00001f + m_time) {
+                 if (e->Start()) {
+                     running++;
+                 } else {
+                     e->m_state = -1;
+                 }
+             } else {
+                 e->m_nextTime = e->m_start;
+                 waiting++;
+             }
+             break;
