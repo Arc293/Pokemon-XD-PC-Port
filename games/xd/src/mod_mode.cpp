@@ -1,6 +1,7 @@
 #include "xd_mod_mode.h"
 
 #include "xd_playthrough.h"
+#include "xd_playthrough_files.h"
 #include "xd_save_picker.h"
 #include "xd_speedrun.h"
 #include "xd_user_folder.h"
@@ -34,6 +35,7 @@ extern u32* flag_etc_number;
 
 namespace xd::scripts {
 int OwnFloor(const std::string& mod, const std::string& room);
+bool IsOwnFloor(const std::string& mod, int floor);
 }
 
 namespace xd::modmode {
@@ -75,14 +77,8 @@ fs::path RootOf(const std::string& modAndId) {
 bool HasSave(const fs::path& root) {
   std::error_code ec;
   if (!fs::is_directory(root, ec)) return false;
-  for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
-    if (it->is_directory(ec) && (it->path().filename() == L"save_backups" || it->path().filename() == L"playthroughs")) {
-      it.disable_recursion_pending();
-      continue;
-    }
-    if (it->path().extension() == L".gci") return true;
-  }
-  return false;
+  xd::CardRootScope scope(root);
+  return xd::playthrough::SaveIdOnCard().found;
 }
 
 bool sNewGame = false;
@@ -187,6 +183,11 @@ void MenuTopFloorLink(int floor, int pos) {
       std::fprintf(stderr, "[mode] New Game in the mode: the opening skipped, first floor = the mod's room \"%s\" (floor %d, entrance %d)\n", e->room.c_str(), room,
                    e->entrance);
       sNewGame = true;
+      if (e->story > 0 && flag_etc_number != nullptr && static_cast<u32>(e->story) < *flag_etc_number) {
+        std::fprintf(stderr, "[mode] story point %d set before the first floor (no detour through the story's place)\n", e->story);
+        dbgMenuFlagSetEtc(e->story);
+        sStoryDone = true;
+      }
       floorLink(static_cast<u32>(room), static_cast<u32>(e->entrance));
       return;
     }
@@ -213,9 +214,9 @@ void Frame() {
     return;
   }
   if (++sStable < 60) return;
-  if (cur == room) {
+  if (cur == room || xd::scripts::IsOwnFloor(e->mod, cur)) {
     sSeenRoom = true;
-    if (sNewGame && !sStoryDone) {
+    if (cur == room && sNewGame && !sStoryDone) {
       sStoryDone = true;
       if (e->story > 0 && flag_etc_number != nullptr && static_cast<u32>(e->story) < *flag_etc_number) {
         StartThread(e->story, room, e->entrance);

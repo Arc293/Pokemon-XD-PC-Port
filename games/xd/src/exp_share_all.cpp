@@ -1,4 +1,5 @@
 #include "xd_exp_share.h"
+#include "xd_gen_rules.h"
 
 #include <settings.h>
 
@@ -7,18 +8,25 @@
 #include <cstdlib>
 #include <cstring>
 
+extern "C" int PortXD_ModTeamShare(void);
+
 namespace {
 std::vector<std::string> sActive;
 bool sOn = false;
 
-bool SettingOn() {
+int SettingMode() {
   const char* o = std::getenv("XD_REQUIRE_ORIGINAL");
-  if (o != nullptr && std::strcmp(o, "1") == 0) return false;
+  if (o != nullptr && std::strcmp(o, "1") == 0) return 0;
   namespace es = engine::settings;
   const es::Registry& reg = es::Global();
-  if (reg.IsOriginal()) return false;
-  const size_t i = reg.Find("gameplay.exp_share_all");
-  return i != es::kNoSetting && reg.ValueOf(i).i != 0;
+  if (reg.IsOriginal()) return 0;
+  const size_t i = reg.Find("gameplay.team_exp_share");
+  if (i == es::kNoSetting) return 0;
+  switch (reg.ValueOf(i).i) {
+  case 0: return 2;
+  case 2: return 1;
+  default: return 0;
+  }
 }
 }
 
@@ -47,7 +55,13 @@ void SetActive(const std::vector<std::string>& options, const char* why) {
   if (sOn) std::fprintf(stderr, "[exp share] %s: Pokemon that did not battle get half the experience\n", why);
 }
 
-bool Active() { return sOn || SettingOn(); }
+bool Active() {
+  if (PortXD_ModTeamShare() == 1) return true;
+  const int mode = SettingMode();
+  if (mode == 2) return false;
+  if (mode == 1) return true;
+  return sOn || xd::rulegen::AtLeast(6);
+}
 
 }
 

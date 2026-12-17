@@ -148,8 +148,14 @@ void KeepOutsideLooks(const fs::path& file, ep::Setup& stamped) {
   stamped.rules.looks.preset = onDisk.rules.looks.preset;
   if (stamped.rules.looks.overrides == was.overrides) stamped.rules.looks.overrides = onDisk.rules.looks.overrides;
 }
+std::vector<em::ModFolder> sFound;
 bool WriteSetup(const fs::path& file, const ep::Setup& setup) {
   ep::Setup stamped = setup;
+  {
+    std::string modeMod;
+    if (const char* v = std::getenv("XD_MOD_MODE")) { modeMod = v; modeMod = modeMod.substr(0, modeMod.find('/')); }
+    xp::LeaveOutModeOnlyMods(stamped, sFound, modeMod);
+  }
   KeepOutsideLooks(file, stamped);
   MergeCheats(stamped);
   xd::rulesets::Stamp(stamped);
@@ -199,7 +205,6 @@ bool sRestarted = false;
 ep::Setup sRestartSetup;
 fs::path sRestartFile;
 
-std::vector<em::ModFolder> sFound;
 std::vector<std::string> sLibraryOn;
 std::vector<std::pair<std::string, em::AppliesVerdict>> sVerdicts;
 std::vector<ep::ModUse> sLoaded;
@@ -239,6 +244,7 @@ bool sContinueNoteShown = false;
 int sInjectA = 0;
 uint32_t sInjectFrom = 0;
 bool sScreen = false;
+bool sModeSetup = false;
 bool sTitleSeen = false;
 bool sNewGameCreated = false;
 bool sLateDone = false;
@@ -437,6 +443,24 @@ extern "C" void PortXD_PlaythroughBoot(void) {
       std::fprintf(stderr, "[playthrough] XD_NEWGAME_SETUP: %ls %s; ignored\n", next, error.c_str());
     }
   }
+  if (!sRestarted && sCardState == CardState::NoSave && EnvSet("XD_MOD_MODE") && !EnvIs("XD_REQUIRE_ORIGINAL", "1")) {
+    ep::Setup m;
+    m.engine = ep::DefaultEngine(es::Global());
+    std::string why;
+    const engine::rulesets::Choice c = xd::rulesets::NewestForPacks(xd::gen4::PackPresent(), xd::gen57::PackPresent(), why);
+    xd::rulesets::Apply(m, c);
+    std::fprintf(stderr, "[playthrough] mod mode: the newest rules the packs allow are used (no setup screen): %s; %s\n", ep::Label(m).c_str(), why.c_str());
+    std::string modeMod;
+    if (const char* v = std::getenv("XD_MOD_MODE")) { modeMod = v; modeMod = modeMod.substr(0, modeMod.find('/')); }
+    if (!modeMod.empty() && std::none_of(m.mods.begin(), m.mods.end(), [&](const ep::ModUse& u) { return Lower(u.id) == Lower(modeMod); })) {
+      ep::ModUse u;
+      u.id = modeMod;
+      m.mods.push_back(u);
+    }
+    sRestartSetup = m;
+    sRestarted = true;
+    sModeSetup = true;
+  }
   xd::pt::DecideRandomizerFix();
   xd::picker::DecideStartUp();
   es::Registry& reg = es::Global();
@@ -453,6 +477,8 @@ extern "C" void PortXD_PlaythroughBoot(void) {
   const char* why = nullptr;
   if (EnvIs("XD_REQUIRE_ORIGINAL", "1")) {
     why = "XD_REQUIRE_ORIGINAL (comparison run)";
+  } else if (EnvSet("XD_MOD_MODE")) {
+    why = "a mod's mode (it starts in its own room; its own card needs no setup screen)";
   } else if (EnvIs("XD_NEWGAME_SCREEN", "1")) {
     why = nullptr;
   } else if (EnvIs("XD_NEWGAME_SCREEN", "0")) {
@@ -473,6 +499,8 @@ extern "C" void PortXD_PlaythroughBoot(void) {
     const char* no = nullptr;
     if (EnvIs("XD_REQUIRE_ORIGINAL", "1")) {
       no = "XD_REQUIRE_ORIGINAL (comparison run)";
+    } else if (EnvSet("XD_MOD_MODE")) {
+      no = "a mod's mode";
     } else if (EnvIs("XD_NEWGAME_SCREEN", "1") || EnvIs("XD_ENGINE_QUESTION", "1")) {
       no = nullptr;
     } else if (EnvIs("XD_NEWGAME_SCREEN", "0")) {
@@ -566,6 +594,19 @@ void AfterModsLoaded(const em::LoadResult& result, const fs::path& modsFolder, c
   sFound = em::FindMods(modsFolder, messages);
   for (const em::ModFolder& f : sFound) {
     sVerdicts.emplace_back(f.manifest.id, em::CheckApplies(f, xp::LooksOrSound, &disc));
+  }
+  {
+    std::string modeMod;
+    if (const char* v = std::getenv("XD_MOD_MODE")) { modeMod = v; modeMod = modeMod.substr(0, modeMod.find('/')); }
+    for (ep::Setup* s : {&sCardSetup, &sRestartSetup}) {
+      for (auto it = s->mods.begin(); it != s->mods.end();) {
+        const em::ModFolder* f = FoundMod(it->id);
+        if (f != nullptr && f->manifest.ModeOnly() && Lower(f->manifest.id) != Lower(modeMod) && it->applies != em::Applies::Place) {
+          std::fprintf(stderr, "[mods] %s is a mode-only mod (its own VS MODE game): not loaded into the story\n", f->manifest.id.c_str());
+          it = s->mods.erase(it);
+        } else ++it;
+      }
+    }
   }
   em::ModList list;
   std::vector<std::string> warnings;
@@ -825,6 +866,7 @@ Defaults NewGameDefaults() {
   for (const std::string& id : ids) {
     const em::ModFolder* f = FoundMod(id);
     if (f == nullptr) continue;
+    if (f->manifest.ModeOnly()) continue;
     ModChoice c;
     c.id = f->manifest.id;
     c.name = f->manifest.name;
@@ -1775,6 +1817,7 @@ bool TitleInputImpl(PADStatus* status, int select, u16 newButtons) {
         xd::speedrun::NewGame(xd::speedrun::NewGameDefault());
         AdoptCheats(nullptr);
       }
+      if (sModeSetup && !sPending) BeginPending(sRestartSetup, std::string());
     } else if (select == 1 && !(sAsk && !sEngineAnswered)) {
       if (watched) xd::speedrun::Continue(sCardState == CardState::Setup ? sCardSetup : ep::Setup{}, sCardId.key, sCardState == CardState::Setup);
       ContinueSetUp(sCardState == CardState::Setup ? &sCardSetup : nullptr, "continue");
