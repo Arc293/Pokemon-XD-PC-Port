@@ -31,6 +31,7 @@ struct NR {
   std::function<void(int)> pick;
   bool start = false;
   bool alignRight = false;
+  std::string previewMod, previewChoice;
   bool wide = false;
 };
 
@@ -765,6 +766,8 @@ std::vector<NR> RowsOf(int page) {
         k.label = "  " + k.label;
         const xd::pt::ChoiceState& cs = s.defaults.mods[static_cast<size_t>(mi)].choices[static_cast<size_t>(c)];
         if (cs.def.options.size() >= 5) {
+          k.previewMod = s.defaults.mods[static_cast<size_t>(mi)].id;
+          k.previewChoice = cs.def.id;
           for (size_t o = 0; o < cs.def.options.size(); o++) {
             k.choices.push_back(cs.def.options[o].label);
             if (cs.def.options[o].value == cs.value) k.at = static_cast<int>(o);
@@ -1213,35 +1216,76 @@ constexpr int32_t kBox = 0xAE;
 bool sOpen = false;
 std::string sRow;
 int sCount = 0;
-void Start(const NR& r, int rowTop) {
+int first = 0, current = 0, anchor = 0;
+std::vector<std::string> labels;
+std::vector<std::filesystem::path> previews;
+void DrawPreview() {
+  if (!sOpen || current < 0 || static_cast<size_t>(current) >= previews.size() || !ImGui::GetCurrentContext()) return;
+  const auto& path = previews[current];
+  static std::map<std::filesystem::path, ImTextureID> cache;
+  auto [it, fresh] = cache.try_emplace(path);
+  if (fresh) {
+    SDL_Surface* png = path.empty() ? nullptr : SDL_LoadPNG(path.string().c_str());
+    SDL_Surface* rgba = png ? SDL_ConvertSurface(png, SDL_PIXELFORMAT_RGBA32) : nullptr;
+    if (rgba && rgba->pitch == rgba->w * 4 && rgba->w <= 2048 && rgba->h <= 2048)
+      it->second = aurora_imgui_add_texture(rgba->w, rgba->h, rgba->pixels);
+    if (rgba) SDL_DestroySurface(rgba);
+    if (png) SDL_DestroySurface(png);
+    std::fprintf(stderr, "[new game page] field portrait %d: %s\n", current+1, it->second ? "ready" : "not made");
+  }
+  auto* dl = port_imgui::Foreground();
+  const auto sc = ScreenNow();
+  dl->AddRectFilled(sc.At(52, 116), sc.At(252, 352), IM_COL32(8,30,48,246), 12.f);
+  dl->AddRect(sc.At(52, 116), sc.At(252, 352), IM_COL32(111,206,226,255), 12.f);
+  kit::Text(dl, sc, 66, 126, Fmt(Tr("Field    %d / %d"), current + 1, static_cast<int>(labels.size())), kit::kGold, .85f, 174, 1);
+  if (it->second) dl->AddImage(it->second, sc.At(72, 152), sc.At(232, 312));
+  else kit::Text(dl, sc, 66, 220, Tr("No portrait yet"), kit::kSoft, .85f, 174, 1);
+  kit::Text(dl, sc, 66, 317, labels[current], kit::kText, .9f, 174, 1);
+}
+void OpenSlice(int rowTop) {
   std::vector<int32_t> ids;
   int widest = 0;
-  for (size_t k = 0; k < r.choices.size() && k < 10; k++) {
-    const uint32_t id = pw::SetText(kSBox + static_cast<int>(k), r.choices[k]);
+  for (size_t k = 0; first + k < labels.size() && k < 10; k++) {
+    const uint32_t id = pw::SetText(kSBox + static_cast<int>(k), labels[first + k]);
     widest = std::max(widest, pw::TextWidth(id));
     ids.push_back(static_cast<int32_t>(id));
   }
   sCount = static_cast<int>(ids.size());
-  s32 start = std::clamp(r.at, 0, sCount - 1);
+  s32 start = current - first;
   const int height = 37 * sCount + 6;
   const int y = std::clamp(rowTop - height / 2 + 15, 45, std::max(45, 470 - height + 15));
   const int x = std::min(::real::kValueRight + 50, 630 - (widest + 87) + 25);
   menuOpenCustom(kBox, windowGetActiveID(), &start, 0, 0, 6, static_cast<uint8_t>(0), ids.data(), static_cast<s32>(sCount), static_cast<s32>(sCount),
                  static_cast<uint8_t>(1), 1);
   ::real::menuSetPosition(kBox, static_cast<s16>(x), static_cast<s16>(y));
+}
+void Start(const NR& r, int rowTop) {
+  labels = r.choices;
+  previews = r.previewMod.empty() ? std::vector<std::filesystem::path>{} : xd::pt::TrainerPreviews(r.previewMod, r.previewChoice);
+  current = std::clamp(r.at, 0, static_cast<int>(labels.size()) - 1);
+  first = current / 10 * 10;
+  anchor = rowTop;
+  OpenSlice(anchor);
   sOpen = true;
   sRow = r.label;
-  std::fprintf(stderr, "[new game page] %s: the game's choice box with %d line(s)\n", r.label.c_str(), sCount);
+  std::fprintf(stderr, "[new game page] %s: the game's choice box with %d line(s)\n", r.label.c_str(), static_cast<int>(labels.size()));
 }
 int Tick(uint16_t pressed, bool& closed, bool& moved) {
   closed = moved = false;
+  if (::real::menuGetCursor(kBox) != current - first)
+    ::real::menuSetCursor(kBox, static_cast<s8>(current - first));
   if (pressed & (PAD_BUTTON_UP | PAD_BUTTON_DOWN)) {
-    const int at = std::clamp(static_cast<int>(::real::menuGetCursor(kBox)), 0, sCount - 1);
-    ::real::menuSetCursor(kBox, static_cast<s8>((pressed & PAD_BUTTON_UP) ? (at + sCount - 1) % sCount : (at + 1) % sCount));
+    const int count = static_cast<int>(labels.size());
+    current = (current + ((pressed & PAD_BUTTON_UP) ? count - 1 : 1)) % count;
+    if (current < first || current >= first + sCount) {
+      menuCloseCustom(kBox, 0, 0);
+      first = current / 10 * 10;
+      OpenSlice(anchor);
+    } else ::real::menuSetCursor(kBox, static_cast<s8>(current - first));
     moved = true;
   }
   if ((pressed & (PAD_BUTTON_A | PAD_BUTTON_B)) == 0) return -1;
-  const s32 at = ::real::menuGetCursor(kBox);
+  const s32 at = current;
   menuCloseCustom(kBox, 0, 0);
   sOpen = false;
   closed = true;
@@ -1486,6 +1530,7 @@ pw::Page MakePage() {
     g.w = Where{kHome, static_cast<int>(RowsOf(kHome).size()) - 1, 0};
     if (s.defaults.restarted) Enter(kSummary);
     box::sOpen = false;
+    pw::SetPageOverlay(box::DrawPreview);
     menuOpenCustom(kMenu, 0, nullptr, 0, 0, 0);
     Fill();
     std::fprintf(stderr, "[new game page] open (start from: %s)\n", PresetName(g.preset));

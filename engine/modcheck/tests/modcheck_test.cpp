@@ -582,6 +582,9 @@ void TestPacker(const mc::GameRules& rules) {
   write_file(folder / ".DS_Store", "junk");
   write_file(folder / "Thumbs.db", "junk");
   write_file(folder / "data/stats.json.bak", "junk");
+  write_file(folder / "data/stats.json.bak.1", "broken {");
+  write_file(folder / "mod.json.bak.12", "older");
+  check(!mc::IsJunkPath("data/live.json.bak.1.json") && !mc::IsJunkPath("data/live.json.bak."), "numbered backups need a final number");
   mc::PackOptions o;
   o.check.folder = folder;
   o.check.rules = &rules;
@@ -593,7 +596,8 @@ void TestPacker(const mc::GameRules& rules) {
   const std::vector<std::string> names = Names(zip);
   check(std::find(names.begin(), names.end(), "good-data/mod.json") != names.end() && std::find(names.begin(), names.end(), "good-data/data/stats.json") != names.end() &&
             names.size() == 4, "pack: files sit in one top folder named after the id (mod.json, README, CHANGES, data)");
-  check(r.leftOut.size() == 3 && std::none_of(names.begin(), names.end(), [](const std::string& n) { return n.find("DS_Store") != std::string::npos || n.find(".bak") != std::string::npos; }), "pack: editor and system junk is left out and listed");
+  check(Find(r.report, "junk", "data/stats.json.bak.1") && Find(r.report, "junk", "mod.json.bak.12"), "checker recognises numbered tidy backups");
+  check(r.leftOut.size() == 5 && std::none_of(names.begin(), names.end(), [](const std::string& n) { return n.find("DS_Store") != std::string::npos || n.find(".bak") != std::string::npos; }), "pack: editor and system junk is left out and listed");
   mc::Report scan;
   check(mc::ScanZip(zip, mc::SafetyLimits(), scan) && scan.findings.empty(), "pack: the zip passes the same safety scan the launcher will run");
   mc::Report dl;

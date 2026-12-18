@@ -88,10 +88,10 @@ extern "C" void PortXD_SetDeckPokemonId(void* pokemon, uint16_t id) {
   if (!sHasFlags) return;
   const bool selected = sActiveDeck != 0 && sRows[sActiveDeck].count(id) != 0 &&
                         sActiveBase == DeckPokemon::getDeckPokemonObj(0);
-  const bool give = selected && xd::hidden::Enabled() && xd::hidden::Give(pokemon, true);
+  const bool give = selected && xd::hidden::SlotsEnabled() && xd::hidden::Give(pokemon, true);
   if (Trace()) {
     const uint16_t species = pokemonBiosGetPokemonDataId(pokemon);
     std::fprintf(stderr, "[deck hidden] deck %u row %u species %u: selected %d, enabled %d, hidden ability %d, marked %d\n",
-                 unsigned{sActiveDeck}, unsigned{id}, unsigned{species}, selected, xd::hidden::Enabled(), xd::hidden::OfRow(species), give);
+                 unsigned{sActiveDeck}, unsigned{id}, unsigned{species}, selected, xd::hidden::SlotsEnabled(), xd::hidden::OfRow(species), give);
   }
 }

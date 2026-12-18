@@ -57,6 +57,11 @@ int OnThisDisc(int packNumber) {
 }
 bool Enabled() { return (!sNat.empty() || !sRow.empty()) && xd::rulegen::Gen() >= kMinGen; }
 
+bool SlotsEnabled() {
+  if (xd::xg::On()) return xd::gen57::Loaded() && (!sNat.empty() || !sRow.empty());
+  return Enabled();
+}
+
 int OfRow(uint32_t row) {
   if (const auto it = sRow.find(static_cast<int>(row)); it != sRow.end()) return it->second;
   if (sNat.empty()) return 0;
@@ -94,7 +99,7 @@ void MaybeGive(void* pokemon) {
 
 extern "C" {
 uint32_t pokemonGetTokuseiDataId(void* pokemon) {
-  if (pokemon != nullptr && xd::hidden::Has(pokemon) && xd::hidden::Enabled()) {
+  if (pokemon != nullptr && xd::hidden::Has(pokemon) && xd::hidden::SlotsEnabled()) {
     if (const int id = xd::hidden::OfRow(pokemonBiosGetPokemonDataId(pokemon)); id > 0) return static_cast<uint32_t>(id);
   }
   return PortXD_RealPokemonTokusei(pokemon);

@@ -766,6 +766,9 @@ bool IsJunkPath(const std::string& path) {
       return true;
     }
     if (to == std::string::npos) {
+      const size_t backup = seg.rfind(".json.bak.");
+      if (backup != std::string::npos && backup + 10 < seg.size() &&
+          seg.find_first_not_of("0123456789", backup + 10) == std::string::npos) return true;
       for (const char* ext : {"~", ".bak", ".swp", ".swo", ".tmp", ".temp", ".orig", ".rej", ".pyc", ".pyo", ".old", ".crdownload", ".part"}) {
         const size_t n = std::strlen(ext);
         if (seg.size() > n && seg.compare(seg.size() - n, n, ext) == 0) return true;

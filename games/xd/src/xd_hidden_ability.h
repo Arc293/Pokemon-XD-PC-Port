@@ -8,6 +8,7 @@ namespace xd::hidden {
 
 void SetTables(const std::map<int, int>& byNational, const std::map<int, int>& byRow);
 bool Enabled();
+bool SlotsEnabled();
 int OfRow(uint32_t row);
 void MaybeGive(void* pokemon);
 bool Give(void* pokemon, bool on);

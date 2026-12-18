@@ -15,6 +15,8 @@ struct MoveDef;
 }
 
 namespace xd::modbattle {
+bool SetStatus(int side, int slot, const std::string& status, int turns);
+void FinishStatuses(bool reset);
 
 void Load(const engine::mods::LoadResult& result, const std::vector<engine::mods::ModFolder>& found, const std::string& gameId, std::vector<std::string>& problems);
 bool Active();

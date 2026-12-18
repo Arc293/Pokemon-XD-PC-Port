@@ -5,10 +5,15 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
 namespace xd::rooms {
+
+using RoomIds = std::map<std::pair<std::string, std::string>, uint32_t>;
+struct RoomBindings { RoomIds floors, groups; };
+RoomBindings& SavedRoomBindings();
 
 using ReadFile = std::function<bool(const std::string& file, std::vector<uint8_t>& out)>;
 using ReadPart = std::function<bool(const std::string& path, std::vector<uint8_t>& out)>;

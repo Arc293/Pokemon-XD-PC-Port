@@ -2,6 +2,22 @@
 
 The checker and packer, signing, how saves and mods fit together, and reloading while the game runs. Back to the [front page](README.md).
 
+## Tidy files
+
+`xd_mod_tidy <mod folder> [--fix]` needs no disc. It reads `mod.json` first, then sorted paths under `data/` and
+`battle/` (JSON) and `scripts/` (Luau), including subfolders and the same trees under `games/<id>/`.
+It parses Luau without running it. For field names, references and game rules, use `xd_mod_check`.
+
+- Standard output has one diagnostic per line in the form `<relative/path> line <line> column <column>: <message>`.
+  Both numbers start at 1. Columns count bytes in UTF-8. Luau messages begin with `Luau: `.
+  Example output is `data/items.json line 3 column 5: a comma is missing before this entry`.
+- Without `--fix`, a clean run is silent. With `--fix`, each successful rewrite prints `Tidy: <relative/path>`.
+  Valid JSON is indented by two spaces with LF line endings and a final newline. Tokens, key order and escapes are preserved.
+  Each changed file gets a sibling backup named `<file>.bak`, then the first unused numbered suffix starting at `.bak.1`.
+  Invalid JSON, duplicate keys and all scripts are left untouched. Other valid files can still be formatted.
+- Exit 0 means clean, 1 means syntax or duplicate-key problems, 2 means usage or I/O failure (details on standard error).
+  Fix the first error in each file and run again. A missing quote or bracket can hide later errors.
+
 ## Checking and packing
 
 Command-line tools built with the port (the build's `bin` folder). They need no game and no disc.

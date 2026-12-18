@@ -2181,6 +2181,7 @@ struct Hud {
   int count = 0, done = 0;
   std::vector<int> gold, red;
   std::string right;
+  std::string ballIcon;
   int ball = -1;
   bool bar = false;
   bool left = false;
@@ -2241,6 +2242,8 @@ Value ApiModHud(const std::string& mod, const std::vector<Value>& args, std::str
   Text(t, "subtitle", h.subtitle, 40);
   if (const Value* b = Field(t, "ball"); b != nullptr && b->kind == Value::Kind::Int) h.ball = static_cast<int>(std::clamp<int64_t>(b->integer, 0, 999));
   std::string layout, corner;
+  if (h.ball >= 0 && Text(t, "ball_icon", h.ballIcon, 64) && !xd::minigame::LoadHudIcon(mod, h.ballIcon))
+    h.ballIcon.clear();
   if (Text(t, "layout", layout, 8) && layout != "box" && layout != "bar") { error = std::string(usage) + ": layout is \"box\" or \"bar\""; return Value(); }
   if (Text(t, "corner", corner, 12) && corner != "top_right" && corner != "top_left") { error = std::string(usage) + ": corner is \"top_right\" or \"top_left\""; return Value(); }
   h.bar = layout == "bar", h.left = corner == "top_left";
@@ -2450,7 +2453,8 @@ void DrawHud(bool gameWindowUp) {
     if (!h.title.empty()) w += xd::ui::Width(h.title, kTitle, 1) + kGap;
     if (!h.right.empty()) w += xd::ui::Width(h.right, kTitle, 1) + kGap;
     if (h.count > 0) w += kPitch * static_cast<float>(h.count) + kGap;
-    if (h.ball >= 0) w += 18.f + xd::ui::Width(ballText, kLine) + kGap;
+    const float ballSpace = h.ballIcon.empty() ? 18.f : 25.f;
+    if (h.ball >= 0) w += ballSpace + xd::ui::Width(ballText, kLine) + kGap;
     for (const std::string& l : h.lines) w += xd::ui::Width(l, kLine) + kGap;
     w = std::min(w + 4.f - kGap, 600.f);
     const float y0 = 16.f, x0 = h.left ? 20.f : 620.f - w, x1 = x0 + w;
@@ -2469,9 +2473,10 @@ void DrawHud(bool gameWindowUp) {
     if (!h.right.empty()) { xd::ui::Text(dl, x, ty, h.right, xd::ui::kText, kTitle, 0.f, 1); x += xd::ui::Width(h.right, kTitle, 1) + kGap; }
     if (h.count > 0) { track(x, cy, kPitch, 5.5f); x += kPitch * static_cast<float>(h.count) + kGap; }
     if (h.ball >= 0) {
-      xd::ui::BallMark(dl, x + 7.f, cy, 15.f);
-      xd::ui::Text(dl, x + 17.f, ty + 1.f, ballText, xd::ui::kText, kLine);
-      x += 18.f + xd::ui::Width(ballText, kLine) + kGap;
+      if (h.ballIcon.empty() || !xd::minigame::DrawHudIcon(dl, h.mod, h.ballIcon, x - 1.f, cy - 11.f, 22.f))
+        xd::ui::BallMark(dl, x + 7.f, cy, 15.f);
+      xd::ui::Text(dl, x + ballSpace - 1.f, ty + 1.f, ballText, xd::ui::kText, kLine);
+      x += ballSpace + xd::ui::Width(ballText, kLine) + kGap;
     }
     for (const std::string& l : h.lines) { xd::ui::Text(dl, x, ty + 1.f, l, xd::ui::kSoft, kLine); x += xd::ui::Width(l, kLine) + kGap; }
     return;

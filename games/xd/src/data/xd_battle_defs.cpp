@@ -225,6 +225,12 @@ bool ParseBlock(Ctx& c, const js::Value& v, Block& b, bool moveContext) {
     std::string s;
     if (!Str(*Get(v, "status"), s) || StatusCode(s) == 0) { c.Problem(v.line, "unknown status (sleep, poison, toxic, burn, freeze, paralysis, confusion, flinch)"); return false; }
     b.kind = BlockKind::Status; b.code = StatusCode(s);
+    if (const auto* turns = Get(v, "turns")) {
+      if (b.code > 6 || !Num(turns, n) || n < 1 || n > 10 || n != std::floor(n)) {
+        c.Problem(v.line, "turns needs a major status and a whole number from 1 to 10"); return false;
+      }
+      b.turns = static_cast<int>(n);
+    }
   } else if (kindKey == "heal" || kindKey == "hurt" || kindKey == "recoil" || kindKey == "drain") {
     if (!Num(Get(v, kindKey.c_str()), n) || n <= 0 || n > 100) { c.Problem(v.line, "\"" + kindKey + "\" is a percent from 1 to 100"); return false; }
     b.kind = kindKey == "heal" ? BlockKind::Heal : kindKey == "hurt" ? BlockKind::Hurt : kindKey == "recoil" ? BlockKind::Recoil : BlockKind::Drain;

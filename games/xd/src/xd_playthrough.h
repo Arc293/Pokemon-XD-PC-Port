@@ -70,6 +70,7 @@ engine::rulesets::Choice CurrentChoice();
 bool ChangeLooks(const std::vector<std::string>& order, const std::map<int, std::string>& pins, std::string& error);
 bool LooksNeedRestart();
 std::vector<engine::mods::ChoiceOption> ModeLooks();
+std::vector<std::filesystem::path> TrainerPreviews(const std::string& mod, const std::string& choice);
 std::filesystem::path ModePortrait(const std::string& id);
 bool SetModeLook(const std::string& value);
 bool StageModeName(const std::string& oldKey, const std::string& newKey, const std::string& name);

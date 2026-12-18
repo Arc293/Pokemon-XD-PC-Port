@@ -123,6 +123,10 @@ public:
           if (fieldKey.empty() || fieldKey[0] == '_') {
             continue;
           }
+          if (fieldKey == "text" && table->editText) {
+            RowTexts(file, *table, ev, entry, nullptr);
+            continue;
+          }
           if (EditAsset(file, *table, entry, fieldKey, ev.fields.at(fieldKey))) {
             continue;
           }
@@ -799,6 +803,11 @@ private:
       Field(file, t, r.row, k, rv.fields.at(k));
     }
     }
+    RowTexts(file, t, rv, r.row, &r);
+  }
+
+  void RowTexts(const DataModFile& file, const DataTable& t, const Value& rv, uint32_t entry, AddedRow* added) {
+    const size_t size = t.entrySize;
     std::map<std::string, std::string> texts;
     std::map<std::string, std::map<std::string, std::string>> langTexts;
     const auto tx = rv.fields.find("text");
@@ -832,8 +841,8 @@ private:
         }
       }
     }
-    if (!t.primaryText.empty() && texts.find(t.primaryText) == texts.end() && rv.fields.find(t.primaryText) == rv.fields.end()) {
-      texts[t.primaryText] = r.key;
+    if (added && !t.primaryText.empty() && texts.find(t.primaryText) == texts.end() && rv.fields.find(t.primaryText) == rv.fields.end()) {
+      texts[t.primaryText] = added->key;
     }
     for (const auto& [fieldName, text] : texts) {
       const DataField* f = FindField(t, fieldName);
@@ -849,10 +858,17 @@ private:
         continue;
       }
       const uint32_t key = (mCatalog.addedTextGroup << 20) | mTextNext++;
-      for (int b = 0; b < 4; b++) {
-        r.bytes[f->offset + b] = static_cast<uint8_t>(key >> (8 * (3 - b)));
+      if (added) {
+        for (int b = 0; b < 4; b++) added->bytes[f->offset + b] = static_cast<uint8_t>(key >> (8 * (3 - b)));
+      } else {
+        Value id;
+        id.kind = Value::Kind::Number;
+        id.number = key;
+        id.line = tx->second.line;
+        Field(file, t, entry, fieldName, id);
       }
-      mAddedTexts.push_back({key, text, file.mod, t.name + " " + r.key + " " + fieldName, langTexts[fieldName]});
+      const std::string label = added ? added->key : "#" + std::to_string(entry);
+      mAddedTexts.push_back({key, text, file.mod, t.name + " " + label + " " + fieldName, langTexts[fieldName]});
     }
   }
 

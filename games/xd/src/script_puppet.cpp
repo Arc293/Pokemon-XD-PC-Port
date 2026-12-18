@@ -591,7 +591,8 @@ void Frame(const GSvec& pos, const GSvec& rot, bool shown) {
   if (first || !sHaveYaw) sYaw = want, sHaveYaw = true;
   else {
     float diff = std::remainder(want - sYaw, 6.2831853f);
-    turn = diff * 0.33f;
+    const float limit = moving ? 0.30f : 0.39f;
+    turn = std::clamp(diff * 0.33f, -limit, limit);
     sYaw += turn;
     sYaw = std::remainder(sYaw, 6.2831853f);
   }
@@ -607,7 +608,10 @@ void Frame(const GSvec& pos, const GSvec& rot, bool shown) {
   }
   if (sReact > 0) {
     const int t = 24 - sReact;
-    if (t >= 0 && t < 14) p.y += 0.12f * std::fmin(sHeight, sHero) * std::sin(3.14159265f * static_cast<float>(t) / 14.0f);
+    if (t >= 0 && t < 14) {
+      const float rise = std::sin(3.14159265f * static_cast<float>(t) / 14.0f);
+      p.y += 0.105f * std::fmin(sHeight, sHero) * rise * rise;
+    }
     sReact--;
   }
   if (!OldRule() && !CycleOn()) {

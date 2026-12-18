@@ -1116,6 +1116,7 @@ bool apply_added_rows(Loaded* l, XDCommonTables* out, const RelPrologStore* stor
     std::fprintf(stderr, "[mods] %s grown: %u -> %u rows\n", name, oldCount, newCount);
     return true;
   };
+  uint32_t virtualRows = 0;
   uint32_t peopleRows = 0;
   uint32_t sndFileRows = 0, sndDataRows = 0, faceRows = 0, species = 0, moves = 0, itemRows = 0, itemIds = 0, flags = 0, firstFlag = 0xFFFFFFFFu, floors = 0, doorRows = 0, chestRows = 0, eventRows = 0, soundRows = 0, battleRows = 0, battleFloorRows = 0;
   for (const AddedRowCopy& r : sAddedRows) {
@@ -1128,6 +1129,7 @@ bool apply_added_rows(Loaded* l, XDCommonTables* out, const RelPrologStore* stor
     else if (r.table == "floor_tresure_list") chestRows = std::max(chestRows, r.row + 1);
     else if (r.table == "floor_event_list") eventRows = std::max(eventRows, r.row + 1);
     else if (r.table == "floorsoundTbl") soundRows = std::max(soundRows, r.row + 1);
+    else if (r.table == "deckdata_virtual") virtualRows = std::max(virtualRows, r.row + 1);
     else if (r.table == "fight_encount_data") battleRows = std::max(battleRows, r.row + 1);
     else if (r.table == "fight_floor_data") battleFloorRows = std::max(battleFloorRows, r.row + 1);
     else if (r.table == "floor_chars" || r.table == "floor_zone" || r.table == "floor_positions_append" || r.table == "floor_positions" || r.table == "floor_camera" || r.table == "worldmap_place" || r.table == "mailData") continue;
@@ -1175,6 +1177,26 @@ bool apply_added_rows(Loaded* l, XDCommonTables* out, const RelPrologStore* stor
   if (sndFileRows != 0 && !grow("snd_file", sndFileRows, "snd_file", &AddedRowCopy::row)) return false;
   if (sndDataRows != 0 && !grow("snd_data", sndDataRows, "snd_data", &AddedRowCopy::row)) return false;
   if (faceRows != 0 && !grow("poke_face", faceRows, "poke_face", &AddedRowCopy::row)) return false;
+  if (virtualRows) {
+    auto* list = global_named(out, "tutorialdata");
+    auto* number = global_named(out, "tutorialdata_number");
+    auto* decks = global_named(out, "deckdata_virtual_number");
+    if (!list || !number || !decks) { problem = "missing Battle Sim tables"; return false; }
+    const uint32_t first = *static_cast<uint32_t*>(decks->value);
+    auto& count = *static_cast<uint32_t*>(number->value);
+    auto* original = static_cast<uint16_t*>(list->value);
+    if (first >= virtualRows || virtualRows > 256 || !count || count + virtualRows - first > 127 || original[count - 1] != 0) {
+      problem = "unexpected Battle Sim list size or missing exit entry";
+      return false;
+    }
+    if (!grow("deckdata_virtual", virtualRows, "deckdata_virtual", &AddedRowCopy::row)) return false;
+    auto* expanded = static_cast<uint16_t*>(PortMem_LowAlloc((count + virtualRows - first) * sizeof(uint16_t), 16));
+    std::memcpy(expanded, original, (count - 1) * sizeof(uint16_t));
+    for (uint32_t id = first; id < virtualRows; ++id) expanded[count++ - 1] = static_cast<uint16_t>(id);
+    expanded[count - 1] = 0;
+    list->value = expanded;
+    std::fprintf(stderr, "[mods] Battle Sim list: %u tutorials and Exit\n", count - 1);
+  }
   if (battleRows != 0 && !grow("fight_encount_data", battleRows, "fight_encount_data", &AddedRowCopy::row)) return false;
   if (battleFloorRows != 0 && !grow("fight_floor_data", battleFloorRows, "fight_floor_data", &AddedRowCopy::row)) return false;
   if (species != 0 && !grow("pokemon_data", species, "pokemon_data", &AddedRowCopy::row)) return false;

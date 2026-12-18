@@ -51,6 +51,11 @@ extern "C" {
 void (*PortInput_SetFrameHook(void (*hook)(uint32_t frame)))(uint32_t frame);
 
 struct _GSmodel;
+void* peopleInfoBiosGetPtrFromIndex(u32);
+u32 peopleInfoBiosGetModelResID(void*);
+_GSmodel* floorOpenObject(u32);
+void GSmodelFree(_GSmodel*);
+void GSmodelSetVisibility(_GSmodel*, u8);
 struct GScamera;
 struct GSlight;
 struct GSbound;
@@ -121,6 +126,7 @@ struct Job {
   bool face = false;
   float texFrame = 0.f;
   float faceAt[6] = {0.f, 0.f, 0.f, 1.f, 18.f, 6.f};
+  bool person = false;
   bool head = false;
   std::string name;
   void* sequence = nullptr;
@@ -147,9 +153,11 @@ struct Job {
 };
 
 std::vector<Job> sJobs;
+void WriteMakePixels(const Job& job);
 void WriteOfferPicture(Job& job);
 size_t sCurrent = 0;
 u32 sFreeCacheGroup = 0;
+_GSmodel* sFieldLater = nullptr;
 void* sFreeLater = nullptr;
 std::string sIconDir, sBgDir, sOfferDir;
 int sSize = 1024;
@@ -432,6 +440,10 @@ void UseOwnLights(bool on) {
 
 s32 LoadThread() {
   Job& job = sJobs[sCurrent];
+  if (sFieldLater) {
+    GSmodelFree(sFieldLater);
+    sFieldLater = nullptr;
+  }
   if (sFreeLater != nullptr) {
     Sequence_Free(sFreeLater);
     if (sFreeCacheGroup != 0) GSfsysFreeCache((s32)sFreeCacheGroup);
@@ -448,6 +460,13 @@ s32 LoadThread() {
     return 1;
   }
   if (job.kind == Kind::Pokemon && id != 0 && id < pokemon_pkx_data_number && !job.shiny) job.fileGroup = pokemon_pkx_data[id].a;
+  if (job.person) {
+    void* info = job.number > 0 && job.number <= 65535 ? peopleInfoBiosGetPtrFromIndex(job.number) : nullptr;
+    const u32 idField = info ? peopleInfoBiosGetModelResID(info) : 0;
+    job.model = idField ? floorOpenObject(idField) : nullptr;
+    sLoader = nullptr;
+    return 1;
+  }
   job.sequence = job.kind == Kind::Pokemon ? Sequence_LoadPokemon(id, 0, job.shiny)
                                            : Sequence_LoadTrainer((u16)job.number);
   if (job.sequence != nullptr) job.model = Sequence_GetGSmodel(job.sequence);
@@ -791,15 +810,7 @@ void Collect(uint32_t frame) {
     if (WritePng(file, sSize, sSize, job.rgba)) {
       job.note = "face";
       std::fprintf(stderr, "[render icon] wrote %s (face)\n", file.c_str());
-      if (std::getenv("XD_RENDER_ICON_RGBA") != nullptr) {
-        FILE* raw = std::fopen((sIconDir + kSep + job.name + ".rgba").c_str(), "wb");
-        if (raw != nullptr) {
-          const uint32_t head[3] = {0x31434146u, static_cast<uint32_t>(sSize), static_cast<uint32_t>(sSize)};
-          std::fwrite(head, sizeof head, 1, raw);
-          std::fwrite(job.rgba.data(), 1, job.rgba.size(), raw);
-          std::fclose(raw);
-        }
-      }
+      WriteMakePixels(job);
     } else {
       job.failed = true, job.note = "could not write " + file;
     }
@@ -864,6 +875,7 @@ void Collect(uint32_t frame) {
   }
   const std::string file = sIconDir + kSep + job.name + ".png";
   if (WritePng(file, sSize, sSize, job.rgba)) {
+    if (job.person) WriteMakePixels(job);
     job.note = note;
     std::fprintf(stderr, "[render icon] wrote %s (%s)\n", file.c_str(), note.c_str());
   } else {
@@ -872,6 +884,18 @@ void Collect(uint32_t frame) {
 }
 
 constexpr int kOfferW = 110, kOfferH = 122;
+
+void WriteMakePixels(const Job& job) {
+  if (std::getenv("XD_RENDER_ICON_RGBA") != nullptr) {
+    FILE* raw = std::fopen((sIconDir + kSep + job.name + ".rgba").c_str(), "wb");
+    if (raw != nullptr) {
+      const uint32_t head[3] = {0x31434146u, static_cast<uint32_t>(sSize), static_cast<uint32_t>(sSize)};
+      std::fwrite(head, sizeof head, 1, raw);
+      std::fwrite(job.rgba.data(), 1, job.rgba.size(), raw);
+      std::fclose(raw);
+    }
+  }
+}
 
 void WriteOfferPicture(Job& job) {
   int w = kOfferW, h = kOfferH;
@@ -1089,12 +1113,12 @@ void OnFrame(uint32_t frame) {
         sStep = Step::Next;
         break;
       }
-      Sequence_SetVisibility(job.sequence, true);
+      if (job.sequence) Sequence_SetVisibility(job.sequence, true);
       s32 hidden = kHiddenLayer;
       GSmodelSetRenderLayer(job.model, 1, &hidden);
       GSmodelSetBoundCheck(job.model, 0);
       GSmodelSetFogState(job.model, 0, 0);
-      Sequence_DoAnimation(job.sequence, 0);
+      if (job.sequence) Sequence_DoAnimation(job.sequence, 0);
       if (!job.motion.empty()) {
         xd::motions::Info mi;
         if (!xd::motions::Has(job.model, job.motion.c_str(), &mi) || !xd::motions::Play(job.model, job.motion.c_str(), 0.5f)) {
@@ -1225,6 +1249,10 @@ void OnFrame(uint32_t frame) {
     sStripPose = -1.f;
     job.stripFrames.clear();
     if (job.sequence != nullptr) Sequence_SetVisibility(job.sequence, false);
+    if (job.person && job.model) {
+      GSmodelSetVisibility(job.model, 0);
+      sFieldLater = job.model;
+    }
     sFreeLater = job.sequence;
     sFreeCacheGroup = job.fileGroup;
     job.sequence = nullptr, job.model = nullptr;
@@ -1337,9 +1365,10 @@ bool AddItem(const std::string& item) {
     } else name = parts[i];
   }
   if (name.empty()) name = parts[0] + "_" + parts[1] + (shiny ? "_shiny" : "") + (anim >= 0 ? "_anim" + std::to_string(anim) : "");
-  if (parts[0] == "pokemon" || parts[0] == "trainer") {
+  if (parts[0] == "pokemon" || parts[0] == "trainer" || parts[0] == "person") {
     add(parts[0] == "pokemon" ? Kind::Pokemon : Kind::Trainer, number, shiny, name);
-    sJobs.back().anim = anim;
+    sJobs.back().person = parts[0] == "person";
+    sJobs.back().anim = sJobs.back().person && anim < 0 ? 3 : anim;
     sJobs.back().face = face && parts[0] == "pokemon";
     sJobs.back().head = head && parts[0] == "trainer";
     sJobs.back().texFrame = texFrame;

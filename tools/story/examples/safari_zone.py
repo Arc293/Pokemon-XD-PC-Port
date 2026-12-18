@@ -282,6 +282,9 @@ def write_static(mod):
     os.makedirs(os.path.join(mod, 'data'))
     write_story_rooms(mod)
     write_own_files(mod)
+    os.makedirs(os.path.join(mod, 'minigame'))
+    for asset in ('whistle.wav', 'timeout.png', 'empty.png', 'safari.png'):
+        shutil.copyfile(os.path.join(RELEASED, 'minigame', asset), os.path.join(mod, 'minigame', asset))
     os.makedirs(os.path.join(mod, 'make'))
     for room, (base, people) in ROOMS.items():
         write_plan(os.path.join(mod, 'make', room + '.plan'), room, people)

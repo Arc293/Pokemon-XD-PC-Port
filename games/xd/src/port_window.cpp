@@ -72,6 +72,7 @@ uint16_t sHeld = 0;
 uint16_t sPrevHeld = 0;
 
 Page sPage;
+void (*sOverlay)() = nullptr;
 bool sOpen = false;
 bool sClosing = false;
 std::vector<uint8_t> sDrawn;
@@ -151,6 +152,7 @@ void PageOpen(void*) {
     if (windowSearchID(id) != nullptr) menuSetDisp(id, 0);
   }
   sHeld = 0;
+  sOverlay = nullptr;
   if (sPage.open) sPage.open();
   RunWindowSystem();
   sNextTick = SDL_GetTicks() + TickMs();
@@ -159,6 +161,7 @@ void PageOpen(void*) {
 
 bool PageFrame(void*, const PortMenuInput* in) {
   if (sClosing) return false;
+  if (sOverlay) sOverlay();
   sPressedSince |= in->pressed;
   sHeldSince |= in->held;
   const uint64_t now = SDL_GetTicks();
@@ -197,6 +200,7 @@ void PageClose(void*) {
   }
   sOpen = false;
   sHeld = 0;
+  sOverlay = nullptr;
   if (sPage.after) sPage.after();
 }
 
@@ -290,6 +294,8 @@ PortMenuPage MenuPageOf(const char* name, void (*open)(void*)) {
   return pm;
 }
 }
+
+void SetPageOverlay(void (*draw)()) { sOverlay = draw; }
 
 bool OpenPage(const Page& page) {
   if (!Available() || sOpen) return false;

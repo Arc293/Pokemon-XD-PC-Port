@@ -180,8 +180,8 @@ struct TableCounts {
 std::vector<std::string> UnknownIds(const Save& save, const TableCounts& counts);
 
 struct IdRemap {
-  std::map<uint16_t, uint16_t> species, moves, items;
-  bool Empty() const { return species.empty() && moves.empty() && items.empty(); }
+  std::map<uint16_t, uint16_t> species, moves, items, rooms;
+  bool Empty() const { return species.empty() && moves.empty() && items.empty() && rooms.empty(); }
 };
 bool RemapIds(std::vector<uint8_t>& file, const IdRemap& map, size_t& changed, std::string& error);
 

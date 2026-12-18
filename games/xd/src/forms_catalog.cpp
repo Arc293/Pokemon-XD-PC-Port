@@ -127,6 +127,13 @@ void ChangeMoves(void* pokemon, int from, int to) {
   }
 }
 
+void ApplyPartyForm(void* pokemon, uint32_t row) {
+  const int from = xd::forms::RotomIndex(pokemonBiosGetPokemonDataId(pokemon));
+  pokemonBiosSetPokemonDataId(pokemon, static_cast<uint16_t>(row));
+  pokemonResetBasisStatus(pokemon);
+  if (from >= 0) ChangeMoves(pokemon, from, xd::forms::RotomIndex(row));
+}
+
 int32_t UseRotomCatalog(uint16_t item, int* consume) {
   const int32_t slot = menuPocket2OpenPokemonMenu(item, 1);
   if (slot < 0) { menuPocket2ClosePokemonMenu(slot); return 1; }
@@ -144,9 +151,7 @@ int32_t UseRotomCatalog(uint16_t item, int* consume) {
     int pick = xd::realwin::Choose(xd::realwin::Win::Menu, Tr("Which form should Rotom take?"), rows, cur, true);
     if (pick == -1) pick = (cur + 1) % 6;
     if (pick >= 0 && pick < 6 && pick != cur) {
-      pokemonBiosSetPokemonDataId(pokemon, static_cast<uint16_t>(xd::forms::RotomRow(pick)));
-      pokemonResetBasisStatus(pokemon);
-      ChangeMoves(pokemon, cur, pick);
+      ApplyPartyForm(pokemon, xd::forms::RotomRow(pick));
       menuPokemonUpdate();
       std::fprintf(stderr, "[forms] Rotom Catalog used: party slot %d, species row %u -> %u (form %d -> %d)\n", static_cast<int>(slot) + 1, row,
                    xd::forms::RotomRow(pick), cur, pick);
@@ -165,6 +170,23 @@ int32_t UseRotomCatalog(uint16_t item, int* consume) {
 }
 
 namespace xd::forms {
+bool SetPartyForm(void* pokemon, const std::string& name) {
+  const uint32_t current = pokemonBiosGetPokemonDataId(pokemon);
+  const uint32_t base = BaseOf(current);
+  bool allowed = current == base;
+  uint32_t target = name == "base" ? base : 0;
+  for (const Form& f : All()) {
+    if (f.base != base || (f.kind != Kind::None && f.kind != Kind::Cosmetic) || (f.key.size() >= 9 && f.key.compare(f.key.size() - 9, 9, " (Female)") == 0)) continue;
+    if (current == f.row) allowed = true;
+    const auto pos = f.key.find(" (");
+    if (name == f.key || (pos != std::string::npos && f.key.back() == ')' && name == f.key.substr(pos + 2, f.key.size() - pos - 3)))
+      target = f.row;
+  }
+  if (!allowed || !target || current == target || (RotomIndex(current) >= 0 && RotomIndex(target) < 0)) return false;
+  ApplyPartyForm(pokemon, target);
+  return true;
+}
+
 int32_t (*CatalogUse(uint32_t item))(uint16_t, int*) {
   if (item == 0 || item != CatalogItem()) return nullptr;
   return UseRotomCatalog;

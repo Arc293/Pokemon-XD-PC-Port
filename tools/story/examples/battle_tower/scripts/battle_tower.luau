@@ -1121,6 +1121,11 @@ story_function("tower_after", function()
     local text = "Congratulations! You won. Your streak is now " .. streak .. "."
     if BOSSES[streak] ~= nil then text = "Congratulations! You beat the Tower's boss. Your streak is now " .. streak .. "." end
     if bonus > 0 then text = text .. " That's seven wins in a row! Here are " .. bonus .. " Battle Points." end
+    local left = 7 - streak % 7
+    if left < 7 then
+      text = text .. " " .. left .. (left == 1 and " more win" or " more wins") .. " for Battle Points."
+      log("tower: wins until payout", left)
+    end
     local _, foe = foe_for(streak)
     beaten = foe
     mod_page{ title = "Battle Tower", text = text, cancel = false, on_choice = "tower_trade_ask" }
@@ -1135,11 +1140,21 @@ end)
 
 local function ask_trade()
   if beaten == nil or #beaten == 0 then next_step_page(); return end
-  local names = {}
-  for _, m in ipairs(beaten) do table.insert(names, shown("species", m.species)) end
+  local names, notes = {}, {}
+  for _, m in ipairs(beaten) do
+    local moves = {}
+    for _, id in ipairs(m.moves) do
+      if id > 0 then table.insert(moves, shown("move", id)) end
+    end
+    local held = (m.item or 0) > 0 and shown("item", m.item) or "No held item"
+    table.insert(names, shown("species", m.species))
+    table.insert(notes, held .. "\n" .. table.concat(moves, " / "))
+  end
+  log("tower: trade previews", #notes)
   table.insert(names, "No, thank you")
-  mod_page{ title = "Battle Tower", text = "Would you like to trade one of yours for one of your opponent's Pokémon? The trade lasts for this challenge only.",
-            choices = names, on_choice = "tower_trade_take" }
+  table.insert(notes, "Keep your team. Any trades last only for this challenge.")
+  mod_page{ title = "Battle Tower", text = "Trade for this challenge only?",
+            choices = names, notes = notes, on_choice = "tower_trade_take" }
 end
 story_function("tower_trade_ask", ask_trade)
 

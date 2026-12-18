@@ -37,6 +37,10 @@
 
 #include <mods.h>
 #include <mod_layout.h>
+#include <gs_formats.h>
+#include <pbr_body_swap.h>
+#include <memory>
+#include <stdexcept>
 #include <mods_disc.h>
 #include <port_disc.h>
 #if defined(__ANDROID__) || defined(__linux__)
@@ -63,6 +67,7 @@ void xd_heap_model_set_bigger_files(const std::vector<std::string>& list);
 void xd_heap_model_pools_outside(bool want, void* (*alloc)(size_t size));
 void xd_fsys_overflow(bool want, void* (*alloc)(size_t size));
 void xd_layers_set_big_models(bool on);
+void xd_layers_set_field_pokemon(bool on);
 namespace {
 using engine::i18n::Tr;
 std::string TrFmt(const char* format, ...) {
@@ -542,6 +547,80 @@ static void LogLowMemory(const char* when) {
 #endif
 }
 
+static bool sPassengerReady = false;
+bool PortXD_PassengerReady() { return sPassengerReady; }
+
+static void PreparePassenger(engine::mods::LoadResult& mods, const engine::mods::DiscView& disc) {
+  namespace em = engine::mods;
+  using Bytes = std::vector<uint8_t>;
+  sPassengerReady = false;
+  std::string look;
+  bool wes = false;
+  for (const auto& mod : mods.active) {
+    for (const auto& choice : mod.choices) {
+      if (mod.id == "coop-player2" && choice.id == "look") look = em::ChoiceValue(mod, choice);
+      if (mod.id == "hero-looks" && choice.id == "hero") wes = em::ChoiceValue(mod, choice) == "wes";
+    }
+  }
+  if (look.empty() || look=="lab_assistant") return;
+  static const std::map<std::string,std::string> models={
+    {"cool_trainer_m","trainer_m_0000"},{"cool_trainer_f","trainer_f_0000"},
+    {"hunter","hunter_m_0000"},{"rider","rider_m_0000"},{"researcher","research2_m_0000"},
+    {"cipher_peon","agent1_m_0000"},{"cipher_peon_f","agent1_f_0000"},{"sailor","sailor1_0000"},
+    {"worker","worker_0000"},{"rogue","thief_m_0000"},{"rogue_f","thief_f_0000"},{"bodybuilder","niku_m_0000"}
+  };
+  if (!models.count(look) || !disc.read) return;
+  const auto& name=models.at(look);
+  auto extract=[](const Bytes& data,const std::string& entry,uint32_t& index) {
+    FsysArchive archive{};
+    if (Fsys_Open(data.data(),data.size(),&archive)) {
+      for(index=0; index<archive.count; ++index) {
+        FsysEntry e{};
+        if(!Fsys_Entry(&archive,index,&e) || e.type!=2 || !e.name || entry!=e.name) continue;
+        uint32_t size=0;
+        std::unique_ptr<uint8_t,decltype(&std::free)> raw(Fsys_Extract(&archive,index,&size),std::free);
+        if(raw) return Bytes(raw.get(),raw.get()+size);
+      }
+    }
+    throw std::runtime_error("missing passenger scene or field model");
+  };
+  try {
+    Bytes people,original;
+    if(!disc.read("people_archive.fsys",people)) return;
+    uint32_t unused=0;
+    Bytes actor=extract(people,name,unused);
+    auto it=std::find_if(mods.files.begin(),mods.files.end(),[](const auto& f){return f.discPath=="worldmap_char.fsys";});
+    if(it==mods.files.end()) {
+      if(!disc.read("worldmap_char.fsys",original)) return;
+    } else if(!it->rebuilt) return;
+    const Bytes& map=it==mods.files.end()?original:it->data;
+    Bytes scenes[2];
+    FsysReplacement changes[2]{};
+    for(int i=0;i<2;++i) {
+      auto ride=extract(map,i?"scooter_3100":"scooter_1100",changes[i].index);
+      scenes[i]=pbr::swap::fit_rider(ride,wes?"bike_hizuki":"passenger",actor,name);
+      changes[i].data=scenes[i].data();
+      changes[i].size=static_cast<uint32_t>(scenes[i].size());
+    }
+    size_t size=0;
+    std::unique_ptr<uint8_t,decltype(&std::free)> out(Fsys_Rebuild(map.data(),map.size(),changes,2,&size),std::free);
+    if(!out) return;
+    Bytes built(out.get(),out.get()+size);
+    if(it==mods.files.end()) {
+      em::Replacement r;
+      r.discPath="worldmap_char.fsys";
+      r.rebuilt=true;
+      r.data=std::move(built);
+      r.from="coop-player2";
+      mods.files.push_back(std::move(r));
+    } else it->data=std::move(built);
+    sPassengerReady=true;
+    std::fprintf(stderr,"[player2] fitted %s to %s\n",name.c_str(),wes?"sidecar":"scooter");
+  } catch(const std::exception& e) {
+    std::fprintf(stderr,"[player2] no passenger override: %s\n",e.what());
+  }
+}
+
 extern "C" bool PortXD_LoadMods(void) {
   xd::helditems::AfterLoad({});
   xd::deckhidden::Load({});
@@ -936,6 +1015,7 @@ extern "C" bool PortXD_LoadMods(void) {
   }
 
   em::LoadResult result = em::Load(options);
+  PreparePassenger(result, options.disc);
   {
     size_t rebuilt = 0, count = 0;
     for (const em::Replacement& r : result.files) rebuilt += r.data.size(), count += r.data.empty() ? 0 : 1;
@@ -949,7 +1029,10 @@ extern "C" bool PortXD_LoadMods(void) {
     if (!m.needsAssets.empty()) xd::modassets::NeededBy()[m.id] = em::AssetNames(m.needsAssets);
   }
   for (const em::LoadResult::AssetBlock& b : result.assetBlocked) xd::modassets::NeededBy()[b.id] = em::AssetNames(b.assets);
+  bool drawsFieldPokemon = false;
+  for (const auto& sf : result.scripts) drawsFieldPokemon = drawsFieldPokemon || sf.text.find("field_pokemon") != std::string::npos;
   xd_layers_set_big_models(result.biggerAny);
+  xd_layers_set_field_pokemon(drawsFieldPokemon);
   xd_heap_model_set_bigger_files(result.biggerBuiltIn);
   xd_heap_model_pools_outside(!result.active.empty() || !result.files.empty(), [](size_t size) { return PortMem_LowAlloc(size, 32); });
   xd_fsys_overflow(!result.active.empty() || !result.files.empty(), [](size_t size) { return PortMem_LowAlloc(size, 32); });

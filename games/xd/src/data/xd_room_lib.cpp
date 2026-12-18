@@ -9,6 +9,11 @@
 
 namespace xd::rooms {
 
+RoomBindings& SavedRoomBindings() {
+  static RoomBindings bindings;
+  return bindings;
+}
+
 namespace {
 std::vector<std::pair<std::string, std::string>> sRoomHashes;
 }

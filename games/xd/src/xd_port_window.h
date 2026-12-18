@@ -61,6 +61,7 @@ struct Page {
   std::function<void()> after;
   std::vector<int32_t> hidden;
 };
+void SetPageOverlay(void (*draw)());
 bool OpenPage(const Page& page);
 bool OpenPageAfter(const Page& page);
 const ::PortMenuPage* ScriptPage(const Page& page);

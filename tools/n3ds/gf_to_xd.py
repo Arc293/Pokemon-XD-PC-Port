@@ -425,7 +425,9 @@ def make_images(gm, texs, log, max_side=256, opts=None):
         tra = plate_is_tra(mt, nm, texs)
 
         eye_plate_ = 'Eye' in mt['name'] and 'Iris' not in mt['name'] and bool(opts is None or opts.get('eye_rgb5', True))
-        eye_mat = bool(opts and opts.get('eye_blend') and 'Eye' in mt['name'] and 'Iris' not in mt['name'] and nm and 'Eye' in nm)
+
+        match_skin = nm and nm.startswith(('pm0753_00_', 'pm0754_00_', 'pm0755_00_', 'pm0706_00_', 'pm0019_61_'))
+        eye_mat = bool(((opts and opts.get('eye_blend')) or match_skin) and 'Eye' in mt['name'] and 'Iris' not in mt['name'] and nm and 'Eye' in nm)
         inc = usum_fx.emission_map(mt, texs) if opts and opts.get('fx') else None
 
         incmask = usum_fx.emission_mask(mt, texs) if inc and (usum_fx.species_of(gm) if gm.get("bones") else 0) != 457 else None

@@ -1,4 +1,4 @@
-# Stable labels for Pokémon, moves and items
+# Stable labels for Pokémon, moves, items and rooms
 
 > Early version: the format can still change.
 
@@ -178,3 +178,9 @@ These points are not settled yet in the shared mod format (also used for Colosse
 - [add-pokemon-moves-items.md](add-pokemon-moves-items.md): adding rows
 - [sharing.md](sharing.md): updates and what a save depends on
 - [two-games.md](two-games.md): the shared mod format
+
+## Rooms
+
+The port makes a label such as `room:orre-ascent/climb_valley` from the mod ID and room key. Keys outside the label alphabet use a hash of the full pair. Keep both names stable. There is no extra JSON to write.
+
+The setup's `added_rows` stores the label and floor number under `floordata` and the archive group under `room_group`. A moved room updates current, previous, battle-resume and map floor fields and caught locations in both valid save slots. People still use their original group. Older setups can match by owner and room name. A missing labeled room stops the load so the player can restore its mod. See [saves and changed rooms](rooms.md#saves-and-changed-rooms).

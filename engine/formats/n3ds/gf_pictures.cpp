@@ -552,7 +552,9 @@ MadeImages make_images(const GfModel& gm, const std::map<std::string, pbr::Rgba>
     auto it = texs.find(nm);
     bool in_texs = have_nm && it != texs.end();
     bool tra = plate_is_tra(mt, nm, have_nm, texs);
-    bool eye_mat = opts.eye_blend && contains(mt.name, "Eye") && !contains(mt.name, "Iris") && have_nm && contains(nm, "Eye");
+    const bool match_skin = starts(nm, "pm0753_00_") || starts(nm, "pm0754_00_") || starts(nm, "pm0755_00_") ||
+                            starts(nm, "pm0706_00_") || starts(nm, "pm0019_61_");
+    bool eye_mat = (opts.eye_blend || match_skin) && contains(mt.name, "Eye") && !contains(mt.name, "Iris") && have_nm && contains(nm, "Eye");
     const char* inc_c = opts.fx ? emission_map(mt, texs) : nullptr;
     std::string inc = inc_c ? inc_c : "";
     const char* incmask_c = (inc_c && nat != 457) ? emission_mask(mt, texs) : nullptr;

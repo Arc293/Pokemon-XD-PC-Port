@@ -466,6 +466,7 @@ bool RemapIds(std::vector<uint8_t>& file, const IdRemap& map, size_t& changed, s
       if (Read16(p, order) == 0) return;
       fix(p + 0x00, map.species);
       fix(p + 0x02, map.items);
+      fix(p + 0x08, map.rooms);
       for (int i = 0; i < 4; i++) fix(p + 0x80 + i * 4, map.moves);
     };
     const auto pocket = [&](uint8_t* base, Pocket pk) {
@@ -474,7 +475,21 @@ bool RemapIds(std::vector<uint8_t>& file, const IdRemap& map, size_t& changed, s
         if (Read16(e + 2, order) != 0) fix(e, map.items);
       }
     };
+    if (!map.rooms.empty()) {
+      if (uint8_t* game = section(1)) {
+        for (int offset : {0x1C, 0x24}) {
+          const uint32_t id = Read32(game + offset, order);
+          if (id > 0xFFFF) continue;
+          const auto it = map.rooms.find(static_cast<uint16_t>(id));
+          if (it == map.rooms.end()) continue;
+          Write32(game + offset, it->second, order);
+          ++here;
+        }
+      }
+      if (uint8_t* state = section(22)) fix(state + 0x18, map.rooms);
+    }
     if (uint8_t* h = section(2)) {
+      fix(h + 0x95A, map.rooms);
       for (int i = 0; i < kPartySize; i++) pokemon(h + kHeroParty + static_cast<size_t>(i) * kPokemonSize);
       for (Pocket pk : {kItems, kKeyItems, kBalls, kTmHm, kBerries, kColognes, kBattleCds}) pocket(h, pk);
     }
@@ -493,7 +508,10 @@ bool RemapIds(std::vector<uint8_t>& file, const IdRemap& map, size_t& changed, s
     if (uint8_t* sh = section(15)) {
       for (int i = 0; i < kShadowEntries; i++) {
         uint8_t* e = sh + static_cast<size_t>(i) * kShadowEntrySize + 0x1A;
-        if (Read16(e, order) != 0) fix(e, map.species);
+        if (Read16(e, order) != 0) {
+          fix(e, map.species);
+          fix(e - 4, map.rooms);
+        }
       }
     }
     slotsDone++;

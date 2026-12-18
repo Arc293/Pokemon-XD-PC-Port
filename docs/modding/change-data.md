@@ -418,3 +418,29 @@ XD's numbers may not mean the same thing on XG, so test a mod on the disc it is 
 - [add-pokemon-moves-items.md](add-pokemon-moves-items.md): add rows instead of changing them
 - [translations.md](translations.md): message text and languages
 - [troubleshooting.md](troubleshooting.md): what the start-up messages mean
+
+## Battle Sim titles and explanations
+
+In a mod's `data/lesson.json`, use `text` on any `deckdata_virtual` row. This example changes the first lesson on the US disc and adds one with the same teams.
+
+```json
+{
+  "deckdata_virtual": {
+    "#56": { "text": { "title": "First steps" } }
+  },
+  "add": {
+    "deckdata_virtual": {
+      "bonus": {
+        "copy": 56,
+        "text": {
+          "title": "Bonus lesson",
+          "explanation1": "Practice your first move.",
+          "explanation2": "Try a new strategy."
+        }
+      }
+    }
+  }
+}
+```
+
+The Battle CD player, bag, shop and tutorial terminal read the row's messages. Omitted fields keep the original words. Add translations alongside them, for example `"title.fr": "Premiers pas"`. Check the disc's `tutorialdata` for lesson numbers. Scroll down to see added rows just above Exit and highlight a lesson to see `explanation2`. Adding a row gives it a terminal entry, with no new inventory item. Copies share the original completion flag unless you change it. Up to 64 rows can be added.

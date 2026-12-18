@@ -7,6 +7,20 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.15
+
+- **A rare crash is fixed.** When a game with many mods and large models ran out of room in the game's memory, one kind of leftover block could be given back wrongly and crash the game later.
+- **Pokemon XG:** with the Gen 5-7 pack, a Pokemon marked with a hidden ability now uses it on XG too. Wild Pokemon, shops and the Ability Patch work as before.
+- **Ultra Sun / Moon Pokemon (converter 0.2.23):** the eyes of Fletchling's family, Scatterbug and Alolan Rattata are lit like the rest of the body. Make the Gen 5-7 pack again to see it.
+- **Continue goes back to the same mod room** when installing another place changes its floor number. The people in the room keep their saved identities.
+- **120 Hz screens and TVs:** at 60 fps and above, a late picture that catches up on the next field no longer counts toward the five-second switch back to 30 fps.
+- **Pokemon Follow:** at most one follower helper runs in each room. Before, one that waited behind a battle or a menu could be started again and again until the game ran out of tasks.
+- **The Pokedex shows the Pokemon's model picture** when you have one, and the game's own portrait otherwise.
+- **Story mods can do more:** show up to 22 Pokemon in one room with models from any source, offer moves through the game's learning and forgetting menus, change a party member's form (Rotom's appliance and its move too), give sleep, freeze, poison, bad poison, burn or paralysis a set number of turns, rename Battle CDs, change both explanations and add lessons to the Battle Sim terminal. The modding guide describes each one.
+- **Mod makers:** a new tool, `xd_mod_tidy`, checks a mod's JSON and Luau files with file, line and column and tidies the JSON (it keeps a backup). Mods can show a Pokemon picture and a custom ball icon in minigames.
+- **The five original mods have new versions** (separate downloads, not part of this update): Battle Tower 1.4.0, Co-op: Player 2 1.3.0, More Player Models 1.5.0, Pokemon Follow 1.6.0 and Safari Zone 1.4.0. They need this version of the port. Highlights: world-map rides on the bike with the sidecar or the scooter, the Bodybuilder as a fifth hero with his own walk and run, Player 2 previews at New Game, more reactions when you talk to your following Pokemon, smoother steps, and a Safari Ball counter with a whistle when time is up.
+- **Online: nothing changes for battles** (battle version 14 stays): a 0.9.15 game still battles 0.9.12, 0.9.13 and 0.9.14 games. Trades are not affected. The new timed statuses and Battle CD text only exist inside mods, and a room with mods already needs the same mods on both sides.
+
 ## 0.9.14
 
 - **New setting "Slow-motion key"** (Settings > Gameplay, and the launcher's Gameplay tab; a key on the Controls page, the ` key at first, no controller button until you pick one): hold it and the whole game runs slower, at a quarter, a half or three quarters of normal speed ("Slow-motion speed"), and the sound is slowed down with it. The game itself plays out exactly the same, only slower, so it is good for watching a move animation closely. Off by default and in Original. It does nothing in online battles, while a battle replay plays, or while a recording is replayed; the fast-forward key wins if both are held. With the frame rate on 60 or more, the extra in-between pictures pause while the game is in slow motion.

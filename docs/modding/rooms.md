@@ -176,6 +176,11 @@ numbers and their collision would have to be built on each other's); the second 
 keeps the old rule: it can not share a room with anybody.
 
 ## Saves and changed rooms
+
+From 0.9.15, adding another place before yours in the load order can move a floor without moving the player to another room. Keep the mod ID and the room key unchanged across updates. The setup file records a [room label](labels.md#rooms) and the archive group used by the room's people. The game backs up the card save before changing stored numbers. A missing room is reported before play.
+
+To test, save inside your room, enable another place that loads first and choose CONTINUE. Verify the room, its people and the previous exit. A setup made before room labels can still match the same mod ID and room key in `added_rows`. Keep the setup file with the save.
+
 The playthrough's setup file (next to the save) keeps a number for each room a mod gave a recipe or files (`room_recipes`). When you
 CONTINUE and a room's files are not the ones the save was made with, the game says so in plain words and asks: keep playing (the setup
 file then holds today's recipes) or quit. Your hero may stand inside what is now a wall, so make a copy of the save before you change a

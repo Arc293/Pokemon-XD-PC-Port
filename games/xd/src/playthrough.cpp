@@ -1,10 +1,12 @@
 #include "xd_mod_mode.h"
 #include "xd_forms.h"
 #include "xd_playthrough.h"
+#include "mod_layout.h"
 #include "i18n.h"
 #include "xd_ruleset_texts.h"
 #include "xd_added_rows.h"
 #include "xd_room_lib.h"
+#include <labels.h>
 #include "xd_battles_won.h"
 #include "xd_pokedex.h"
 #include "discord_presence.h"
@@ -231,7 +233,23 @@ bool sHeldItemsSaveWritable = true;
 
 std::vector<ep::AddedRowRef> CurrentAddedRows() {
   std::vector<ep::AddedRowRef> now;
-  for (const em::AddedRow& r : xd::added::Rows()) if (!r.unbound) now.push_back({r.mod, r.table, r.key, r.id, r.label});
+  for (const em::AddedRow& r : xd::added::Rows()) {
+    if (r.unbound) continue;
+    std::string label = r.label;
+    if (r.table == "floordata") {
+      label = "room:" + r.mod + "/" + r.key;
+      em::Label parsed;
+      std::string why;
+      if (!em::ParseLabel(label, parsed, why))
+        label = "room:xd.hash/" + engine::rooms::RoomSha1(reinterpret_cast<const uint8_t*>(label.data()), label.size());
+    }
+    now.push_back({r.mod, r.table, r.key, r.id, label});
+    if (r.table == "floordata" && r.bytes.size() >= 0x30) {
+      const auto* b = r.bytes.data() + 0x2C;
+      const uint32_t group = (uint32_t(b[0]) << 24) | (uint32_t(b[1]) << 16) | (uint32_t(b[2]) << 8) | b[3];
+      now.push_back({r.mod, "room_group", r.key, group, {}});
+    }
+  }
   return now;
 }
 std::vector<std::pair<std::string, std::string>> CurrentRoomRecipes() { return xd::rooms::RoomHashes(); }
@@ -577,6 +595,14 @@ static std::string ChoicesKey(const std::vector<ep::ModUse>& mods) {
 }
 
 bool BootWorldMods(std::vector<std::string>& ids) {
+  auto& rooms = xd::rooms::SavedRoomBindings();
+  rooms = {};
+  if (sCardState == CardState::Setup && !sRestarted) {
+    for (const auto& r : sCardSetup.addedRows) {
+      if (r.table == "floordata") rooms.floors[{r.mod, r.name}] = r.id;
+      if (r.table == "room_group") rooms.groups[{r.mod, r.name}] = r.id;
+    }
+  }
   if (sRestarted) {
     ids = ep::WorldModIds(sRestartSetup);
     return true;
@@ -1409,6 +1435,26 @@ std::vector<em::ChoiceOption> ModeLooks() {
   return result;
 }
 
+std::vector<fs::path> TrainerPreviews(const std::string& mod, const std::string& choice) {
+  const auto* f = FoundMod(mod);
+  if (!f || !em::ValidModId(choice)) return {};
+  for (const auto& def : f->manifest.choices) if (def.id == choice) {
+    std::vector<fs::path> pics(def.options.size());
+    bool found = false;
+    for (size_t i=0; i<pics.size(); ++i) {
+      const auto& value = def.options[i].value;
+      if (!em::ValidModId(value)) continue;
+      fs::path file;
+      if (em::ResolveLayoutFile(f->folder, "", "previews/"+choice+"/"+value+".png", file)) {
+        pics[i] = file;
+        found = true;
+      }
+    }
+    if (found) return pics;
+  }
+  return {};
+}
+
 fs::path ModePortrait(const std::string& id) {
   if (id.empty() || id == "." || id == ".." || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos) return {};
   for (const auto& o : ModeLooks()) if (id == o.value) {
@@ -2070,7 +2116,7 @@ int PortXD_SaveBoundToOtherRows(char* text, size_t size) {
   } else if (check.plan.Needed()) {
     xd::save::IdRemap map;
     for (const em::RemapStep& st : check.plan.steps) {
-      auto& target = st.kind == "species" ? map.species : st.kind == "move" ? map.moves : map.items;
+      auto& target = st.kind == "room" ? map.rooms : st.kind == "species" ? map.species : st.kind == "move" ? map.moves : map.items;
       target[static_cast<uint16_t>(st.from)] = static_cast<uint16_t>(st.to);
       std::fprintf(stderr, "[playthrough] labels: %s was number %u in the save, is number %u now\n", st.label.c_str(), st.from, st.to);
     }

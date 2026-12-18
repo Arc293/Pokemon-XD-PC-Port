@@ -8,6 +8,8 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
+#include <map>
 #include <port_addr_window.h>
 #include <cstdint>
 #include <cstdio>
@@ -23,6 +25,7 @@ const bool sWindowDescribe = (g_portWinDescribe = PortCrash_DescribeAddress, tru
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "spill_blocks.h"
 
 #ifdef _WIN32
 #pragma comment(lib, "dbghelp.lib")
@@ -537,6 +540,255 @@ extern "C" void* GSmemCreatePool(uint32_t num, uint32_t size) {
 }
 
 namespace {
+constexpr size_t kOutChunk = 2u << 20;
+constexpr size_t kOutAlign = 32;
+size_t sOutCap = 32u << 20;
+struct OutChunk {
+  uintptr_t lo = 0, hi = 0;
+  std::map<uintptr_t, size_t> free;
+};
+struct OutBlock {
+  size_t size;
+  int epoch;
+  bool modeled;
+};
+uint32_t sOutModeledSize = 0;
+std::mutex sOutLock;
+void* (*sOutAlloc)(size_t size) = nullptr;
+std::vector<OutChunk> sOutChunks;
+std::unordered_map<uintptr_t, OutBlock> sOutUsed;
+std::vector<std::pair<uint32_t, int>> sOutGroups;
+size_t sOutUsedBytes = 0, sOutPeakBytes = 0, sOutReserved = 0, sOutFallbacks = 0, sOutAllocs = 0;
+int sOutEpoch = 0, sOutOrphanBelow = -1, sOutOrphanPass = 0;
+std::atomic<int> sOutLive{0};
+constexpr int kOutMaxPieces = 64;
+std::atomic<uintptr_t> sOutLo[kOutMaxPieces], sOutHi[kOutMaxPieces];
+std::atomic<int> sOutPieces{0};
+void* (*sOutThreadId)(void) = nullptr;
+std::vector<std::pair<void*, int>> sOutScopes;
+std::atomic<int> sOutScopeCount{0};
+
+void* out_take(OutChunk& c, size_t size) {
+  for (auto it = c.free.begin(); it != c.free.end(); ++it) {
+    if (it->second < size) continue;
+    const uintptr_t at = it->first;
+    const size_t left = it->second - size;
+    c.free.erase(it);
+    if (left != 0) c.free.emplace(at + size, left);
+    return reinterpret_cast<void*>(at);
+  }
+  return nullptr;
+}
+
+void* out_alloc_locked(size_t size) {
+  size = (size + kOutAlign - 1) & ~(kOutAlign - 1);
+  if (sOutAlloc == nullptr || size == 0 || sOutUsedBytes + size > sOutCap) return nullptr;
+  void* p = nullptr;
+  for (OutChunk& c : sOutChunks) {
+    if ((p = out_take(c, size)) != nullptr) break;
+  }
+  if (p == nullptr) {
+    const size_t piece = size > kOutChunk ? ((size + 0xFFFF) & ~size_t{0xFFFF}) : kOutChunk;
+    if (sOutReserved + piece > sOutCap + kOutChunk || sOutPieces.load() >= kOutMaxPieces) return nullptr;
+    void* block = sOutAlloc(piece);
+    if (block == nullptr) return nullptr;
+    sOutReserved += piece;
+    OutChunk c;
+    c.lo = reinterpret_cast<uintptr_t>(block);
+    c.hi = c.lo + piece;
+    c.free.emplace(c.lo, piece);
+    {
+      const int at = sOutPieces.load();
+      sOutLo[at].store(c.lo);
+      sOutHi[at].store(c.hi);
+      sOutPieces.store(at + 1);
+    }
+    sOutChunks.push_back(std::move(c));
+    p = out_take(sOutChunks.back(), size);
+  }
+  if (p != nullptr) {
+    sOutUsed[reinterpret_cast<uintptr_t>(p)] = OutBlock{size, sOutEpoch, false};
+    sOutUsedBytes += size;
+    sOutPeakBytes = std::max(sOutPeakBytes, sOutUsedBytes);
+    sOutAllocs++;
+    sOutLive.store(static_cast<int>(sOutUsed.size()));
+  }
+  return p;
+}
+
+void out_release_locked(uintptr_t at, size_t size) {
+  for (OutChunk& c : sOutChunks) {
+    if (at < c.lo || at >= c.hi) continue;
+    auto next = c.free.lower_bound(at);
+    uintptr_t start = at;
+    size_t len = size;
+    if (next != c.free.begin()) {
+      auto prev = std::prev(next);
+      if (prev->first + prev->second == at) { start = prev->first; len += prev->second; c.free.erase(prev); }
+    }
+    if (next != c.free.end() && at + size == next->first) { len += next->second; c.free.erase(next); }
+    c.free.emplace(start, len);
+    return;
+  }
+}
+
+void* out_alloc_modeled(size_t size) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  void* p = out_alloc_locked(size);
+  if (p != nullptr) {
+    OutBlock& b = sOutUsed[reinterpret_cast<uintptr_t>(p)];
+    b.modeled = true;
+    b.epoch = 0x7FFFFFFF;
+  }
+  return p;
+}
+
+void* out_alloc(size_t size) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  void* p = out_alloc_locked(size);
+  if (p == nullptr && sOutAlloc != nullptr) sOutFallbacks++;
+  return p;
+}
+
+bool out_owns(void* ptr);
+bool out_free(void* ptr, bool* modeled = nullptr) {
+  if (!out_owns(ptr)) return false;
+  const uintptr_t at = reinterpret_cast<uintptr_t>(ptr);
+  std::lock_guard<std::mutex> g(sOutLock);
+  auto it = sOutUsed.find(at);
+  if (it != sOutUsed.end()) {
+    const size_t size = it->second.size;
+    if (modeled != nullptr) *modeled = it->second.modeled;
+    sOutUsed.erase(it);
+    sOutUsedBytes -= size;
+    out_release_locked(at, size);
+    sOutLive.store(static_cast<int>(sOutUsed.size()));
+    return true;
+  }
+  return true;
+}
+
+bool out_owns(void* ptr) {
+  if (ptr == nullptr) return false;
+  const uintptr_t at = reinterpret_cast<uintptr_t>(ptr);
+  const int n = sOutPieces.load();
+  for (int i = 0; i < n; i++) {
+    if (at >= sOutLo[i].load() && at < sOutHi[i].load()) return true;
+  }
+  return false;
+}
+
+bool out_group_active(uint32_t group) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  for (const auto& e : sOutGroups) {
+    if (e.first == group) return true;
+  }
+  return false;
+}
+
+bool out_in_scope() {
+  if (sOutScopeCount.load() == 0) return false;
+  void* id = sOutThreadId != nullptr ? sOutThreadId() : nullptr;
+  std::lock_guard<std::mutex> g(sOutLock);
+  for (const auto& e : sOutScopes) {
+    if (e.first == id) return true;
+  }
+  return false;
+}
+}
+
+extern "C" void PortXD_OutsideSetAllocator(void* (*alloc)(size_t size)) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  sOutAlloc = alloc;
+}
+extern "C" void PortXD_OutsideModeledNext(uint32_t pcSize) { sOutModeledSize = pcSize; }
+extern "C" void PortXD_OutsideSetCap(size_t bytes) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  sOutCap = bytes;
+}
+extern "C" void PortXD_OutsideSetThreadId(void* (*id)(void)) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  sOutThreadId = id;
+}
+extern "C" void PortXD_OutsideEnter(void) {
+  void* id = sOutThreadId != nullptr ? sOutThreadId() : nullptr;
+  std::lock_guard<std::mutex> g(sOutLock);
+  for (auto& e : sOutScopes) {
+    if (e.first == id) { e.second++; return; }
+  }
+  sOutScopes.emplace_back(id, 1);
+  sOutScopeCount.store(static_cast<int>(sOutScopes.size()));
+}
+extern "C" void PortXD_OutsideLeave(void) {
+  void* id = sOutThreadId != nullptr ? sOutThreadId() : nullptr;
+  std::lock_guard<std::mutex> g(sOutLock);
+  for (size_t i = 0; i < sOutScopes.size(); i++) {
+    if (sOutScopes[i].first != id) continue;
+    if (--sOutScopes[i].second <= 0) sOutScopes.erase(sOutScopes.begin() + static_cast<std::ptrdiff_t>(i));
+    break;
+  }
+  sOutScopeCount.store(static_cast<int>(sOutScopes.size()));
+}
+extern "C" void PortXD_OutsideScopesClear(void) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  sOutScopes.clear();
+  sOutScopeCount.store(0);
+}
+extern "C" void PortXD_OutsideGroup(uint32_t group, bool begin) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  for (size_t i = 0; i < sOutGroups.size(); i++) {
+    if (sOutGroups[i].first != group) continue;
+    if (begin) {
+      sOutGroups[i].second++;
+    } else if (--sOutGroups[i].second <= 0) {
+      sOutGroups.erase(sOutGroups.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+    return;
+  }
+  if (begin) sOutGroups.emplace_back(group, 1);
+}
+extern "C" void PortXD_OutsideGroupsClear(void) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  sOutGroups.clear();
+}
+extern "C" void PortXD_OutsideOrphan(void) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  if (sOutUsed.empty()) return;
+  sOutOrphanBelow = sOutEpoch;
+  sOutOrphanPass = pokecoloFrameCounter;
+  sOutEpoch++;
+}
+extern "C" int PortXD_OutsideSweep(int afterPasses) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  if (sOutOrphanBelow < 0 || pokecoloFrameCounter - sOutOrphanPass < afterPasses) return 0;
+  int n = 0;
+  for (auto it = sOutUsed.begin(); it != sOutUsed.end();) {
+    if (it->second.epoch <= sOutOrphanBelow) {
+      sOutUsedBytes -= it->second.size;
+      out_release_locked(it->first, it->second.size);
+      it = sOutUsed.erase(it);
+      n++;
+    } else {
+      ++it;
+    }
+  }
+  sOutOrphanBelow = -1;
+  sOutLive.store(static_cast<int>(sOutUsed.size()));
+  return n;
+}
+extern "C" void PortXD_OutsideStats(size_t* used, size_t* cap, size_t* peak, size_t* blocks, size_t* fallbacks) {
+  std::lock_guard<std::mutex> g(sOutLock);
+  if (used != nullptr) *used = sOutUsedBytes;
+  if (cap != nullptr) *cap = sOutCap;
+  if (peak != nullptr) *peak = sOutPeakBytes;
+  if (blocks != nullptr) *blocks = sOutUsed.size();
+  if (fallbacks != nullptr) *fallbacks = sOutFallbacks;
+}
+
+extern "C" bool PortXD_OutsideOwns(void* ptr) { return out_owns(ptr); }
+extern "C" bool PortXD_OutsideGroupActive(uint32_t group) { return sOutAlloc != nullptr && out_group_active(group); }
+
+namespace {
 
 void log_pools() {
   if (sLog == nullptr) return;
@@ -605,6 +857,9 @@ extern "C" void GSmemInitSysdolAllocator(void) {
 extern "C" void* HSD_Alloc(uint32_t size) {
   const Note note = tNote;
   tNote = Note{};
+  if (size != 0 && out_in_scope()) {
+    if (void* q = out_alloc(size)) return q;
+  }
   void* frames[12];
   const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
   tInHsd++;
@@ -670,6 +925,7 @@ extern "C" void* HSD_Alloc(uint32_t size) {
 }
 
 extern "C" void HSD_Free(void* ptr) {
+  if (out_free(ptr)) return;
   if (ptr != nullptr) {
     void* frames[12];
     const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
@@ -723,6 +979,7 @@ extern "C" void* GSmemGetSysdolAllocator(uint32_t size) {
 }
 
 extern "C" uint32_t GSmemGetFreePool(void* pool) {
+  if (out_in_scope()) return 0;
   const uint32_t real = PortHeapReal_GSmemGetFreePool(pool);
   std::lock_guard<std::mutex> g(sLock);
   if (!sInit || pool == nullptr) return real;
@@ -776,6 +1033,7 @@ extern "C" void* GSmemAllocPool(void* pool) {
 
 extern "C" void GSmemFreePool(void* pool, void* cell) {
   tSysdolAsk = SysdolAsk{};
+  if (out_free(cell)) return;
   if (cell != nullptr) {
     void* frames[12];
     const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
@@ -874,16 +1132,12 @@ extern "C" int32_t OSSetAllocMethodHeap(int32_t heap, int32_t method) {
 extern "C" void (*PortXD_NotedAlloc)(uint32_t pc, uint32_t gc, void* p);
 void (*PortXD_NotedAlloc)(uint32_t pc, uint32_t gc, void* p) = nullptr;
 
-static std::mutex sSpillLock;
-static std::unordered_map<uintptr_t, void*> sSpill;
+static SpillBlocks sSpillBlocks;
 static long long sSpillBytes = 0, sSpillCount = 0;
 static const long sTestFailSize = std::getenv("XD_TEST_HEAP_FAIL") != nullptr ? std::atol(std::getenv("XD_TEST_HEAP_FAIL")) : 0;
 static void* SpillAlloc(uint32_t size, int heap) {
-  void* raw = std::calloc(1, static_cast<size_t>(size) + 64);
-  if (raw == nullptr) return nullptr;
-  void* p = reinterpret_cast<void*>((reinterpret_cast<uintptr_t>(raw) + 31u) & ~static_cast<uintptr_t>(31u));
-  std::lock_guard<std::mutex> g(sSpillLock);
-  sSpill[reinterpret_cast<uintptr_t>(p)] = raw;
+  void* p = sSpillBlocks.alloc(size);
+  if (p == nullptr) return nullptr;
   sSpillBytes += size;
   if (sSpillCount++ < 8 || sSpillCount % 500 == 0) {
     std::fprintf(stderr, "[heap] the game's heap %d has no free block of %u bytes (too many large models in the room?): this one comes from the PC's memory"
@@ -891,28 +1145,27 @@ static void* SpillAlloc(uint32_t size, int heap) {
   }
   return p;
 }
-static bool SpillFree(void* ptr) {
-  if (ptr == nullptr) return false;
-  std::lock_guard<std::mutex> g(sSpillLock);
-  if (sSpill.empty()) return false;
-  auto it = sSpill.find(reinterpret_cast<uintptr_t>(ptr));
-  if (it == sSpill.end()) return false;
-  std::free(it->second);
-  sSpill.erase(it);
-  return true;
-}
-static bool IsSpill(void* ptr) {
-  std::lock_guard<std::mutex> g(sSpillLock);
-  return !sSpill.empty() && sSpill.count(reinterpret_cast<uintptr_t>(ptr)) != 0;
-}
+static bool SpillFree(void* ptr) { return sSpillBlocks.free(ptr); }
+static bool IsSpill(void* ptr) { return sSpillBlocks.owns(ptr); }
+extern "C" bool PortXD_SpillFree(void* ptr) { return SpillFree(ptr); }
 
 extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
   const Note note = tNote;
   tNote = Note{};
+  if (size != 0 && static_cast<int>(GSmemGetCurrentHeap()) == heap && out_in_scope()) {
+    if (void* q = out_alloc(size)) return q;
+  }
   void* frames[12];
   const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
-  void* p;
-  if (tPoolOutside && note.set && !note.pcOnly && note.pc == size) {
+  void* p = nullptr;
+  bool modeledOut = false;
+  if (sOutModeledSize != 0 && size == sOutModeledSize) {
+    sOutModeledSize = 0;
+    p = out_alloc_modeled(size);
+    modeledOut = p != nullptr;
+  }
+  if (modeledOut) {
+  } else if (tPoolOutside && note.set && !note.pcOnly && note.pc == size) {
     tPoolOutside = false;
     p = sPoolBlockAlloc(size);
     sPoolsOutsidePc += size;
@@ -971,10 +1224,12 @@ extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
 }
 
 extern "C" void OSFreeToHeap(int heap, void* ptr) {
+  bool modeledOut = false;
+  if (out_free(ptr, &modeledOut) && !modeledOut) return;
   void* frames[12];
   const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
-  if (SpillFree(ptr)) return;
-  PortHeapReal_OSFreeToHeap(heap, ptr);
+  if (!modeledOut && SpillFree(ptr)) return;
+  if (!modeledOut) PortHeapReal_OSFreeToHeap(heap, ptr);
   std::lock_guard<std::mutex> g(sLock);
   Heap* h = heap_at(heap);
   if (h == nullptr) return;
@@ -1006,7 +1261,7 @@ extern "C" void OSFreeToHeap(int heap, void* ptr) {
 extern "C" int32_t OSShrinkHeap(int heap, void* ptr, uint32_t size) {
   const Note note = tNote;
   tNote = Note{};
-  if (IsSpill(ptr)) return 0;
+  if (IsSpill(ptr) || out_owns(ptr)) return 0;
   const int32_t r = PortHeapReal_OSShrinkHeap(heap, ptr, size);
   std::lock_guard<std::mutex> g(sLock);
   Heap* h = heap_at(heap);

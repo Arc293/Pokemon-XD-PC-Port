@@ -818,10 +818,10 @@ Check Compare(const Setup& setup, const std::vector<mods::ModFolder>& found) {
 
 namespace {
 std::string RowKind(const std::string& table) {
-  return table == "pokemon_data" ? Tr("Pokemon") : table == "waza_data" ? Tr("move") : table == "item_data_prime" ? Tr("item") : table == "flag_data" ? Tr("story flag") : Tr("entry");
+  return table == "pokemon_data" ? Tr("Pokemon") : table == "waza_data" ? Tr("move") : table == "item_data_prime" ? Tr("item") : table == "flag_data" ? Tr("story flag") : table == "floordata" ? Tr("room") : Tr("entry");
 }
 bool SaveHoldsNumbersOf(const std::string& table) {
-  return table == "pokemon_data" || table == "waza_data" || table == "item_data_prime" || table == "flag_data";
+  return table == "pokemon_data" || table == "waza_data" || table == "item_data_prime" || table == "flag_data" || table == "floordata";
 }
 std::string DescribeUnmet(const AddedRowRef& want, const std::vector<AddedRowRef>& now) {
   const AddedRowRef* moved = nullptr;
@@ -865,6 +865,8 @@ std::vector<std::string> BoundProblems(const Setup& setup, const std::vector<Add
 BoundCheck CheckBound(const Setup& setup, const std::vector<AddedRowRef>& now) {
   std::vector<mods::LabelRow> saved, current;
   for (const AddedRowRef& r : setup.addedRows) {
+    if (r.table == "floordata" && r.label.empty() &&
+        std::none_of(now.begin(), now.end(), [&](const auto& n) { return n.mod == r.mod; })) continue;
     if (SaveHoldsNumbersOf(r.table)) saved.push_back(ToLabelRow(r, now));
   }
   for (const AddedRowRef& r : now) {

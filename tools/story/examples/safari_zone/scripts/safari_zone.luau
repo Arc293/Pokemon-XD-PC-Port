@@ -1428,7 +1428,22 @@ local function deg(dx, dz)
   return a < 0 and a + 360 or a
 end
 
+-- Sanctuary's braking curve and pivot threshold. Keep Safari's terrain and collision checks.
+local function approach(r, mx, mz, d, full)
+  local heading = deg(mx,mz)
+  local turn = math.abs((heading-r.angle+180)%360-180)
+  local pace = math.min(full, math.sqrt(0.48*d), d)
+  if turn>55 then pace = math.min(0.22,pace) end
+  return math.min(pace,(r.v or 0)+math.min(0.13,EASE))
+end
+local function ball_count()
+  if value_get("on") == 1 and (here == room("safari_field") or here == room("safari_wilds") or here == room("safari_icecave")) then
+    mod_hud{ layout = "bar", title = "SAFARI", ball_icon = "safari.png", ball = value_get("balls"), floor = here }
+  end
+end
+
 local function end_visit(why)
+  mod_hud()
   if value_get("caught") > value_get("best") then value_set("best", value_get("caught")) end
   value_set("on", 0)
   log("safari: the visit ends:", why, "caught", value_get("caught"))
@@ -1681,8 +1696,7 @@ local function swim_update(slot, r, p)
     r.parked = was   -- (it waits here for the hero; its next trip starts when the wait is over)
   else
     r.parked = false
-    local aim = d < 6 and math.max(0.12, full * d / 6) or full
-    if (r.v or 0) < aim then r.v = math.min(aim, (r.v or 0) + EASE) else r.v = math.max(aim, (r.v or 0) - EASE) end
+    r.v = approach(r,mx,mz,d,full)
     local speed = math.max(0.06, r.v)
     local nx, nz = r.x + mx / d * speed, r.z + mz / d * speed
     if in_water(nx, nz) then r.x, r.z = nx, nz   -- (never onto land: round by the middle, or another spot)
@@ -1789,9 +1803,7 @@ local function roam(rm, p)
         if r.lap ~= nil then full = (running and RUN or WALK) / 100 end
         local speed = full
         if r.lap == nil then
-          local aim = full
-          if d < 6 then aim = math.max(0.12, full * d / 6) end
-          if (r.v or 0) < aim then r.v = math.min(aim, (r.v or 0) + EASE) else r.v = math.max(aim, (r.v or 0) - EASE) end
+          r.v = approach(r,mx,mz,d,full)
           speed = math.max(0.06, r.v)
         end
         if r.wait > 0 then
@@ -1993,6 +2005,14 @@ on_battle_end(function(battle, result, lost)
   value_set("balls", r.balls)
   if r.caught == 1 and current ~= nil then
     value_add("caught", 1)
+    -- Keep one entry per catch, including duplicates. Older visits may lack early rows.
+    local idx = value_get("caught")
+    for k, biome in ipairs(BIOME_ORDER) do
+      if biome == current.biome then value_set("spot"..idx,k) end
+    end
+    value_set("trip" .. idx, current.species)
+    value_set("level" .. idx, current.level)
+    value_set("rare" .. idx, current.shiny and 1 or 0)
     value_add("total", 1)
     value_add("caught." .. current.biome, 1)
     for i = 5, 2, -1 do value_set("last" .. i, value_get("last" .. (i - 1))) end
@@ -2001,7 +2021,7 @@ on_battle_end(function(battle, result, lost)
   grace = GRACE_STEPS
   log("safari: battle over:", r.ended, "balls left", r.balls, "caught so far", value_get("caught"))
   current = nil
-  if r.balls <= 0 then pending = "end" end
+  if r.balls <= 0 then pending = "end" else ball_count() end
 end)
 
 -- (round 19, tester; round 20: the whole far side) in the far side of the wilds ONLY (the ruined arena, its sand rings and the pillar avenue, the
@@ -2022,6 +2042,68 @@ local function arena_camera()
     log("safari: the arena camera is", want and "on (the C stick moves it)" or "off")
   end
 end
+
+-- Keep the room in view. The recap reads only this visit's catch records.
+local final_count, timed, recap_page = 0, false, 1
+story_function("safari_finish_frame", function(input)
+  local t = input.tick
+  if t == 1 and timed then log("safari: whistle", mg_cue("whistle.wav")) end
+  if t < 96 then
+    local banner = timed and "timeout.png" or "empty.png"
+    local y = 135 - math.floor(math.max(0, 11 - t)^2 / 2)
+    local alpha = math.min(255,(96-t)*32)
+    local size = mg_image_size(banner)
+    if size then
+      local w = timed and 460 or 512
+      mg_image(banner, (640-w)/2, y-5, w, math.floor(w*size.h/size.w+0.5), 0, 0, size.w, size.h, alpha)
+    else
+      mg_text_center(0, y, 640, timed and "TIME'S UP!" or "OUT OF BALLS!", 0xFFFFFF, timed and 385 or 300, 1, alpha)
+    end
+    return
+  end
+  if t == 96 then log("safari: visit summary",final_count) end
+  local pages = math.max(1,math.ceil(final_count/6))
+  if input.pressed.RIGHT or input.pressed.DOWN then recap_page = recap_page % pages + 1 end
+  if input.pressed.LEFT or input.pressed.UP then recap_page = (recap_page-2) % pages + 1 end
+  local start = (recap_page-1)*6
+  local count = math.min(6,final_count-start)
+  mg_rect(0,0,640,480,0x03151D,148)
+  mg_rect(28,39,584,408,0x020E18,185)
+  mg_rect(28,33,584,408,0x103446,248)
+  mg_rect(28,33,584,5,0x87E5C4)
+  mg_rect(28,38,584,55,0x18546A)
+  mg_text(50,54,"SAFARI ZONE",0xFFF3AA,124,1)
+  mg_text(416,55,"Caught: " .. final_count,0xFFFFFF,110)
+  if count == 0 then
+    mg_text_center(30,213,580,"No catches this visit.",0xFFFFFF,130)
+    mg_text_center(30,254,580,"Come back and try again!",0x94DEC6,95)
+  end
+  for j=1,count do
+    local i = start+j
+    local id, level, rare = value_get("trip"..i),value_get("level"..i),value_get("rare"..i)
+    local two = count>3
+    local row = math.floor((j-1)/3)
+    local cols = math.min(3,count-3*row)
+    local w = count==1 and 320 or 180
+    local h = two and 133 or 267
+    local x = 320 - math.floor((cols*(w+8)-8)/2) + ((j-1)%3)*(w+8)
+    local y = 109 + row*140
+    mg_rect(x,y,w,h,0x1B4C60)
+    mg_rect(x,y,w,3,rare==1 and 0xFFD469 or 0x4AA995)
+    mg_rect(x,y+h-33,w,33,0x0B2738)
+    if id>0 then
+      local centre = x+math.floor(w/2)
+      if mg_pokemon then mg_pokemon(id,centre,y+math.floor((h-30)/2),two and 80 or math.min(166,w-20),rare) end
+      local location = BIOME_NAMES[BIOME_ORDER[value_get("spot"..i)] or ""]
+      if location and not two then mg_text_center(x,y+h-58,w,location,0xA5E7DB,80) end
+      mg_text_center(x,y+h-26,w,name_of("species",id).."  Lv."..level,rare==1 and 0xFFD469 or 0xFFFFFF,82)
+      if rare==1 then mg_text(x+6,y+4,"SHINY",0xFFD469,70,1) end
+    else mg_text_center(x,y+40,w,"Earlier catch",0xD6ECF4,88) end
+  end
+  mg_text(46,401,pages>1 and ("<  "..recap_page.." / "..pages.."  >") or "This visit",0xA5E7DB,90)
+  mg_text(458,401,"B  Finish",0xFFFFFF,94)
+  if t>=108 and (input.pressed.B or input.pressed.A) then mg_end(2) end
+end)
 
 story_function("safari_poll", function()
   arena_camera()
@@ -2065,7 +2147,8 @@ story_function("safari_poll", function()
     local n = value_get("caught")
     local why = value_get("balls") <= 0 and "You have no SAFARI BALLS left!" or "Time is up!"
     end_visit(why)
-    say(why .. " Your visit is over. " .. (n > 0 and ("You caught " .. n .. " Pokemon. Well done!") or "No catches today. Better luck next time!"))
+    final_count, timed, recap_page = n, value_get("balls") > 0, 1
+    minigame{on_frame = "safari_finish_frame", overlay = true}
     return 2
   end
   current = p
@@ -2113,6 +2196,7 @@ story_function("safari_pay", function(index)
   value_set("balls", SAFARI_BALLS)
   value_set("steps", SAFARI_STEPS)
   value_set("caught", 0)
+  ball_count()
   value_add("visits", 1)
   pending = nil
   go = 1
@@ -2309,6 +2393,7 @@ end)
 
 on_room_ready(function(floor, mode)
   here = floor
+  ball_count()
   if arena_cam then arena_cam = false; if camera_arena ~= nil then camera_arena(false, true) end end   -- (a new room: the camera is the game's again at once)
   -- (round 13) left the Safari for any other place: the visit is over (nothing of it may go on in another town)
   if value_get("on") == 1 and not in_safari(floor) then
@@ -2328,6 +2413,7 @@ story_function("safari_dev_start", function(steps, balls)
   value_set("balls", (balls ~= nil and balls > 0) and balls or SAFARI_BALLS)
   value_set("steps", (steps ~= nil and steps > 0) and steps or SAFARI_STEPS)
   value_set("caught", 0)
+  ball_count()
   pending = nil
   return 1
 end)

@@ -121,7 +121,21 @@ static void BuildNewRooms(em::RowsJob& job) {
   }
 
   std::vector<std::pair<uint32_t, std::string>> newGroups;
-  uint32_t nextGroup = std::max(TocTopId(toc), 5000u);
+  const uint32_t groupBase = std::max(TocTopId(toc), 5000u);
+  uint32_t nextGroup = groupBase;
+  const auto& saved = xd::rooms::SavedRoomBindings();
+  std::map<size_t, uint32_t> assigned;
+  std::set<uint32_t> reserved;
+  uint32_t firstFloor = rows[floors.front()].id;
+  for (size_t i : floors) firstFloor = std::min(firstFloor, rows[i].id);
+  for (size_t i : floors) {
+    const auto key = std::make_pair(rows[i].mod, rows[i].key);
+    const auto old = saved.floors.find(key);
+    if (old == saved.floors.end()) continue;
+    const auto group = saved.groups.find(key);
+    const uint32_t id = group != saved.groups.end() ? group->second : groupBase + 1 + old->second - firstFloor;
+    if (id > groupBase && id <= groupBase + 32 && reserved.insert(id).second) assigned[i] = id;
+  }
   uint32_t doorCount = doors != nullptr ? doors->count : 0;
   uint32_t eventCount = events != nullptr ? events->count : 0;
   std::string mods;
@@ -261,7 +275,8 @@ static void BuildNewRooms(em::RowsJob& job) {
       say(em::Message::Level::Problem, what + ": " + problem + "; the room stays a plain copy of the original.");
       continue;
     }
-    const uint32_t group = ++nextGroup;
+    while (reserved.count(nextGroup + 1)) ++nextGroup;
+    const uint32_t group = assigned.count(index) ? assigned.at(index) : ++nextGroup;
     if (recipeEffects.out.effects > 0) xd::rooms::NoteEffectsFloor(row.id);
     if (out.size() >= 12) PutBe32(out.data() + 8, group);
     std::string name = "xdmod_" + Sanitize(row.key) + "_" + std::to_string(group);
@@ -453,6 +468,7 @@ static void BuildNewRooms(em::RowsJob& job) {
     if (mods.find(row.mod) == std::string::npos) mods += (mods.empty() ? "" : ", ") + row.mod;
   }
   for (em::AddedRow& d : extra) rows.push_back(std::move(d));
+  std::sort(newGroups.begin(), newGroups.end());
   if (!newGroups.empty()) job.outFiles.push_back({tocPath, AddToc(toc, newGroups), mods});
 }
 

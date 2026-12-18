@@ -48,7 +48,7 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 
 | Page | What it covers |
 |---|---|
-| [change-data.md](change-data.md) | Change stats, moves, trainers, shops and text |
+| [change-data.md](change-data.md) | Change stats, moves, trainers, shops and Battle Sim text |
 | [add-pokemon-moves-items.md](add-pokemon-moves-items.md) | Add new Pokémon, moves and items |
 | [labels.md](labels.md) | Stable labels so saves find a mod's rows |
 | [save-extension.md](save-extension.md) | The extra save file and the limits of each list |
@@ -57,8 +57,8 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 
 | Page | What it covers |
 |---|---|
-| [battle-scripts.md](battle-scripts.md) | Luau scripts for battles |
-| [battle-effects.md](battle-effects.md) | New move effects, abilities and battle rules |
+| [battle-scripts.md](battle-scripts.md) | Luau scripts for battles and timed statuses |
+| [battle-effects.md](battle-effects.md) | New move effects, timed statuses, abilities and battle rules |
 | [luau.md](luau.md) | The script language and its limits |
 | [lua-names.md](lua-names.md) | Names instead of numbers in scripts |
 
@@ -66,7 +66,7 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 
 | Page | What it covers |
 |---|---|
-| [story-scripts.md](story-scripts.md) | Story and event scripts, new rooms, followers, a second player |
+| [story-scripts.md](story-scripts.md) | Story scripts, move tutors, form changes, rooms, followers and a second player |
 | [story-objects.md](story-objects.md) | People, zones, chests, music and doors |
 | [rooms.md](rooms.md) | Your own rooms: walls, furniture, pieces of other rooms, entrances, camera |
 | [model-looks.md](model-looks.md) | Hair and other optional model pieces that come and go with the story, changed trainer teams |

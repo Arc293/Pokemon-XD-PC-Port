@@ -62,6 +62,7 @@ Working examples are in the repository, in `tools/examples/script_mods`: `halve-
 | `battle.damage` | A hit's damage is final (crits, types, the random roll, Endure) and about to be subtracted from the defender. Only hits on the defender with damage above 0. Not recoil. | `attacker`, `defender` (each: `species`, `level`, `hp`, `max_hp`), `move` (`id`, `power`, `type`), `game_damage` (the game's own number), `damage` (the number so far) | The new damage. The port keeps it between 1 and 9999. |
 | `battle.damage_predict` | The trainer AI asks how much a move would do. It asks many times a turn. The AI never sees changes made in `battle.damage`. | `attacker`, `defender`, `move.id`, `game_damage`, `damage` | What the AI will believe (1 to 9999). Real hits are not changed. |
 | `battle.move_used` | A move was used. Runs after the whole move, so `hp` is the value after it. | `attacker`, `defender`, `move.id`, `turn` | Ignored |
+| `battle.start` | Once before the first turn’s actions. | `turn` | ignored |
 | `battle.turn_start` | The actions of a turn are about to run. | `turn` (1 in the first turn) | Ignored |
 | `battle.turn_end` | A turn is over. `turn` is already the next number. | `turn` | Ignored |
 | `battle.end` | The battle is over. | `result` (the game's number: 2 or 3 means a side won), `won` (1 = your side), `turn` | Ignored |
@@ -233,3 +234,18 @@ can learn in this playthrough: level-up, TM, tutor) can be called from any scrip
 - [battle-effects.md](battle-effects.md): effects made of JSON blocks, without a script
 - [story-scripts.md](story-scripts.md): scripts for the field
 - [reload.md](reload.md): try a changed script without restarting
+
+## Give a status for a set time
+
+This example tries to put the first Pokémon on the second side to sleep once.
+
+```lua
+on("battle.start", function(e)
+  local ok = set_status(1, 1, "sleep", 2)
+  log("Sleep applied " .. tostring(ok))
+end)
+```
+
+`set_status(side, slot, status, turns)` also works in `battle.turn_start`, which runs just after `battle.start` on the first turn. Sides are 0 and 1 in battle order. Slot 1 is the first active Pokémon on that side and slot 2 is its partner in doubles. The result is false for an empty or fainted slot, an existing major status, an immunity or an invalid choice. Calling from another hook is an error.
+
+Use 1 to 10 turns. See [battle effects](battle-effects.md#timed-statuses) for the six names and how each counts. A healthy Pokémon normally misses two actions and wakes for the third in this example. Both online players and anyone playing back a battle need matching battle mods, including the scripts.

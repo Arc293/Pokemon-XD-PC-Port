@@ -14,6 +14,7 @@ Limits per handler call: 200,000 steps (a step = function call / return / loop t
 | `battle.damage` | `attacker`, `defender` (`species`, `level`, `hp`, `max_hp`), `move` (`id`, `power`, `type`), `game_damage`, `damage` | whole number: new damage (clamped 1..9999); nothing = keep. Only hits on the defender with damage > 0, not recoil |
 | `battle.damage_predict` | `attacker`, `defender`, `move.id`, `game_damage`, `damage` | whole number the trainer AI will believe (1..9999); real hits unchanged |
 | `battle.move_used` | `attacker`, `defender`, `move.id`, `turn` | ignored (runs after the move) |
+| `battle.start` | `turn` | ignored |
 | `battle.turn_start` | `turn` | ignored |
 | `battle.turn_end` | `turn` (already the next number) | ignored |
 | `battle.end` | `result` (2 or 3 = a side won), `won` (1 = player's side), `turn` | ignored |
@@ -74,3 +75,9 @@ correctness (nothing is saved).
 
 Complete examples (copy these): `tools/examples/script_mods/` (`halve-damage`, `water-double`, `ai-expects-less`,
 `battle-log`); `broken-script` and `endless-loop` are failure tests. A data example: `tools/examples/data_mods/add-zorblat`.
+
+## XD 0.9.15 calls
+
+- In `battle.start` (once before the first `battle.turn_start`) or `battle.turn_start`, `set_status(side, slot, status, turns)` returns a boolean. Side 0 or 1, active slot 1 or 2. No overwriting. Match battle mods online and for replay.
+- In story functions outside battle, `teach_move(slot, move_id [, check_tutor])` returns `learned`, `declined`, `already_knows`, `refused` or `cannot_learn` (optional tutor mark check). Inspect `party()` members' `moves`.
+- `set_form(slot, "Wash")` or `set_form(slot, "base")` returns true on change. Exact pack form key or parenthesized part. Alternate and cosmetic rows of the same species only, excluding sex-specific forms. Rotom follows Catalog move rules. Both story calls use slots 1–6 and refuse eggs and Shadow Pokémon.

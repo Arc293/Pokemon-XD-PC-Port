@@ -39,6 +39,7 @@ void GSflagSet(u32 id, u32 value);
 u16* GSmsgGetGSchar(u32 key);
 u8 fightIsFight(void);
 void PortXD_ScriptRunPending(void);
+s32 menuScriptTutorial(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
 u32 PortXD_TakePendingBattle(void);
 void PortXD_StorySetFollowerWithID(u8 id, u8 variant);
@@ -482,6 +483,8 @@ void Perform(const std::string& action) {
     }
     sStatus = text;
     std::fprintf(stderr, "[devmenu] %s\n", text.c_str());
+  } else if (k == "tutorial") {
+    std::fprintf(stderr, "[devmenu] tutorial selection %d\n", menuScriptTutorial());
   } else if (k == "lua") {
     if (w.size() < 2) {
       sStatus = "lua: <function name> [a b c]";

@@ -1,4 +1,4 @@
--- The Hero looks make script: builds Wes, Brendan, Rui and May as the player's hero from the player's own Colosseum and XD discs (the mod holds no
+-- The Hero looks make script: builds Wes, Brendan, Rui, May and the Bodybuilder as the player's hero from the player's own Colosseum and XD discs (the mod holds no
 -- game data and no programs). It runs in the port's safe script sandbox (docs/modding/building-from-the-disc.md): it reads the two discs and this
 -- mod's own files and writes only into this mod's made/ folder, with the port's generic tools: disc entries, model_retarget (a body wearing the
 -- motions of another model), picture and texture tools, and render_pictures (the game draws the figure's head for the 2D faces).
@@ -15,17 +15,19 @@ local PLAIN_DOL_SHA1 = "ff9e752ead9914af0b363ae6c831a34ccce189d2" -- the plain P
 local HEROES = {
   {id = "wes", name = "Wes", variant = "h100_full", scale = "1.0", body = "ken_b1", snag = false, own = "xd_ken_a1.pkx", kind = "trainer", cut = 840},
   {id = "brendan", name = "Brendan", variant = "h100_full", scale = "1.0", body = "agb_m_b1", snag = true, own = "xd_gba_rs_m_0101.pkx", kind = "copy", cut = 840},
-  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", body = "hizuki_b1", snag = true, arm = true, kind = "", cut = 970},
+  {id = "rui", name = "Rui", variant = "h100_arm", scale = "1.0", body = "hizuki_b1", snag = true, arm = true, visorArm = true, holdArms = true, kind = "retarget", cut = 970},
+  {id = "bodybuilder", name = "Bodybuilder", variant = "h100_arm", scale = "0.85", body = "niku_m_b1", snag = true, arm = true, visorArm = true, kind = "retarget", cut = 840},
   {id = "may", name = "May", variant = "h100_full", scale = "1.0", body = "agb_f_b1", snag = true, own = "xd_gba_rs_f_0101.pkx", kind = "copy", cut = 900},
 }
 
 -- the files taken off the discs: (archive, the models' names)
 local COLO_SOURCES = {
+  {"world_map.fsys", {"bike_hizuki"}},
   {"field_common.fsys", {"hizuki_b1", "ken_b1"}},
-  {"people_archive.fsys", {"hizuki_a1", "agb_f_b1", "agb_m_b1"}},
+  {"people_archive.fsys", {"hizuki_a1", "agb_f_b1", "agb_m_b1", "niku_m_b1"}},
 }
 local XD_SOURCES = {
-  {"field_common.fsys", {"rinto_0000"}},
+  {"field_common.fsys", {"rinto_0000","mana_0000"}},
   {"people_archive.fsys", {"rinto_1000", "rinto_2000", "rinto_0100", "rinto_1100", "rinto_2100"}},
 }
 local XD_PKX = {"pkx_rinto_0101", "pkx_rinto_1101", "pkx_rinto_2101", "pkx_rinto_1102", "pkx_rinto_2102", "pkx_hizuki_a1", "pkx_ken_a1",
@@ -171,19 +173,19 @@ local function makeHero(h)
   end
   local attach = h.snag and (h.arm and "arm" or "full") or "none"
   local files = {}
-  files["rinto_0000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_0000.dat"), donor_key = "0000", attach = "none", scale = h.scale}.model
+  files["rinto_0000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_0000.dat"), donor_key = "0000", native_field = true, attach = "none", scale = h.scale}.model
   -- Michael's battle models, each with the Snag Machine where his style wears it (1101 / 1102; 2101 / 2102 only for Rui's look). Wes, May and Brendan
-  -- keep their own XD battle models and throws; Rui: the body with Michael's motions everywhere, her arms held in the aura-reading look.
+  -- keep their own XD battle models and throws; Rui: the body with Michael's battle motions, her arms held in the aura-reading look.
   local jobs = {}
-  if h.kind == "" then
+  if h.kind == "retarget" then
     for _, n in ipairs(BATTLE_N) do
       table.insert(jobs, {pkx = m("xd_rinto_" .. n .. ".pkx"), key = "b" .. n,
-        attach = h.snag and (string.sub(n, 1, 1) == "1" or h.id == "rui"), hold_arms = h.id == "rui"})
+        attach = h.snag and (string.sub(n, 1, 1) == "1" or h.visorArm == true), hold_arms = h.holdArms == true})
     end
   end
-  local r = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", attach = attach, scale = h.scale, jobs = jobs}
+  local r = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_1000.dat"), donor_key = "1000", native_field = true, attach = attach, scale = h.scale, jobs = jobs}
   files["rinto_1000"] = r.model
-  if h.kind == "" then
+  if h.kind == "retarget" then
     for k, n in ipairs(BATTLE_N) do files["battle_" .. n] = r.jobs[k] end
   else
     for _, n in ipairs(BATTLE_N) do
@@ -201,7 +203,7 @@ local function makeHero(h)
   -- (Michael's visor model is bound standing, not in a T pose like his others: its arms and legs would not move without the T-bound rinto_0000's rest pose)
   files["rinto_2000"] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_2000.dat"), donor_key = "2000",
     rest_from = m("xd_rinto_0000.dat"), rest_key = "0000",
-    attach = h.id == "rui" and attach or "none", attach_from = h.id == "rui" and m("xd_rinto_1000.dat") or nil, scale = h.scale}.model
+    attach = h.visorArm and attach or "none", attach_from = h.visorArm and m("xd_rinto_1000.dat") or nil, scale = h.scale}.model
   for _, n in ipairs({"0100", "1100", "2100"}) do
     local sn = n == "1100" and h.snag
     files["rinto_" .. n] = model.retarget{body = body, body_name = h.body, donor = m("xd_rinto_" .. n .. ".dat"), donor_key = n,
@@ -235,10 +237,134 @@ local function makeHero(h)
   return files, j
 end
 
+-- Colosseum's world map bike already contains its riders. Keep the original
+-- joints, materials and motion data. XD asks for loop 8 in a 155-slot table.
+local function worldBike(bytes, solo)
+  local function u32(at)
+    if at < 0 or at+4 > #bytes then fail("Truncated world map model") end
+    local a,b,c,d = string.byte(bytes,at+1,at+4)
+    return ((a*256+b)*256+c)*256+d
+  end
+  local function be(n)
+    return string.char(math.floor(n/16777216)%256, math.floor(n/65536)%256, math.floor(n/256)%256, n%256)
+  end
+  local size, count = u32(4), u32(8)
+  local pub = 32+size+4*count
+  if u32(0) ~= #bytes or u32(12) ~= 1 or u32(16) ~= 0 or pub+8 > #bytes then fail("Unexpected world map header") end
+  local function ptr(off)
+    local v = u32(32+off)
+    if v >= size then fail("Invalid bike reference") end
+    return v
+  end
+  local model = ptr(ptr(u32(pub)))
+  local body, extra, reloc = string.sub(bytes,33,32+size), "", {}
+  for i = 1,3 do
+    local at = model + i*4
+    local list = ptr(at)
+    if list ~= 0 then
+      local pose = ptr(list)
+      body = string.sub(body,1,at)..be(size+#extra)..string.sub(body,at+5)
+      for j = 0,154 do table.insert(reloc,be(size+#extra+4*j)) end
+      extra = extra..string.rep(be(pose),155)..be(0)
+    end
+  end
+  local original = string.sub(bytes,33+size,pub)
+  if solo then
+    -- Remove the passenger display list only. Keep all joint indices and the original sidecar.
+    local queue,seat = {ptr(model)},nil
+    for i=0,37 do
+      local j = table.remove(queue)
+      if not j then fail("Missing sidecar") end
+      if i == 37 then seat=j+16 end
+      for _, off in ipairs({12,8}) do
+        local v=ptr(j+off)
+        if v~=0 then table.insert(queue,v) end
+      end
+    end
+    if ptr(seat)==0 then fail("Missing passenger mesh") end
+    body=string.sub(body,1,seat)..be(0)..string.sub(body,seat+5)
+    local keep={}
+    for i=0,count-1 do
+      local at=u32(32+size+4*i)
+      if at~=seat then table.insert(keep,be(at)) end
+    end
+    if #keep~=count-1 then fail("Invalid passenger reference") end
+    count=#keep
+    original=table.concat(keep)
+  end
+  -- XD attaches dust to passenger joints 166/170 or 170/174. The original
+  -- bike has only 148. Append static nodes below the root after all animated
+  -- children so original animation indices and the driver's pose stay intact.
+  if not solo then
+    local last = ptr(ptr(model)+8)
+    if last==0 or ptr(last+12)~=0 then fail("Unexpected bike root") end
+    local link=last+12
+    body=string.sub(body,1,link)..be(size+#extra)..string.sub(body,link+5)
+    local keep,inserted={},false
+    for i=0,count-1 do
+      local at=u32(32+size+4*i)
+      if at>link and not inserted then table.insert(keep,be(link)) inserted=true end
+      table.insert(keep,be(at))
+    end
+    if not inserted then table.insert(keep,be(link)) end
+    original=table.concat(keep)
+    count=count+1
+    for j=148,174 do
+      local at=size+#extra
+      if j<174 then table.insert(reloc,be(at+12)) end
+      -- Identity scale, on the road under the rear of the bike.
+      extra=extra..string.rep(be(0),3)..be(j<174 and at+64 or 0)..string.rep(be(0),4)..
+            string.rep(be(0x3f800000),3)..be(0)..be(0)..be(0xc1300000)..be(0)..be(0)
+    end
+  end
+  local added = #extra+4*#reloc+(solo and -4 or 4)
+  return be(#bytes+added)..be(size+#extra)..be(count+#reloc)..string.sub(bytes,13,32)..body..extra..
+         original..table.concat(reloc)..string.sub(bytes,pub+1)
+end
+
+local function makeRides(dir,h)
+  local bike, pair
+  if h.id=="wes" then
+    local vehicle=models["co_bike_hizuki.dat"]
+    bike=worldBike(vehicle,true)
+    pair=worldBike(model_fit_rider(vehicle,"bike_hizuki",models["xd_mana_0000.dat"],"mana_0000"),false)
+  end
+  for _, e in ipairs(disc.entries(xdFiles["worldmap_char.fsys"])) do
+    if h.id == "wes" and (e.name == "scooter_0100" or e.name == "scooter_2100") then
+      out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,bike)
+    elseif pair and (e.name=="scooter_1100" or e.name=="scooter_3100") then
+      out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,pair)
+    elseif e.type == 2 and (string.sub(e.name,1,8) == "scooter_" or e.name == "mckyogre_1100") then
+      local bytes = model_fit_rider(disc.extract(xdFiles["worldmap_char.fsys"],e.index),e.name,models["co_"..h.body..".dat"],h.body)
+      out.write(dir.."fsys/worldmap_char.fsys/#"..e.index,bytes)
+    end
+  end
+  -- The story scene also calls motion 75, so retain its own vehicle and camera timing.
+  for _, archive in ipairs({"D3_out.fsys","people_archive.fsys"}) do
+    local path=xdFiles[string.lower(archive)]
+    for _,e in ipairs(disc.entries(path)) do
+      if e.type==2 and e.name=="scooter_2100" then
+        local fitted=model_fit_rider(disc.extract(path,e.index),e.name,models["co_"..h.body..".dat"],h.body)
+        out.write(dir.."fsys/"..archive.."/#"..e.index,fitted)
+      end
+    end
+  end
+end
+
+-- Check the whole roster before writing the first choice. Stable IDs are used by existing saves.
+local registered = {}
+for _, h in ipairs(HEROES) do
+  if h.id == "" or registered[h.id] or h.id == "michael" then fail("Invalid or repeated hero ID " .. h.id) end
+  registered[h.id] = true
+  if h.kind ~= "trainer" and h.kind ~= "copy" and h.kind ~= "retarget" then fail("Unknown battle style for " .. h.id) end
+  if h.kind ~= "retarget" and not models[h.own] then fail("Missing battle model for " .. h.id) end
+  if not models["co_" .. h.body .. ".dat"] then fail("Missing field model for " .. h.id) end
+end
 for k, h in ipairs(HEROES) do
   local files, people = makeHero(h)
   local dir = "choices/hero/" .. h.id .. "/"
   out.write(dir .. "data/people.json", people)
+  makeRides(dir,h)
   for key, bytes in pairs(files) do
     for _, place in ipairs(places[key]) do
       -- (1.4.2) the European copies of an archive (field_common_fr.fsys ..., read with a language pack) go into games/xd/ of the choice: Pokemon XG
@@ -304,5 +430,5 @@ end
 
 result_info{
   count = #HEROES, unit = "hero", units = "heroes",
-  description = "What the Hero looks mod's make step made: the hero in the body of Wes, Rui, May or Brendan.",
+  description = "Player models built from your discs. See heroes.json for this roster.",
 }

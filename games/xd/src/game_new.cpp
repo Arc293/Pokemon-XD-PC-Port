@@ -60,6 +60,9 @@ extern "C" void PortXD_GameDataRange2(unsigned char** begin, size_t* size) {
 }
 #endif
 
+extern "C" bool PortXD_OutsideOwns(void* ptr);
+extern "C" bool PortXD_SpillFree(void* ptr);
+
 namespace {
 
 #ifdef _MSC_VER
@@ -99,9 +102,9 @@ void* pc_new(size_t size) {
 
 void either_delete(void* ptr) {
   if (ptr == nullptr) return;
-  if (in_game_heap(ptr)) {
+  if (in_game_heap(ptr) || PortXD_OutsideOwns(ptr)) {
     GSmemFree(ptr);
-  } else {
+  } else if (!PortXD_SpillFree(ptr)) {
     std::free(ptr);
   }
 }

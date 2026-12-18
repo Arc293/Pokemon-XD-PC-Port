@@ -84,6 +84,16 @@ Do include: `mod.json`, your `data/*.json`, your `scripts/*.luau`, your own new 
    from the player's own disc as part of the install. Unpacking it into the mods folder by hand works too.
 5. Write what the player must do: which mods to switch on, whether to start a New Game, and the order if it matters.
 
+## Tidy files
+
+Run `xd_mod_tidy "my mod"` in a terminal to check JSON and Luau syntax.
+It points to the file, line and column. If it flags a missing comma, look just before the entry it points to.
+For a repeated key, decide which value to keep. Check again after each repair.
+
+Run `xd_mod_tidy "my mod" --fix` to lay out valid JSON with two spaces per level. It keeps the order of keys and
+saves the original beside each changed file as `.bak` (then `.bak.1`, `.bak.2`, and so on). It leaves broken files
+and all Luau scripts alone. `xd_mod_check` lists these backups as skipped and `xd_mod_pack` leaves them out of the zip. Use `xd_mod_check` for game rules and field names.
+
 ## Check and pack your mod
 
 These are small command-line programs that are built with the port (in the build's `bin` folder, like the other tools

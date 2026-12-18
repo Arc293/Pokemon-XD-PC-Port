@@ -1261,6 +1261,20 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
           f.note = "the room shown behind the battle: its floor number, or the name of a room (\"D4_tower_1F_1_bf\", or a room your mod adds)";
         }
       }
+    } else if (t.name == "deckdata_virtual") {
+      t.addable = true;
+      t.addMax = 64;
+      t.editText = true;
+      t.textFields = {"title", "explanation1", "explanation2"};
+      uint32_t offset = 0x10;
+      for (const auto& name : t.textFields) {
+        em::DataField field;
+        field.name = name;
+        field.size = 4;
+        field.offset = offset;
+        t.fields.push_back(field);
+        offset += 4;
+      }
     } else if (t.name == "fight_encount_data") {
       t.addable = true;
       t.addMax = 256;

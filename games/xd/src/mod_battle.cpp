@@ -567,6 +567,42 @@ int MakeScript(bool heal, int messageId) {
 }
 void* ScriptAt(uint32_t off) { return PortXD_GameAddress(kScriptBase + off); }
 
+extern "C" {
+void fightOutPokemonSetKaisuuJoutaiDataId(void*, uint16_t, uint8_t);
+void fightOutPokemonSetNowKaisuuJoutaiDataId(void*, uint16_t, uint8_t);
+uint8_t pokemonIsJoutaiDataId(void*, uint16_t);
+void pokemonInitJoutaiDataId(void*, uint16_t);
+uint8_t fightSeqRegulationOverTwoCheck(uint32_t, void*);
+uint16_t fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(void*, uint16_t);
+}
+constexpr uint16_t kMajorStatus[] = {0, 8, 3, 6, 7, 5, 4};
+struct Duration { void* mon; uint16_t id; int left; };
+std::vector<Duration> sDurations;
+
+void SetDuration(void* p, int code, int turns) {
+  const uint16_t id = kMajorStatus[code];
+  if (!fightOutPokemonIsJoutaiDataId(p, id)) return;
+  if (id == 8) {
+    fightOutPokemonSetNowKaisuuJoutaiDataId(p, id, 0);
+    fightOutPokemonSetKaisuuJoutaiDataId(p, id, static_cast<uint8_t>(turns + 1));
+  } else {
+    void* mon = fightOutPokemonGetPokemonPtr(p);
+    for (auto& d : sDurations) if (d.mon == mon) d.mon = nullptr;
+    sDurations.push_back({mon, id, turns});
+  }
+  std::fprintf(stderr, "[timed status] applied id %u for %d at turn %u\n", id, turns, fightFloor_GetTurnCount(nullptr));
+}
+
+extern "C" int PortXD_FixedFreeze(void* p) {
+  for (auto& d : sDurations) if (d.id == 7 && d.mon && d.mon == fightOutPokemonGetPokemonPtr(p)) {
+    std::fprintf(stderr, "[timed status] freeze check %d left at turn %u\n", d.left, fightFloor_GetTurnCount(nullptr));
+    if (d.left > 0) { --d.left; return 1; }
+    d.mon = nullptr;
+    return 0;
+  }
+  return -1;
+}
+
 void ApplyTo(void* p, uint8_t code) {
   if (!Alive(p)) return;
   void* atk = Target(0x11);
@@ -761,7 +797,9 @@ void RunBlocks(const std::vector<xb::Block>& blocks, const Run& run, bool noChan
         break;
       }
       case xb::BlockKind::Status:
+        if (b.turns && (!Alive(t) || HasStatus(t))) break;
         ApplyTo(t, static_cast<uint8_t>(b.code));
+        if (b.turns) SetDuration(t, b.code, b.turns);
         if (b.code == 0x20) {
           void* out = nullptr;
           Log("trap: the game's own switch check for the target says ", std::to_string(fightFloorCheckFightActionFightOutPokemonIrekaeSelect(nullptr, t, &out)) + " (1 = cannot switch), joutai 0x16 = " + std::to_string(fightOutPokemonIsJoutaiDataId(t, 0x16)));
@@ -2883,6 +2921,45 @@ int32_t EachMon(void* fop, uint16_t, void*) {
   RunBlocks(a->endOfTurn, run);
   return 1;
 }
+}
+
+void FinishStatuses(bool reset) {
+  if (reset) { sDurations.clear(); return; }
+  for (auto& d : sDurations) {
+    if (!d.mon || !pokemonIsJoutaiDataId(d.mon, d.id)) { d.mon = nullptr; continue; }
+    if (d.id != 7 && --d.left == 0) {
+      pokemonInitJoutaiDataId(d.mon, d.id);
+      std::fprintf(stderr, "[timed status] cured id %u at turn %u\n", d.id, fightFloor_GetTurnCount(nullptr));
+      d.mon = nullptr;
+    }
+  }
+  sDurations.erase(std::remove_if(sDurations.begin(), sDurations.end(), [](const Duration& d) { return !d.mon; }), sDurations.end());
+}
+
+bool SetStatus(int side, int slot, const std::string& status, int turns) {
+  const int code = xb::StatusCode(status);
+  if (code < 1 || code > 6 || side < 0 || side > 1 || slot < 1 || slot > 2 || turns < 1 || turns > 10) return false;
+  void* p = fightFloorGetFightOutBanmeToValidFightOutPokemon(nullptr, static_cast<uint8_t>((slot - 1) * 2 + side));
+  if (!Alive(p) || HasStatus(p) || StatusBlocked(p, static_cast<uint8_t>(code))) return false;
+  const uint16_t id = kMajorStatus[code];
+  const auto ability = fightOutPokemonGetTokuseiDataId(p);
+  if (fightOutPokemonCheckWriteJoutaiDataId(p, id) != 2) return false;
+  switch (id) {
+  case 8:
+    if (ability == 72 || ability == 15 || ComatoseMon(p) ||
+        (ability != 43 && fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(nullptr, 11)) ||
+        fightSeqRegulationOverTwoCheck(8, p) == 1) return false;
+    break;
+  case 7:
+    if (ability == 40 || Weather() == 1 || HasType(p, 15) || fightSeqRegulationOverTwoCheck(7, p) == 1) return false;
+    break;
+  case 6: if (ability == 41 || HasType(p, 10)) return false; break;
+  case 5: if (ability == 7) return false; break;
+  default: if (ability == 17 || HasType(p, 3) || HasType(p, 8)) return false; break;
+  }
+  fightOutPokemonWriteJoutaiDataId(p, id, 0);
+  SetDuration(p, code, turns);
+  return fightOutPokemonIsJoutaiDataId(p, id) != 0;
 }
 
 void EndOfTurn() {

@@ -4624,7 +4624,7 @@ bool ChangeChoice(const PRow& r, int dir) {
     return false;
   }
   s.values[LowerOf(m.id) + "/" + def.id] = def.options[pick].value;
-  s.notice = Fmt(Tr("%s: %s. It is kept with your save now and shows the next time the game starts (CONTINUE or a soft reset)."), def.label.c_str(),
+  s.notice = Fmt(Tr("%s saved as %s. Restart and choose CONTINUE to see the change."), def.label.c_str(),
                  def.options[pick].label.c_str());
   std::fprintf(stderr, "[mods menu] %s: choice %s = %s (kept with the save; shows at the next start)\n", m.id.c_str(), def.id.c_str(), def.options[pick].value.c_str());
   return true;

@@ -108,7 +108,7 @@ void AddPlaythroughExtras(xd::legality::TablesFile& tables) {
     sp.plateItem = f.kind == xd::forms::Kind::Plate && f.stone < 65536 ? static_cast<uint16_t>(f.stone) : 0;
     names.formKey[f.row] = f.key;
   }
-  if (xd::hidden::Enabled()) {
+  if (xd::hidden::SlotsEnabled()) {
     for (size_t row = 1; row < tables.rules.species.size(); row++) {
       if (!tables.rules.species[row].exists) continue;
       const int id = xd::hidden::OfRow(static_cast<uint32_t>(row));

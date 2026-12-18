@@ -65,6 +65,7 @@ struct DataTable {
   std::vector<std::string> assetKeys;
   std::vector<std::string> editAssetKeys;
   bool addInChunk = false;
+  bool editText = false;
   std::vector<std::string> textFields;
   std::string primaryText;
 };

@@ -374,7 +374,7 @@ Try a battle without a whole mod: `tools/examples/script_mods/safari-battle`, de
 ## Pokémon in the field
 `field_pokemon{ slot = 1, species = SPECIES.EEVEE, x = 120, z = -40, angle = 90, moving = true }` shows a Pokémon **walking about a room**: the
 game's own battle model of the species (as the summary screen loads it; a model of the Battle Revolution / Ultra Sun packs too), drawn where
-the hero is drawn, standing at x, z (y = the hero's height unless given) and turned `angle` degrees. Up to 16 slots (see "Sixteen slots" below). Call it every frame with
+the hero is drawn, standing at x, z (y = the hero's height unless given) and turned `angle` degrees. Up to 22 slots (see "22 slots" below). Call it every frame with
 the new place to move it (the Safari Zone does: its roaming Pokémon). It walks and runs **exactly as a follower does** (one shared piece,
 `games/xd/src/pack_locomotion.cpp`): `moving = true` says it moves, `speed = 45` how fast the script moves it, in hundredths of a unit a frame (a
 follower walks about 75 and runs about 120). The speed picks the motion: a pack model's kept walk, its run above 1.15 units a frame (a model that
@@ -404,7 +404,7 @@ if field_pokemon_sleep then
 end
 ```
 
-**Sixteen slots** (**needs 0.9.14**): `slot` runs from 1 to 16 (it was 1 to 8 before). `field_pokemon_capacity()` tells you how many slots this build has (16). Older builds have no such function and hold 8, so ask first: `local cap = field_pokemon_capacity and field_pokemon_capacity() or 8`. Sixteen is a ceiling for the slots, not a promise for the room: every model takes memory, the big ones (Steelix, Wailord, Ultra Sun / Ultra Moon models) the most, and a room can fill up before 16 are loaded (see [rooms.md](rooms.md) "Memory"). Keep the number you show at once as low as the scene allows. Measured with the disc's own big models (Onix, Steelix, Gyarados, Wailord, Snorlax, Lugia, Dragonite, Tyranitar, two of each, 16 in all) in a quiet room: together they took about 3 MB of the room's 7.7 MB that were free, and the frame time did not change on a fast PC. Ultra Sun / Ultra Moon models are bigger (0.3 to 0.6 MB each): in a room that already holds 15 people with such models only about 6 more fit. So the port protects the room: `field_pokemon{...}` answers **-2** (and loads nothing) while less than 512 KB of the room's memory is free, and loads the model as soon as something is given back. `field_pokemon_memory()` (**needs 0.9.14**) tells you the kilobytes left (-1 = the port can not tell), so a script can decide how many to show before it asks.
+**22 slots** (**needs 0.9.15**; 16 slots from 0.9.14, 8 before): `slot` runs from 1 to 22. `field_pokemon_capacity()` tells you how many slots this build has (22). Older builds have no such function and hold 8, so ask first: `local cap = field_pokemon_capacity and field_pokemon_capacity() or 8`. **The models live in memory of the port's own, not in the game's.** From 0.9.15 a Pokemon you show takes nothing from the room's memory (the people, the map, a battle's start): its file, its model and its animations are kept apart, and the game's free-memory answers are the same with 22 Pokemon shown as with none. So 22 different species fit with any model source: the game's own, the Battle Revolution models or the Ultra Sun / Ultra Moon ones (before 0.9.15 about 17 Battle Revolution or 12 Ultra Sun models filled the room). The port's own memory has a ceiling of **32 MB** for all shown models together (22 of the biggest models measured take about 15 MB, so it is not reached by 22 Pokemon). Past the ceiling `field_pokemon{...}` answers **-2** (and loads nothing) while less than 3 MB are left, and loads the model as soon as something is given back. `field_pokemon_memory()` (**needs 0.9.14**) now tells you the kilobytes left of that ceiling (32768 when nothing is shown; -1 on a build that can not tell), so a script can decide how many to show before it asks. On 0.9.14 the number is the room's own memory instead, and `-2` comes at under 512 KB: scripts that read the number as "plenty" or "little" work on both. The port also gives the room's drawing buffers more room when a mod's script uses `field_pokemon` (22 big models drawn at once overflowed the translucent pass and parts of the picture were missing), again from its own memory: the game's free memory does not change. Showing 22 still costs time: each model has to be loaded, one at a time (a short wait for each), and each is drawn every frame.
 
 `field_pokemon_hide(slot)` only hides the model: it **stays loaded** and keeps its memory, so showing it again is instant. `field_pokemon_release(slot)` (**needs 0.9.14**) hides it **and gives its memory back**; the next `field_pokemon{...}` on that slot loads a model again (a short wait). Use hide for something that comes back soon, release for a Pokemon that is gone for a while. `field_pokemon_clear()` gives every model back: call it before you start a battle (the models are freed
 by themselves when the room changes or a battle takes the hero away). The models are **draw-only**: they have no collision and decide nothing;
@@ -870,6 +870,7 @@ mod_hud()   -- takes your box away
   `"box"` (the default) is the window above. `corner = "top_left"` puts it in the top left corner (default `"top_right"`).
 - `right`: a short text (up to 16 letters) at the right end of the title, in white (`"L4"`, `"3 of 10"`).
 - `ball = n`: the game's own Poke Ball picture and `×n` (any count your mod keeps: `item_count(ITEM.POKE_BALL)` for the balls in the bag).
+- For a bar with a ball count, set `ball_icon = "safari.png"` to use a square picture from your mod’s `minigame/` folder. If the picture cannot load, the bar uses the standard ball.
 - It stays away by itself while a battle runs, while any page is up (yours, the port's, the SETTINGS / MODS pages) and while one of the game's own
   windows is up (the field menu, a person talking), and while the screen fades or stays faded out (a room change, a battle starting). One box at a time: the last call wins (a call from another mod replaces it; `mod_hud()` only
   takes away your own).
@@ -1438,3 +1439,25 @@ For what is coming (a higher-level language, new maps, new songs), see [roadmap.
 - [lua-names.md](lua-names.md): names for flags and numbers
 - [battle-scripts.md](battle-scripts.md): Luau hooks for battles
 - [roadmap.md](roadmap.md): what is planned
+
+## A move tutor or a form change
+
+Call these from a Luau story function, such as a person's talk script. Use party slots 1 to 6. Both calls refuse eggs, Shadow Pokémon, empty slots and battles.
+
+```lua
+story_function("offer_move", function()
+  local result = teach_move(1, 55)
+  log(result)
+  return 0
+end)
+
+story_function("wash", function()
+  local changed = set_form(1, "Wash")
+  log(tostring(changed))
+  return 0
+end)
+```
+
+`teach_move(slot, move)` offers an event move by number. A free slot fills immediately. With four moves the player picks one to forget or declines. The answer is `"learned"`, `"declined"`, `"already_knows"` or `"refused"`. Pass `true` as the third argument to require the game's move tutor compatibility mark. A missing move on the tutor list or a missing mark gives `"cannot_learn"`. Use `party()` and read the member's `slot` and `moves` to check the result. Try declining with four moves and compare the list before and after.
+
+`set_form(slot, name)` returns true when the form changes. Use the exact name from the loaded pack's `forms.txt`, the part inside parentheses such as `"Wash"`, or `"base"` to return. Try Wash on Rotom, then base, and check Hydro Pump comes and goes. The Rotom Catalog's move choice applies when all slots are full. The new species row and recalculated stats are part of the usual save. Deoxys, Shaymin and Pikachu caps also work when installed. A missing or unchanged form returns false. Alolan variants, sex-specific looks, Plates, Mega, Primal and battle-only changes are excluded.

@@ -114,13 +114,13 @@ void Walker::Step(float d, Vec3& p, Vec3& r, Vec3& s, bool oldRule) {
     if (packWalk || runOnly) {
       still_ = moving ? 0 : still_ + 1;
       int want = playing_;
-      if (still_ >= 4) want = 0;
-      else if (d > 3.0f) want = playing_;
+      if (still_ >= 4) want = 0, runVote_ = 0;
+      else if (d > 3.0f) want = playing_, runVote_ = 0;
       else if (packWalk && moving) {
         static const bool bySpeed = [] { const char* e = std::getenv("XD_PACK_PICK"); return e == nullptr || std::strcmp(e, "rate") != 0; }();
         if (bySpeed) {
-          if (hasRun_ && d > 1.15f) want = 2;
-          else if (!hasRun_ || d < 0.95f || playing_ == 0) want = 1;
+          const int gait = hasRun_ && d > (playing_ == 2 ? 0.95f : 1.15f) ? 2 : 1;
+          if (!playing_ || gait == playing_ || ++runVote_ >= 3) want = gait, runVote_ = 0;
         } else if (!hasRun_) want = 1;
         else {
           const float sc = scale_ * rootScale_;
@@ -137,14 +137,15 @@ void Walker::Step(float d, Vec3& p, Vec3& r, Vec3& s, bool oldRule) {
       } else if (runOnly) {
         const float r0 = strideFix_[1] * tune * xd::motions::RateFor(run_, std::fmax(d, 0.2f), scale_ * rootScale_);
         const bool natural = playing_ == 2 ? (d >= 0.95f && r0 >= 0.26f && r0 <= 1.2f) : (d > 1.1f && r0 >= 0.32f && r0 <= 1.05f);
-        runVote_ = natural ? runVote_ + 1 : 0;
+        runVote_ = (natural != (playing_ == 2)) ? runVote_ + 1 : 0;
         static const bool speedLog = std::getenv("XD_PACK_LOG") != nullptr;
         if (speedLog) std::fprintf(stderr, "[%s] run-only flip %u speed %.3f run rate %.3f%s\n", who_, PortVI_GetFlipCount(), d, r0, natural ? " (in range)" : "");
-        want = playing_ == 2 ? (natural || runVote_ > 0 ? 2 : 0) : (runVote_ >= 6 ? 2 : 0);
+        want = playing_ == 2 ? (runVote_ < 3 ? 2 : 0) : (runVote_ >= 6 ? 2 : 0);
         static const bool round6 = [] { const char* e = std::getenv("XD_PACK_RUN_AT_WALK"); return e != nullptr && e[0] == '1'; }();
         if (round6) want = moving ? 2 : (playing_ == 2 && still_ < 4 ? 2 : 0);
       }
       if (want != playing_) {
+        runVote_ = 0;
         xd::puppet::legs::CrossFade(rig_, want == 0 || playing_ == 0 ? 10 : 8);
         xd::puppet::legs::PackFootRatio(rig_, true);
         if (want == 0) xd::motions::Stop(model_, 0), GSmodelSetAnimRate(model_, waitRate_), rate_ = -1.0f;
@@ -153,7 +154,7 @@ void Walker::Step(float d, Vec3& p, Vec3& r, Vec3& s, bool oldRule) {
         std::fprintf(stderr, "[%s] pack motion: %s (speed %.2f a frame)\n", who_, want == 0 ? (runOnly ? "legs / wait" : "wait") : want == 2 ? "run" : "walk", d);
         playing_ = want;
       }
-      if (playing_ != 0) {
+      if (playing_ != 0 && d <= 3.0f) {
         const xd::motions::Info& info = playing_ == 2 ? run_ : walk_;
         float& fix = strideFix_[playing_ == 2 ? 1 : 0];
         static const bool fixOff = [] { const char* e = std::getenv("XD_PACK_STRIDE_FIX"); return e != nullptr && e[0] == '0'; }();
@@ -231,11 +232,11 @@ void Walker::Step(float d, Vec3& p, Vec3& r, Vec3& s, bool oldRule) {
         r.x += mv * 0.05f * speed_;
         r.z += mv * 0.05f * std::sin(phase_);
       } else if (legKind == 3) {
-        p.y += lift * mv * height_ * (0.07f + 0.04f * speed_) * arc;
-        r.x += mv * 0.04f * speed_ + lift * mv * 0.07f * std::sin(2.0f * phase_);
-        s.y *= 1.0f + lift * mv * 0.05f * c;
-        s.x *= 1.0f - lift * mv * 0.025f * c;
-        s.z *= 1.0f - lift * mv * 0.025f * c;
+        p.y += lift * mv * height_ * (0.043f + 0.032f * speed_) * arc;
+        r.x += mv * 0.04f * speed_ + lift * mv * 0.046f * std::sin(2.0f * phase_);
+        s.y *= 1.0f + lift * mv * 0.03f * c;
+        s.x *= 1.0f - lift * mv * 0.015f * c;
+        s.z *= 1.0f - lift * mv * 0.015f * c;
       } else {
         p.y += lift * mv * height_ * (0.04f + 0.03f * speed_) * arc;
         r.x += mv * 0.05f * speed_ + lift * mv * 0.04f * std::sin(2.0f * phase_);

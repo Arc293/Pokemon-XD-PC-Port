@@ -139,6 +139,7 @@ extern "C" void* PortXD_MsgOpen(void* bank) {
     std::vector<std::pair<uint32_t, std::string>> texts;
     const char* lang = PortXD_GetLanguageCode();
     for (const auto& t : sTexts) {
+      if (t.label.rfind("deckdata_virtual ", 0) == 0) std::fprintf(stderr, "[mods] %s = %s\n", t.label.c_str(), t.text.c_str());
       const auto l = lang != nullptr ? t.lang.find(lang) : t.lang.end();
       texts.emplace_back(t.key, l != t.lang.end() ? l->second : t.text);
     }

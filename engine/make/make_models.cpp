@@ -31,6 +31,20 @@ pp::Picture Blob(const std::string& s) { return pp::read_blob(FromBytes(s)); }
 void RegisterModelTools(engine::script::Host& host, ToolHost& tools) {
   ToolHost* th = &tools;
 
+  host.SetApi("model_fit_rider", [](const std::string&, const std::vector<Value>& a, std::string& error) {
+    if (a.size()!=4 || a[0].kind!=Value::Kind::String || a[1].kind!=Value::Kind::String ||
+        a[2].kind!=Value::Kind::String || a[3].kind!=Value::Kind::String) {
+      error="model_fit_rider expects scene, scene name, body, body name";
+      return Value();
+    }
+    try {
+      return Value::Text(ToBytes(pbr::swap::fit_rider(FromBytes(a[0].text),a[1].text,FromBytes(a[2].text),a[3].text)));
+    } catch(const std::exception& e) {
+      error=std::string("model_fit_rider: ")+e.what();
+      return Value();
+    }
+  });
+
   host.SetApi("model_retarget", [th](const std::string&, const std::vector<Value>& a, std::string& error) {
     if (a.empty() || a[0].kind != Value::Kind::Table) {
       error = "model_retarget: give a table {body, body_name, donor, donor_key, attach, scale, jobs}";
@@ -89,8 +103,10 @@ void RegisterModelTools(engine::script::Host& host, ToolHost& tools) {
     }
     if (!th->charge(cost * 8, error)) return Value();
     try {
+      const Value* native = Field(t, "native_field");
       pbr::swap::RetargetResult r = pbr::swap::retarget_model(FromBytes(body->text), bodyName->text, FromBytes(donor->text), donorKey->text, attach,
-                                                              haveAttachFrom ? &attachFrom : nullptr, scale, &jobs, haveRest ? &restFrom : nullptr, restKey);
+                                                              haveAttachFrom ? &attachFrom : nullptr, scale, &jobs, haveRest ? &restFrom : nullptr, restKey,
+                                                              native && native->kind == Value::Kind::Bool && native->boolean);
       Value out = Value::Table();
       out.Set("model", Value::Text(ToBytes(r.model)));
       Value list = Value::List();

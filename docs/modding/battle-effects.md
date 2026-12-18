@@ -251,8 +251,8 @@ What it does not change:
 
 ## Hidden abilities (a placeholder rule)
 
-A species can have a third ability slot, the "hidden ability". It only exists in the Gen 5, 6 and 7 rule sets, and only for Pokémon that have it: a wild Pokémon at a Poké Spot has it 1 time in 20, and the Ability Patch (sold at the
-Mt. Battle prize desk) gives any Pokémon its hidden ability. A mod says which species have one, in any `battle/*.json`:
+A species can have a third ability slot, the "hidden ability". Under Gen 5, 6 and 7 rules, a wild Pokémon at a Poké Spot has it 1 time in 20, and the Ability Patch (sold at the
+Mt. Battle prize desk) gives any Pokémon its hidden ability. On XG with the Gen 5–7 pack, a Pokémon explicitly marked for its hidden ability uses it too. This leaves wild encounters and the prize desk unchanged. A mod says which species have one, in any `battle/*.json`:
 
 ```json
 { "hidden_abilities": { "555": 161, "Eevee": 107, "558": 133 } }
@@ -324,3 +324,13 @@ change damage by themselves (`field` only starts the state; tests can read it), 
 - [battle-scripts.md](battle-scripts.md): Luau scripts for battles
 - [add-pokemon-moves-items.md](add-pokemon-moves-items.md): the move and ability rows these effects belong to
 - [story-scripts.md](story-scripts.md): `battle_rules("name")` starts a rule set from a script
+
+## Timed statuses
+
+In a move or ability effect, write `{"status": "sleep", "turns": 2}`. Leave out `turns` for normal game timing. A whole number from 1 to 10 works for the following statuses.
+
+- `sleep` counts attempts to act with the game's sleep counter. Early Bird still speeds it up.
+- `freeze` skips that many actions before thawing on the next check. A move can still thaw the Pokémon sooner.
+- `burn`, `poison`, `toxic` and `paralysis` clear after that many turn endings, including the current one. The timer follows the Pokémon when it switches out.
+
+A second major status cannot replace or extend the first. Test a two-turn paralysis by trying it again at the start of turns two and three. Only the second retry should work. See [battle scripts](battle-scripts.md#give-a-status-for-a-set-time) for the same choice from Luau.

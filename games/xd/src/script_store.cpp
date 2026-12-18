@@ -1,4 +1,5 @@
 #include "script_store.h"
+#include "xd_forms.h"
 #include <xd_saveedit.h>
 #include "script_ext.h"
 
@@ -45,6 +46,13 @@ void heroBiosSetPokedoru(void* hero, int32_t value);
 uint32_t itemBiosGetNum(uint8_t* p);
 uint32_t itemBiosGetItemDataId(uint8_t* p);
 uint8_t fightIsFight(void);
+uint8_t pokemonIsDarkPokemon(void*);
+uint8_t pokemonBiosGetTamagoFlag(void*);
+void fadeSet(int32_t, float);
+void fadeCheck(int32_t);
+int32_t menuPokemonStatusOpenWazaMachine(void*, uint16_t);
+int32_t PortXD_TeachWazaIndex(int32_t);
+uint8_t pokemonDB_GetTeachWaza(uint16_t, uint16_t);
 int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max);
 int PortXD_EvolutionItems(uint16_t species, uint16_t* out, int max);
 int PortXD_EvolvesByFriendship(uint16_t species);
@@ -578,7 +586,7 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
   }
   if (ability >= 0) pokemonBiosSetTokuseiFlag(p, ability != 0);
   bool hiddenGiven = false;
-  if (hidden && xd::hidden::Enabled()) hiddenGiven = xd::hidden::Give(p, true);
+  if (hidden && xd::hidden::SlotsEnabled()) hiddenGiven = xd::hidden::Give(p, true);
   out.Set("hidden", Value::Bool(hiddenGiven));
   if (extraMove != 0) {
     uint32_t at = 3;
@@ -1082,6 +1090,54 @@ int8_t PurifyForget(Pokemon*, unsigned short waza, int32_t) {
   return -1;
 }
 extern "C" int32_t PortXD_FieldEvolve(void* pokemon, int32_t kind, int32_t item);
+uint8_t* StoryMember(int64_t slot) {
+  if (slot < 1 || slot > 6 || !xd::scriptext::InStoryThread() || fightIsFight()) return nullptr;
+  auto* rec = PartyRecord(static_cast<int>(slot - 1));
+  return Valid(rec) && !pokemonBiosGetTamagoFlag(rec) && !pokemonIsDarkPokemon(rec) ? rec : nullptr;
+}
+
+int8_t ChooseForgottenMove(void* rec, uint32_t move, uint32_t*) {
+  fadeSet(3, 0.5f);
+  fadeCheck(1);
+  const int slot = menuPokemonStatusOpenWazaMachine(rec, static_cast<uint16_t>(move));
+  fadeSet(2, 0.5f);
+  fadeCheck(1);
+  return slot >= 0 && slot < 4 ? static_cast<int8_t>(slot) : -1;
+}
+
+Value ApiTeachMove(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if ((a.size() != 2 && a.size() != 3) || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int ||
+      (a.size() == 3 && a[2].kind != Value::Kind::Bool)) {
+    error = "teach_move(slot, move [, check_tutor])";
+    return Value();
+  }
+  auto* rec = StoryMember(a[0].integer);
+  if (!rec || !waza_data_number || a[1].integer <= 0 || a[1].integer > 65535 || a[1].integer >= *waza_data_number)
+    return Value::Text("refused");
+  const auto move = static_cast<uint16_t>(a[1].integer);
+  for (int i = 0; i < 4; ++i)
+    if (pokemon_GetPokemonWazaDataId(rec, i) == move) return Value::Text("already_knows");
+  if (a.size() == 3 && a[2].boolean) {
+    const int mark = PortXD_TeachWazaIndex(move);
+    if (mark < 0 || !pokemonDB_GetTeachWaza(static_cast<uint16_t>(pokemonBiosGetPokemonDataId(rec)), static_cast<uint16_t>(mark)))
+      return Value::Text("cannot_learn");
+  }
+  uint8_t slot = 4;
+  if (!evolutionWazaLearn(rec, move, &slot, 1, reinterpret_cast<void*>(ChooseForgottenMove), nullptr) || slot >= 4)
+    return Value::Text("declined");
+  pokemonWazaCreate(rec, slot, move);
+  return Value::Text("learned");
+}
+
+Value ApiSetForm(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 2 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::String) {
+    error = "set_form(slot, form name)";
+    return Value();
+  }
+  auto* rec = StoryMember(a[0].integer);
+  return Value::Bool(rec && xd::forms::SetPartyForm(rec, a[1].text));
+}
+
 Value ApiEvolvePartyPokemon(const std::string& mod, const std::vector<Value>& a, std::string& error) {
   if (a.size() != 1 || a[0].kind != Value::Kind::Int) { error = "evolve_party_pokemon(slot 1-6)"; return Value(); }
   const int slot = static_cast<int>(a[0].integer) - 1;
@@ -1247,6 +1303,8 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("box_clear", ApiBoxClear);
   host.SetApi("shadow_moves", ApiShadowMoves);
   host.SetApi("purify_party_pokemon", ApiPurifyPartyPokemon);
+  host.SetApi("teach_move", ApiTeachMove);
+  host.SetApi("set_form", ApiSetForm);
   host.SetApi("evolve_party_pokemon", ApiEvolvePartyPokemon);
   host.SetApi("store_put", ApiStorePut);
   host.SetApi("store_get", ApiStoreGet);

@@ -37,6 +37,7 @@ uint32_t GlassTarget(uint32_t row);
 bool GlassBase(uint32_t row);
 int32_t (*GlassUse(uint32_t item))(uint16_t, int*);
 uint32_t CatalogItem();
+bool SetPartyForm(void* pokemon, const std::string& name);
 int RotomIndex(uint32_t row);
 uint32_t RotomRow(int index);
 int32_t (*CatalogUse(uint32_t item))(uint16_t, int*);

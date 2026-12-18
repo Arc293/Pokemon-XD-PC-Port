@@ -395,7 +395,9 @@ uint32_t PortXD_VsPrefixName(void* kindData) {
 }
 
 uint8_t* PortXD_CardLoadResource(uint32_t group, uint32_t id) {
+  const bool fieldRead = xd::fieldmon::BeginResource(group);
   uint8_t* res = wazaSequenceSysLoadResource(group, id);
+  if (fieldRead) xd::fieldmon::EndResource(group);
   if (xd::card::sForcedBlob) {
     uint8_t* f = xd::card::sForcedBlob;
     xd::card::sForcedBlob = nullptr;

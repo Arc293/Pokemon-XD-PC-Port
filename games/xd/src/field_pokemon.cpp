@@ -67,11 +67,53 @@ extern u32 pokemon_pkx_data_number;
 }
 
 extern "C" float PortXD_OrbitCullWide(void);
+extern "C" {
+void PortXD_OutsideSetAllocator(void* (*alloc)(size_t size));
+void PortXD_OutsideSetCap(size_t bytes);
+void PortXD_OutsideSetThreadId(void* (*id)(void));
+void PortXD_OutsideScopesClear(void);
+void PortXD_OutsideEnter(void);
+void PortXD_OutsideLeave(void);
+void PortXD_OutsideGroup(uint32_t group, bool begin);
+void PortXD_OutsideGroupsClear(void);
+void PortXD_OutsideOrphan(void);
+int PortXD_OutsideSweep(int afterPasses);
+bool PortXD_OutsideGroupActive(uint32_t group);
+void PortXD_OutsideStats(size_t* used, size_t* cap, size_t* peak, size_t* blocks, size_t* fallbacks);
+void* PortMem_LowAlloc(size_t size, size_t align);
+void* GSresAllocResourceAlign(uint32_t size, uint32_t align, uint32_t grp, uint32_t id, void* freeFunc);
+int ModelSequence_Load(uint8_t* data, uint32_t id, uint32_t variant);
+}
 extern "C" bool PortXD_HeapModelEnabled(void);
 extern "C" bool PortXD_HeapModelStats(int heap, int32_t* total, int32_t* largest, int32_t* freeBlocks, int32_t* usedBlocks);
 
+extern "C" void* PortXD_FloorResAlloc(uint32_t size, uint32_t align, uint32_t grp, uint32_t id, void* freeFunc) {
+  if (!PortXD_OutsideGroupActive(grp)) return GSresAllocResourceAlign(size, align, grp, id, freeFunc);
+  PortXD_OutsideEnter();
+  void* r = GSresAllocResourceAlign(size, align, grp, id, freeFunc);
+  PortXD_OutsideLeave();
+  return r;
+}
+extern "C" int PortXD_FloorPkxLoad(uint8_t* data, uint32_t group, uint32_t id) {
+  if (!PortXD_OutsideGroupActive(group)) return ModelSequence_Load(data, group, id);
+  PortXD_OutsideEnter();
+  const int r = ModelSequence_Load(data, group, id);
+  PortXD_OutsideLeave();
+  return r;
+}
+
 namespace xd::fieldmon {
 namespace {
+
+constexpr size_t kBudget = 32u << 20;
+constexpr int64_t kReserve = 3 * 1024 * 1024;
+
+struct InRoom {
+  InRoom() { PortXD_OutsideEnter(); }
+  ~InRoom() { PortXD_OutsideLeave(); }
+  InRoom(const InRoom&) = delete;
+  InRoom& operator=(const InRoom&) = delete;
+};
 
 struct Slot {
   int species = 0;
@@ -258,6 +300,7 @@ void PublishSpark(int i) {
 
 void Apply(Slot& s, bool step) {
   if (s.model == nullptr) return;
+  InRoom inRoom;
   float d = 0.f;
   if (!s.haveDrawn || std::hypot(s.x - s.drawX, s.z - s.drawZ) > 12.f) {
     s.drawX = s.x, s.drawZ = s.z, s.drawAngle = s.angle, s.haveDrawn = true;
@@ -280,8 +323,11 @@ void Apply(Slot& s, bool step) {
   PublishSpark(static_cast<int>(&s - sSlots));
 }
 
+int64_t GameHeapFree();
+
 s32 LoadThread() {
   const int i = sLoadingSlot;
+  InRoom inRoom;
   if (i >= 0 && i < kSlots) {
     Slot& s = sSlots[i];
     const int species = s.species;
@@ -299,6 +345,11 @@ s32 LoadThread() {
       s.seq = seq, s.model = m, s.loaded = species, s.loadedShiny = shiny;
       s.fileGroup = id < pokemon_pkx_data_number ? static_cast<s32>(pokemon_pkx_data[id].a) : 0;
       Sequence_DoAnimation(seq, 0);
+      {
+        bool shared = false;
+        for (const Slot& o : sSlots) shared = shared || (&o != &s && o.seq != nullptr && o.fileGroup == s.fileGroup);
+        if (s.fileGroup != 0 && !shared) GSfsysFreeCache(s.fileGroup);
+      }
       GSmodelSetVisibility(m, 0);
       GSmodelSetAnimType(m, 1);
       GSmodelSetBoundCheck(m, 0);
@@ -317,11 +368,16 @@ s32 LoadThread() {
       s.hover = s.height > 0.001f && mn.y > 0.15f * s.height;
       s.upright = s.height > 1.15f * (mx.z - mn.z);
       s.haveDrawn = false;
-      static const char* const kWho[16] = {"field pokemon 1", "field pokemon 2", "field pokemon 3", "field pokemon 4", "field pokemon 5", "field pokemon 6", "field pokemon 7", "field pokemon 8",
-                                           "field pokemon 9", "field pokemon 10", "field pokemon 11", "field pokemon 12", "field pokemon 13", "field pokemon 14", "field pokemon 15", "field pokemon 16"};
-      s.walker.Attach(m, species, 0, s.scale, s.height * s.scale, 17.f, s.upright, s.hover, kWho[i % 16]);
+      static const char* const kWho[22] = {"field pokemon 1", "field pokemon 2", "field pokemon 3", "field pokemon 4", "field pokemon 5", "field pokemon 6", "field pokemon 7", "field pokemon 8", "field pokemon 9", "field pokemon 10", "field pokemon 11", "field pokemon 12", "field pokemon 13", "field pokemon 14", "field pokemon 15", "field pokemon 16", "field pokemon 17", "field pokemon 18", "field pokemon 19", "field pokemon 20", "field pokemon 21", "field pokemon 22"};
+      s.walker.Attach(m, species, 0, s.scale, s.height * s.scale, 17.f, s.upright, s.hover, kWho[i % 22]);
       std::fprintf(stderr, "[field pokemon] slot %d: species %d loaded (model %u, height %.1f%s%s%s)\n", i + 1, species, id, s.height, shiny ? ", shiny" : "",
                    s.walker.HasWalk() ? ", walks" : "", s.walker.HasRun() ? ", runs" : "");
+      {
+        size_t used = 0, peak = 0, blocks = 0, fallbacks = 0;
+        PortXD_OutsideStats(&used, nullptr, &peak, &blocks, &fallbacks);
+        std::fprintf(stderr, "[field pokemon] models' memory: %zu KB in %zu blocks (peak %zu KB, %zu asks fell back to the game's heap); the game's heap 3 has %lld KB free\n",
+                     used / 1024, blocks, peak / 1024, fallbacks, static_cast<long long>(GameHeapFree() / 1024));
+      }
       if (s.species != species || s.shiny != shiny) FreeSlot(s, "asked for another meanwhile");
       else Apply(s, false);
     }
@@ -332,22 +388,26 @@ s32 LoadThread() {
 }
 
 int64_t RoomMemoryFree() {
+  size_t used = 0, cap = 0;
+  PortXD_OutsideStats(&used, &cap, nullptr, nullptr, nullptr);
+  return static_cast<int64_t>(cap > used ? cap - used : 0);
+}
+
+int64_t GameHeapFree() {
   int32_t total = 0, largest = 0, freeBlocks = 0, used = 0;
   if (!PortXD_HeapModelEnabled() || !PortXD_HeapModelStats(3, &total, &largest, &freeBlocks, &used)) return -1;
   return total;
 }
 
-constexpr int64_t kReserve = 512 * 1024;
-
 void StartLoads() {
   if (sLoader != nullptr) return;
   const int64_t room = RoomMemoryFree();
-  const bool full = room >= 0 && room < kReserve;
+  const bool full = room < kReserve;
   for (int i = 0; i < kSlots; i++) {
     Slot& s = sSlots[i];
     if (s.species > 0 && (s.loaded != s.species || s.loadedShiny != s.shiny) && s.seq == nullptr && s.floor == GSfloorGetCurrent()) {
       if (full) {
-        if (!s.noRoom) std::fprintf(stderr, "[field pokemon] slot %d: species %d not loaded: the room's memory is nearly full (%lld KB free)\n", i + 1, s.species,
+        if (!s.noRoom) std::fprintf(stderr, "[field pokemon] slot %d: species %d not loaded: the models' memory is nearly full (%lld KB free)\n", i + 1, s.species,
                                     static_cast<long long>(room / 1024));
         s.noRoom = true;
         continue;
@@ -366,10 +426,12 @@ void OnFrame(uint32_t frame) {
   if (sPrevious != nullptr) sPrevious(frame);
   const int32_t floor = GSfloorGetCurrent();
   const bool hero = HeroModel() != nullptr;
-  if (sLoader != nullptr && sLoaderFloor != floor) sLoader = nullptr, sLoadingSlot = -1;
+  if (sLoader != nullptr && sLoaderFloor != floor) sLoader = nullptr, sLoadingSlot = -1, PortXD_OutsideGroupsClear(), PortXD_OutsideScopesClear();
+  bool left = false;
   for (Slot& s : sSlots) {
     if (s.species == 0 && s.seq == nullptr) continue;
     if (!hero || s.floor != floor) {
+      if (s.seq != nullptr) left = true;
       if (s.seq != nullptr) std::fprintf(stderr, "[field pokemon] slot %d: species %d left with its room\n", int(&s - sSlots) + 1, s.loaded);
       ForgetFace(s);
       s.walker.Detach();
@@ -378,11 +440,20 @@ void OnFrame(uint32_t frame) {
       PublishSpark(static_cast<int>(&s - sSlots));
     }
   }
+  if (left) PortXD_OutsideOrphan();
+  if (const int n = PortXD_OutsideSweep(600); n > 0) {
+    size_t used = 0;
+    PortXD_OutsideStats(&used, nullptr, nullptr, nullptr, nullptr);
+    std::fprintf(stderr, "[field pokemon] %d block(s) of a room that ended given back (%zu KB of the models' memory in use)\n", n, used / 1024);
+  }
 }
 
 void Install() {
   if (sInstalled) return;
   sInstalled = true;
+  PortXD_OutsideSetAllocator([](size_t size) { return PortMem_LowAlloc(size, 32); });
+  PortXD_OutsideSetCap(kBudget);
+  PortXD_OutsideSetThreadId([]() -> void* { return GSthreadGetCurrentThread(); });
   sPrevious = PortInput_SetFrameHook(OnFrame);
   PortVideo_SetFrameDrawer(&DrawSparkles);
 }
@@ -417,11 +488,20 @@ void ObserveFieldResource(unsigned char* data) {
   sSlots[sLoadingSlot].hasSleepFace = usable(face) && usable(face + 19);
 }
 
+bool BeginResource(uint32_t group) {
+  if (sLoadingSlot < 0 || sLoader == nullptr || GSthreadGetCurrentThread() != sLoader) return false;
+  PortXD_OutsideGroup(group, true);
+  return true;
+}
+
+void EndResource(uint32_t group) { PortXD_OutsideGroup(group, false); }
+
 bool Sleep(int slot, bool on, bool zzz) {
   if (slot < 1 || slot > kSlots) return false;
   Slot& s = sSlots[slot - 1];
   if (!s.model || !s.shown || !s.hasSleepFace || s.loaded != s.species || s.loadedShiny != s.shiny ||
       s.floor != GSfloorGetCurrent()) return false;
+  InRoom inRoom;
   if (s.asleep == on && (!on || s.sleepParticle == zzz)) return true;
   if (s.asleep) Sequence_ResetStatus(s.seq, 1);
   if (on) {

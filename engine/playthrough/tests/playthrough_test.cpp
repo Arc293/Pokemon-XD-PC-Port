@@ -135,6 +135,15 @@ int main(int argc, char** argv) {
     check(lost.plan.Refused() && lost.plan.problems[0].find("no longer adds") != std::string::npos, "labels: a label that is gone: refused, with the reason");
     const auto none = ep::CheckBound(labelled, {});
     check(none.plan.Refused() && none.plan.problems.size() == 2 && none.plan.problems[0].find("is not on") != std::string::npos, "labels: no mods on: refused, one reason per row");
+    ep::Setup rooms;
+    rooms.addedRows = {{"map", "floordata", "inn", 4002}};
+    const std::vector<ep::AddedRowRef> reordered = {{"new", "floordata", "inn", 4002, "room:new/inn"},
+                                                   {"map", "floordata", "inn", 4003, "room:map/inn"}};
+    auto roomPlan = ep::CheckBound(rooms, reordered).plan;
+    check(!roomPlan.Refused() && roomPlan.Map("room")[4002] == 4003, "old rooms match by owner and key");
+    rooms.addedRows.front().label = "room:map/inn";
+    check(ep::CheckBound(rooms, reordered).plan.Map("room")[4002] == 4003, "rooms move by label");
+    check(ep::CheckBound(rooms, {reordered.front()}).plan.Refused(), "a different mod's room cannot replace a missing room");
     const auto legacy = ep::CheckBound(bound, labelled.addedRows);
     check(!legacy.plan.Refused() && !legacy.plan.Needed(), "labels: a file from before labels, the same numbers: loads as before");
     const auto legacyMoved = ep::CheckBound(bound, {{"zorb", "pokemon_data", "Zorblat \"Z\"", 416, "species:ada.zorb/zorblat"}, {"zorb", "waza_data", "Zap Test", 375, "move:ada.zorb/zap-test"}});

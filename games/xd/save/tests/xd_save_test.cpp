@@ -107,6 +107,7 @@ std::vector<uint8_t> makeSlot(ByteOrder order, int32_t count, const char* name, 
   w.w64(g + 0x08, 0x0123456789ABCDEFull);
   w.w32(g + 0x10, 42);
   w.w32(g + 0x1C, 0x8A);
+  w.w32(g + 0x24, 4002);
   const double play = 3 * 3600 + 25 * 60 + 7.5;
   uint64_t bits;
   std::memcpy(&bits, &play, 8);
@@ -124,7 +125,9 @@ std::vector<uint8_t> makeSlot(ByteOrder order, int32_t count, const char* name, 
     w.w16(d + l.offsetAt + 2, static_cast<uint16_t>(off >> 16));
     uint8_t* s = d + kSectionBase + off;
     switch (l.id) {
+    case 22: w.w16(s + 0x18, 4002); break;
     case 2: {
+      w.w16(s + 0x95A, 4002);
       w.str(s, name);
       w.w32(s + 0x2C, 0xBEEF0000u | 12345u);
       makePokemon(w, s + 0x30, 1, 5, 0x12345678, 0xBEEF0000u | 12345u, "BULBY", 0);
@@ -264,6 +267,14 @@ void testOrder(ByteOrder order) {
         "a slot whose header no longer matches its game data is skipped" + tag);
 
   {
+    IdRemap floors;
+    floors.rooms = {{0x8A, 4002}, {4002, 4003}};
+    auto roomFile = makeFile(older, newer);
+    size_t count = 0;
+    Save roomSave;
+    ReadReport roomReport;
+    check(RemapIds(roomFile, floors, count, error) && count == 8 && ReadSave(roomFile, roomSave, roomReport, error) &&
+          roomSave.floorId == 4002, "current, previous, map and battle floors move once in both slots" + tag);
     IdRemap map;
     map.species = {{25, 150}, {150, 25}, {1, 416}};
     map.moves = {{34, 380}};

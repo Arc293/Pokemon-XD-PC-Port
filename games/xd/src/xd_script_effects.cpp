@@ -41,7 +41,7 @@ const std::map<std::string, Effect>& Functions() {
       {"field_walk", Effect::Place}, {"mod_page", Effect::Place}, {"mod_pick", Effect::Place}, {"mod_pick_append", Effect::Place}, {"mod_shop", Effect::Place},
       {"add_menu_entry", Effect::Place}, {"story_function", Effect::Place}, {"enter_room", Effect::Place},
       {"minigame", Effect::Place}, {"minigame_result", Effect::LooksOnly}, {"mg_rect", Effect::LooksOnly}, {"mg_image", Effect::LooksOnly},
-      {"mg_image_size", Effect::LooksOnly}, {"mg_text", Effect::LooksOnly}, {"mg_text_center", Effect::LooksOnly}, {"mg_window", Effect::LooksOnly},
+      {"mg_pokemon", Effect::LooksOnly}, {"mg_image_size", Effect::LooksOnly}, {"mg_text", Effect::LooksOnly}, {"mg_text_center", Effect::LooksOnly}, {"mg_window", Effect::LooksOnly},
       {"mg_button", Effect::LooksOnly}, {"mg_sound", Effect::LooksOnly}, {"mg_menu_sound", Effect::LooksOnly}, {"mg_cue", Effect::LooksOnly}, {"mg_end", Effect::LooksOnly},
       {"player2_enable", Effect::World}, {"player2_disable", Effect::World}, {"player2_get", Effect::World}, {"player2_to_player1", Effect::World},
       {"battle_rules", Effect::World}, {"battle_tables", Effect::World},

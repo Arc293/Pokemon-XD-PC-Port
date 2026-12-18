@@ -38,6 +38,10 @@ void PortXD_PlayMenuSound(int event);
 bool PortSfx_PlayCue(const int16_t* stereo32k, uint32_t frames);
 }
 
+namespace xd::pokedex {
+void PrepareCardFace(uint16_t species);
+void DrawCardFace(ImDrawList*, uint16_t species, bool shiny, float x, float y, float size, float alpha);
+}
 namespace xd::minigame {
 
 namespace {
@@ -57,6 +61,7 @@ constexpr int kExitTicks = 150;
 struct Request {
   bool on = false;
   std::string mod, onFrame, onDone;
+  bool overlay = false;
   uint32_t background = 0x000000;
 };
 Request sRequest;
@@ -71,7 +76,7 @@ std::vector<std::pair<std::string, fs::path>> sFolders;
 std::string sTarget;
 
 struct Cmd {
-  enum class Kind { Rect, Image, Text, TextC, Window, Button } kind = Kind::Rect;
+  enum class Kind { Rect, Image, Text, TextC, Window, Button, Pokemon } kind = Kind::Rect;
   float x = 0, y = 0, w = 0, h = 0;
   uint32_t rgb = 0xFFFFFF;
   int alpha = 255;
@@ -86,6 +91,7 @@ std::vector<Cmd> sBuild;
 struct Shown {
   bool on = false;
   float alpha = 1.f;
+  bool overlay = false;
   uint32_t background = 0;
   std::vector<Cmd> cmds;
 };
@@ -267,6 +273,7 @@ Value ApiMinigame(const std::string& mod, const std::vector<Value>& args, std::s
     const Value& v = args[0].fieldValues[i];
     if (k == "on_frame" && v.kind == Value::Kind::String) r.onFrame = v.text;
     else if (k == "on_done" && v.kind == Value::Kind::String) r.onDone = v.text;
+    else if (k == "overlay" && v.kind == Value::Kind::Bool) r.overlay = v.boolean;
     else if (k == "background" && v.kind == Value::Kind::Int) r.background = static_cast<uint32_t>(v.integer & 0xFFFFFF);
   }
   if (r.onFrame.empty()) { error = usage; return Value(); }
@@ -407,6 +414,18 @@ Value ApiEnd(const std::string& mod, const std::vector<Value>& a, std::string&) 
 
 uint8_t ByteOf(uint32_t rgb, int shift) { return static_cast<uint8_t>((rgb >> shift) & 0xFF); }
 
+Picture* UploadedPicture(const std::string& key) {
+  auto it = sPictures.find(key);
+  if (it == sPictures.end() || it->second.w <= 0) return nullptr;
+  Picture& p = it->second;
+  if (!p.uploaded) {
+    p.tex = aurora_imgui_add_texture(static_cast<uint32_t>(p.w), static_cast<uint32_t>(p.h), p.rgba.data());
+    p.uploaded = true;
+    std::vector<uint8_t>().swap(p.rgba);
+  }
+  return p.tex == ImTextureID{} ? nullptr : &p;
+}
+
 void DrawCmds(ImDrawList* dl, const Shown& s) {
   const float A = s.alpha;
   const auto col = [&](uint32_t rgb, int alpha) { return IM_COL32(ByteOf(rgb, 16), ByteOf(rgb, 8), ByteOf(rgb, 0), static_cast<int>(static_cast<float>(alpha) * A)); };
@@ -414,19 +433,13 @@ void DrawCmds(ImDrawList* dl, const Shown& s) {
     const ImVec2 a = xd::ui::At(c.x, c.y), b = xd::ui::At(c.x + c.w, c.y + c.h);
     switch (c.kind) {
     case Cmd::Kind::Rect: dl->AddRectFilled(a, b, col(c.rgb, c.alpha)); break;
+    case Cmd::Kind::Pokemon:
+      xd::pokedex::DrawCardFace(dl, static_cast<uint16_t>(c.sx), c.sy != 0, c.x, c.y, c.w, A);
+      break;
     case Cmd::Kind::Image: {
-      Picture* p = nullptr;
-      {
-        std::lock_guard<std::mutex> lock(sLock);
-        auto it = sPictures.find(c.text);
-        if (it != sPictures.end() && it->second.w > 0) p = &it->second;
-        if (p != nullptr && !p->uploaded) {
-          p->tex = aurora_imgui_add_texture(static_cast<uint32_t>(p->w), static_cast<uint32_t>(p->h), p->rgba.data());
-          p->uploaded = true;
-          std::vector<uint8_t>().swap(p->rgba);
-        }
-      }
-      if (p == nullptr || p->tex == ImTextureID{}) break;
+      std::lock_guard<std::mutex> lock(sLock);
+      Picture* p = UploadedPicture(c.text);
+      if (!p) break;
       const float u0 = (static_cast<float>(c.sx) + 0.02f) / static_cast<float>(p->w), u1 = (static_cast<float>(c.sx + c.sw) - 0.02f) / static_cast<float>(p->w);
       const float v0 = (static_cast<float>(c.sy) + 0.02f) / static_cast<float>(p->h), v1 = (static_cast<float>(c.sy + c.sh) - 0.02f) / static_cast<float>(p->h);
       dl->AddImage(p->tex, a, b, ImVec2(c.flipX ? u1 : u0, v0), ImVec2(c.flipX ? u0 : u1, v1), col(0xFFFFFF, c.alpha));
@@ -450,6 +463,18 @@ void DrawCmds(ImDrawList* dl, const Shown& s) {
 
 }
 
+bool LoadHudIcon(const std::string& mod, const std::string& name) {
+  return PictureOf(mod, name) != nullptr;
+}
+
+bool DrawHudIcon(ImDrawList* dl, const std::string& mod, const std::string& name, float x, float y, float size) {
+  std::lock_guard<std::mutex> lock(sLock);
+  Picture* p = UploadedPicture(mod + "|" + name);
+  if (!p) return false;
+  dl->AddImage(p->tex, xd::ui::At(x, y), xd::ui::At(x + size, y + size));
+  return true;
+}
+
 void RegisterApis(engine::script::Host& host) {
   host.SetApi("mode_cover", [](const std::string& mod, const std::vector<Value>& args, std::string&) {
     if (xd::modmode::Active().rfind(mod + "/", 0) != 0 || args.size() != 1 || args[0].kind != Value::Kind::Int) return Value::Bool(false);
@@ -462,6 +487,17 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("minigame_result", ApiResult);
   host.SetApi("mg_rect", ApiRect);
   host.SetApi("mg_image", ApiImage);
+  host.SetApi("mg_pokemon", [](const std::string& mod, const std::vector<Value>& a, std::string&) {
+    int64_t row, x, y, size;
+    if (!InFrame("mg_pokemon", mod) || !Num(a,0,row) || row < 1 || row > 65535 ||
+        !Num(a,1,x) || !Num(a,2,y) || !Num(a,3,size) || size < 1 || size > 480) return Value::Bool(false);
+    Cmd c;
+    c.kind = Cmd::Kind::Pokemon;
+    c.sx = static_cast<int>(row);
+    c.sy = NumOr(a,4,0) != 0;
+    c.x = static_cast<float>(x), c.y = static_cast<float>(y), c.w = static_cast<float>(size);
+    return Value::Bool(Push(mod, std::move(c)));
+  });
   host.SetApi("mg_image_size", ApiImageSize);
   host.SetApi("mg_text", ApiText);
   host.SetApi("mg_text_center", ApiTextCenter);
@@ -556,6 +592,8 @@ void Run() {
       sInFrame = true;
       const bool ok = xd::scriptext::CallStory(req.mod, req.onFrame, {input});
       sInFrame = false;
+      for (const Cmd& c : sBuild) if (c.kind == Cmd::Kind::Pokemon)
+        xd::pokedex::PrepareCardFace(static_cast<uint16_t>(c.sx));
       if (!ok) {
         std::fprintf(stderr, "[minigame %s] the function \"%s\" is not a story_function of this mod (or it failed): the screen is closed\n", req.mod.c_str(), req.onFrame.c_str());
         result = -1, how = 2, endTicks = 0;
@@ -565,7 +603,7 @@ void Run() {
       if (tick == 0) std::fprintf(stderr, "[minigame %s] first frame drawn: %zu drawing call(s)\n", req.mod.c_str(), sBuild.size());
       tick++;
       std::lock_guard<std::mutex> lock(sLock);
-      sShown.on = true, sShown.background = req.background, sShown.cmds = sBuild;
+      sShown.on = true, sShown.overlay = req.overlay, sShown.background = req.background, sShown.cmds = sBuild;
     } else {
       endTicks++;
     }
@@ -611,7 +649,7 @@ void Draw() {
   ImDrawList* dl = port_imgui::Foreground();
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   const int bgAlpha = static_cast<int>(255.f * s.alpha);
-  dl->AddRectFilled(ImVec2(0, 0), size, IM_COL32(ByteOf(s.background, 16), ByteOf(s.background, 8), ByteOf(s.background, 0), bgAlpha));
+  if (!s.overlay) dl->AddRectFilled(ImVec2(0, 0), size, IM_COL32(ByteOf(s.background, 16), ByteOf(s.background, 8), ByteOf(s.background, 0), bgAlpha));
   dl->PushClipRect(xd::ui::At(0, 0), xd::ui::At(640, 480), true);
   DrawCmds(dl, s);
   dl->PopClipRect();

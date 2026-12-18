@@ -192,6 +192,8 @@ std::string sActiveText;
 constexpr const char* kHookDamage = "battle.damage";
 constexpr const char* kHookPredict = "battle.damage_predict";
 constexpr const char* kHookMoveUsed = "battle.move_used";
+constexpr const char* kHookStart = "battle.start";
+bool sStatusWindow = false;
 constexpr const char* kHookTurnStart = "battle.turn_start";
 constexpr const char* kHookTurnEnd = "battle.turn_end";
 constexpr const char* kHookBattleEnd = "battle.end";
@@ -1519,7 +1521,7 @@ void Install(const engine::mods::LoadResult& result) {
   }
   using engine::script::Value;
   sHost = std::make_unique<engine::script::Host>(
-      std::vector<std::string>{kHookDamage, kHookPredict, kHookMoveUsed, kHookTurnStart, kHookTurnEnd, kHookBattleEnd, kHookFieldRoomReady, kHookFieldBattleStart,
+      std::vector<std::string>{kHookDamage, kHookPredict, kHookMoveUsed, kHookStart, kHookTurnStart, kHookTurnEnd, kHookBattleEnd, kHookFieldRoomReady, kHookFieldBattleStart,
                                kHookFieldBattleEnd, kHookFieldItemUse, kHookFieldStep, kHookFieldFlag, kHookFieldMoney, kHookFieldCaught, kHookFieldMenu, kHookAbility, kHookAiSwitch, kHookAiItem, kHookReplayKept, kHookController, kHookFoeTeam, kHookInputDevice},
       engine::script::Limits{},
       [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); });
@@ -1547,6 +1549,16 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("battle_partner", xd::player2::ApiBattlePartner);
   sHost->SetApi("give_item", ApiGiveItem);
   sHost->SetApi("have_item", ApiHaveItem);
+  sHost->SetApi("set_status", [](const std::string&, const std::vector<Value>& a, std::string& error) {
+    if (!sStatusWindow || a.size() != 4 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int ||
+        a[2].kind != Value::Kind::String || a[3].kind != Value::Kind::Int) {
+      error = "set_status(side, slot, status, turns) in battle.start or battle.turn_start";
+      return Value();
+    }
+    if (a[0].integer < 0 || a[0].integer > 1 || a[1].integer < 1 || a[1].integer > 2 || a[3].integer < 1 || a[3].integer > 10)
+      return Value::Bool(false);
+    return Value::Bool(xd::modbattle::SetStatus(int(a[0].integer), int(a[1].integer), a[2].text, int(a[3].integer)));
+  });
   sHost->SetApi("give_pokemon", ApiGivePokemon);
   sHost->SetApi("species_info", ApiSpeciesInfo);
   sHost->SetApi("learnset", ApiLearnset);
@@ -1846,11 +1858,14 @@ static void NotifyTurn(const char* hook, int64_t turn) {
 uint32_t PortXD_FlowDoFightAction(void* action) {
   PortXD_OnlineTurnActions();
   xd::forms::TurnStart();
-  if (sHost && sHost->HasHandlers(kHookTurnStart)) {
+  if (sHost && (sHost->HasHandlers(kHookStart) || sHost->HasHandlers(kHookTurnStart))) {
     const int turn = fightFloor_GetTurnCount(nullptr);
     if (turn != sLastTurnStart) {
+      sStatusWindow = true;
+      if (sLastTurnStart < 0 && sHost->HasHandlers(kHookStart)) NotifyTurn(kHookStart, turn);
       sLastTurnStart = turn;
-      NotifyTurn(kHookTurnStart, turn);
+      if (sHost->HasHandlers(kHookTurnStart)) NotifyTurn(kHookTurnStart, turn);
+      sStatusWindow = false;
     }
   }
   return fightActionFlowAllFightOutPokemonDoFightAction(action);
@@ -1860,6 +1875,7 @@ uint32_t PortXD_FlowOneTurnPost(void* action) {
   const bool listening = sHost && sHost->HasHandlers(kHookTurnEnd);
   const bool over = listening && fightGetFightResultId() != 0;
   const uint32_t r = fightActionFlowOneTurnPost(action);
+  if (r) xd::modbattle::FinishStatuses(false);
   PortXD_OnlineTurnEnd();
   PortXD_BattleReplayTurnEnd();
   if (listening && !over) {
@@ -1881,6 +1897,7 @@ uint32_t PortXD_FlowSyuuryou(void* action) {
   xd::modbattle::BattleEnded();
   xd::forms::BattleEnded();
   sLastTurnStart = -1;
+  xd::modbattle::FinishStatuses(true);
   if (listening) {
     using engine::script::Value;
     Value event = Value::Table();

@@ -60,6 +60,20 @@ uint32_t sPause = 0;
 const char* sPauseWhy = nullptr;
 uint32_t sStrikeAge = kStrikePictures;
 
+struct FieldDelay {
+  bool pending = false;
+  bool Late(double hz, bool between, uint32_t fresh, uint32_t gap) {
+    const double ratio = hz / kGameHz;
+    const bool fractional = hz >= kGameHz && std::abs(ratio - std::round(ratio)) > 0.0001;
+    const bool candidate = between && fresh == 1 && gap == 3;
+    const bool recovered = fresh == 1 && gap == 1;
+    const bool late = (pending && !recovered) || (candidate && !fractional);
+    pending = candidate && fractional;
+    return late;
+  }
+};
+FieldDelay sDelay;
+
 bool Strike(const char* why) {
   const bool again = sStrikeAge < kStrikePictures;
   sStrikeAge = 0;
@@ -268,6 +282,7 @@ static void FollowSetting() {
   AuroraInterpGetInfo(&info);
   sOn = want;
   sHavePicture = false;
+  sDelay = {};
   sLastHadBetween = false;
   sPause = 0;
   sPauseWhy = nullptr;
@@ -312,6 +327,22 @@ bool PortFrameRate_Init(uint32_t (*field)(void)) {
   }
   if (const char* log = std::getenv("XD_FRAME_RATE_LOG"); log != nullptr && std::atof(log) > 0.0) {
     sLogFields = static_cast<uint32_t>(std::atof(log) * 60.0);
+  }
+  if (const char* test = std::getenv("XD_FRAME_RATE_TEST_HZ")) {
+    const double hz = std::atof(test);
+    FieldDelay phase, slow;
+    int slips = 0, lost = 0, sustained = 0;
+    double carry = 0;
+    const double step = 2 * hz / kGameHz;
+    for (int i = 0; i < 2700; ++i) {
+      carry += step - std::floor(step);
+      const bool slip = carry >= 1;
+      if (slip) { carry -= 1; ++slips; }
+      lost += phase.Late(hz, true, 1, slip ? 3 : 2);
+      if (slip) lost += phase.Late(hz, true, 1, 1);
+    }
+    for (uint32_t gap : {3u, 2u, 3u, 2u}) sustained += slow.Late(hz, true, 1, gap);
+    std::fprintf(stderr, "[frame rate] test %.3f Hz: %d slips, %d counted, %d sustained delays counted\n", hz, slips, lost, sustained);
   }
   if (const char* pics = std::getenv("XD_FRAME_RATE_LOG_PICTURES"); pics != nullptr) sLogPictures = std::atoi(pics);
   if (const char* fast = std::getenv("XD_FRAME_RATE_FAST"); fast != nullptr && (fast[0] == '1' || fast[0] == '2')) {
@@ -377,6 +408,7 @@ void PortFrameRate_BeforePresent(void) {
   sHavePicture = true;
   SoundCheck(fresh);
   if (sPause > 0) {
+    sDelay = {};
     sPause = fresh >= sPause ? 0 : sPause - fresh;
     if (sPause == 0 && sPauseWhy != nullptr) {
       std::fprintf(stderr, "[frame rate] in-between pictures back (the pause because of: %s ended)\n", sPauseWhy);
@@ -386,7 +418,8 @@ void PortFrameRate_BeforePresent(void) {
     Why("PC too slow: pause", field, fresh, gap, info);
     return;
   }
-  if (lastHadBetween && fresh == 1 && gap == 3 && Strike("the game's picture came a field late right after an in-between picture, twice within 60 pictures")) {
+  if (sDelay.Late(PortVideo_MonitorHz(), lastHadBetween, fresh, gap) &&
+      Strike("the game's picture came a field late right after an in-between picture, twice within 60 pictures")) {
     sCounts.slow++;
     std::fprintf(stderr, "[frame rate] in-between pictures left out for %u game pictures: the game's picture came a field late right after an in-between picture, twice within %u pictures\n", kPausePictures, kStrikePictures);
     Why("late picture, twice", field, fresh, gap, info);

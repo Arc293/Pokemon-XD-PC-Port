@@ -210,3 +210,7 @@ xd_randomize <disc> --switches                         the randomizer's switches
 ```
 
 If the tools are not available, tell the player that you cannot verify names and which ones you used.
+
+## Battle Sim rows
+
+Edit or add `deckdata_virtual` with `"text":{"title":"...", "explanation1":"...", "explanation2":"..."}`. Use `copy` on additions. All menus use the row. Up to 64 additions appear before Exit in the tutorial list. No new inventory item. See [the example](../modding/change-data.md#battle-sim-titles-and-explanations).

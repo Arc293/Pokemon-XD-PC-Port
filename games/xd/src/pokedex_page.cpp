@@ -1263,6 +1263,26 @@ bool RunPage() {
   return true;
 }
 
+void PrepareCardFace(uint16_t species) {
+  if (pokemon_data_number && species < *pokemon_data_number && !sFaces.count(species)) LoadFace(species);
+}
+void DrawCardFace(ImDrawList* dl, uint16_t species, bool shiny, float x, float y, float size, float alpha) {
+  const auto& p = PictureOf("pokemon_" + std::to_string(species) + (shiny ? "_shiny" : ""));
+  const auto tex = p.ok ? p.tex : FaceTexture(species);
+  if (!tex) return;
+  if (!p.ok) {
+    const auto& f = sFaces.at(species);
+    const float top = shiny && f.h >= 84 ? 42.f : 0.f;
+    const float side = std::min(96.f,size) * .5f;
+    dl->AddImage(tex,ui::At(x-side,y-side),ui::At(x+side,y+side),ImVec2(.5f/f.w,(top+.5f)/f.h),
+                 ImVec2(41.5f/f.w,(top+41.5f)/f.h),IM_COL32(255,255,255,static_cast<int>(255*alpha)));
+    return;
+  }
+  const float k = size / std::max(p.bw,p.bh);
+  const float w = k*p.bw*.5f, h = k*p.bh*.5f;
+  dl->AddImage(tex,ui::At(x-w,y-h),ui::At(x+w,y+h),ImVec2(p.u0,p.v0),ImVec2(p.u1,p.v1),
+               IM_COL32(255,255,255,static_cast<int>(255*alpha)));
+}
 }
 
 extern "C" void PortXD_PokedexOpen(void) { xd::pokedex::RunPage(); }

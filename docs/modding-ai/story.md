@@ -182,5 +182,5 @@ Experience, friendship and evolutions (see docs/modding/story-scripts.md): `exp_
 
 Limits: up to 1024 `story_function`s per mod (0.9.14; 64 before: a 65th switched the mod off). Luau allows at most 200 top-level `local` names per file and per function: keep related values in a table.
 
-Needs 0.9.14: `field_pokemon{slot=1..16}` (8 before); `field_pokemon_capacity()` returns the slot count (missing on older builds: use 8). `field_pokemon_hide(slot)` hides but keeps the model loaded; `field_pokemon_release(slot)` hides and frees its memory. Slots are not memory: big models fill a room first.
-`field_pokemon{...}` returns -2 when the room's memory is nearly full (under 512 KB free); retry later. `field_pokemon_memory()` returns the free KB (-1 unknown).
+Needs 0.9.15: `field_pokemon{slot=1..22}` (16 on 0.9.14, 8 before); `field_pokemon_capacity()` returns the slot count (missing on older builds: use 8). `field_pokemon_hide(slot)` hides but keeps the model loaded; `field_pokemon_release(slot)` hides and frees its memory. From 0.9.15 the models are kept in the port's own memory (32 MB ceiling, not the game's room), so 22 different species fit with any model source; on 0.9.14 and older big models fill the room first.
+`field_pokemon{...}` returns -2 when the models' own memory is nearly full (under 3 MB of its 32 MB left; 0.9.14: the room's memory, under 512 KB); retry later. `field_pokemon_memory()` returns the free KB of that memory (-1 unknown).

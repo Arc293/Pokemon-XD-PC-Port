@@ -74,3 +74,7 @@ disc copy of the character; writes game data: keep under build/).
   checker cannot call it the game's own file (it differs) but it must not be shared. Not done: the port building it at start-up from the player's disc (needs the converter in C++), animations of the mod's own,
   new trainers (only replacing), world objects. Reader limits: the donor's joint constraints (`robj`) are dropped; direct-vertex trainer meshes cannot be READ (they are replaced, so it does not matter).
 - Test without game data: `python tools/model_convert/test_model_convert.py` (made-up donor + `make_test_model.py`'s block robot).
+
+## Timed battle effects
+
+`{"status":"sleep","turns":2}` in move or ability effects. Optional integer 1–10. Sleep uses the native counter, freeze counts missed actions, and poison, toxic, paralysis and burn count turn endings including this turn. No second major status. See [battle effects](../modding/battle-effects.md#timed-statuses).

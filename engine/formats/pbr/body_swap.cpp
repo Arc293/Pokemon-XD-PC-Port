@@ -346,6 +346,7 @@ const std::vector<std::pair<std::string, BodySpec>>& BODIES() {
       {"ken_b1", {2, {16, 17, 18}, {19, 20, 21, 22, 23, 24}, {25, 30}}},
       {"agb_f_b1", {3, {4, 5, 6}, {11, 12, 13, 14, 15, 16}, {17, 22}}},
       {"agb_m_b1", {3, {4, 5, 6}, {8, 9, 10, 11, 12, 13}, {14, 19}}},
+      {"niku_m_b1", {3, {4, 5, 6}, {8, 9, 10, 11, 12, 13}, {14, 19}}},
   };
   return b;
 }
@@ -608,6 +609,13 @@ Animation retarget(const Model& R, const Model& M, const Animation& MA, const Ma
           std::pair<double, double> r;
           need(*sup, &r);
           double hip_dy = r.first;
+          if (legs.size() == 2 && sup->Lr > 0) {
+            const auto& other = sup == &legs[0] ? legs[1] : legs[0];
+            const double gap = T[other.tj][1] - T[sup->tj][1];
+            const double u = pmin(1.0, gap / (0.04 * sup->Lr));
+            need(other, &r);
+            hip_dy += (r.first - hip_dy) * (0.5 * (1.0 - u*u*(3.0 - 2.0*u)));
+          }
           for (auto& lg : legs) {
             need(lg, &r);
             hip_dy = pmin(hip_dy, r.second);
@@ -653,7 +661,7 @@ Animation retarget(const Model& R, const Model& M, const Animation& MA, const Ma
     AnimObj ao;
     ao.flags = 0;
     ao.end = end;
-    const double rot_tol = 0.003, pos_tol = 0.004;
+    const double rot_tol = 0.002, pos_tol = 0.003;
     for (int k = 0; k < 3; k++) {
       std::vector<double> v;
       for (auto& x : sp.second) v.push_back(x.second.v[k]);
@@ -749,12 +757,12 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
   head_box(M, DONOR_1000_HEAD, &mlo, &mhi);
   head_box(R, body.head, &rlo, &rhi);
   double s_head = (rhi[0] - rlo[0]) / (mhi[0] - mlo[0]);
-  auto fit = [&](int mj, const V3d& p, int* rj_out) -> V3d {
+  auto fit = [&](int mj, const V3d& p, int* rj_out, bool normal = false) -> V3d {
     if (mj == 38 || mj == DONOR_1000_HEAD) {
       V3d c_m = {mhi[0], (mlo[1] + mhi[1]) / 2, (mlo[2] + mhi[2]) / 2};
       V3d c_r = {rhi[0], (rlo[1] + rhi[1]) / 2, (rlo[2] + rhi[2]) / 2};
       *rj_out = body.head;
-      return add(c_r, mul(sub(p, c_m), s_head));
+      return normal ? mul(p, 1.0 / pmax(1e-9, s_head)) : add(c_r, mul(sub(p, c_m), s_head));
     }
     auto it = arm.find(mj);
     if (it == arm.end()) fail("KeyError: Snag Machine joint " + std::to_string(mj));
@@ -762,21 +770,23 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
     int base = (mj == 29) ? 26 : (mj == 30) ? 25 : mj;
     V3d o_m = posv(Wm0[base]);
     V3d o_r = posv(Wr0[A.rj]);
+    const double radial = normal ? 1.0 / RADIAL : RADIAL;
     M3 Am;
     if (A.me_end >= 0) {
       V3d dm = sub(posv(Wm0[A.me_end]), o_m);
       V3d dr = sub(posv(Wr0[A.re_end]), o_r);
-      double f = norm(dr) / norm(dm);
       double nm = norm(dm);
+      if (nm < 1e-9 || norm(dr) < 1e-9) fail("Snag Machine arm bone has no length");
+      const double f = normal ? nm / norm(dr) : norm(dr) / nm;
       V3d a = {dm[0] / nm, dm[1] / nm, dm[2] / nm};
       for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 3; c++) Am[r * 3 + c] = (r == c ? RADIAL : 0.0) + (f - RADIAL) * (a[r] * a[c]);
+        for (int c = 0; c < 3; c++) Am[r * 3 + c] = (r == c ? radial : 0.0) + (f - radial) * (a[r] * a[c]);
     } else {
       for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 3; c++) Am[r * 3 + c] = r == c ? RADIAL : 0.0;
+        for (int c = 0; c < 3; c++) Am[r * 3 + c] = r == c ? radial : 0.0;
     }
     *rj_out = A.rj;
-    return add(o_r, m3v(Am, sub(p, o_m)));
+    return normal ? m3v(Am, p) : add(o_r, m3v(Am, sub(p, o_m)));
   };
   SnagOut out;
   std::map<int, int> mats, imgs;
@@ -795,6 +805,7 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
         ws = {{rj, 1.0}};
         if (v.nrm) {
           V3d n3 = m3v(rot3(wm), {(*v.nrm)[0], (*v.nrm)[1], (*v.nrm)[2]});
+          n3 = fit(me.joint, n3, &rj, true);
           nrm = V3{n3[0], n3[1], n3[2]};
         }
       } else {
@@ -813,7 +824,19 @@ SnagOut snag_pieces(const Model& R, const Model& M, const std::vector<int>& whic
         p = acc;
         std::stable_sort(wsd.begin(), wsd.end(), [](const std::pair<int, double>& x, const std::pair<int, double>& y) { return -x.second < -y.second; });
         ws = wsd;
-        nrm = v.nrm;
+        if (v.nrm) {
+          V3d n3{};
+          for (const auto& w : *v.weights) {
+            int joint;
+            n3 = add(n3, mul(fit(w.first, {(*v.nrm)[0], (*v.nrm)[1], (*v.nrm)[2]}, &joint, true), w.second));
+          }
+          nrm = V3{n3[0], n3[1], n3[2]};
+        }
+      }
+      if (nrm) {
+        const V3d v3{(*nrm)[0], (*nrm)[1], (*nrm)[2]};
+        const double len = norm(v3);
+        if (len > 1e-9) nrm = V3{v3[0]/len, v3[1]/len, v3[2]/len};
       }
       Vertex o = v;
       o.pos = {p[0], p[1], p[2]};
@@ -929,7 +952,7 @@ const int AURA_SLOT = 63;
 std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std::string& body_name, const std::vector<uint8_t>& mich_file,
                                const std::string& mkey, Snag snag, const std::vector<uint8_t>* snag_from, std::optional<double> scale,
                                std::vector<BJob>* battles, std::string* log, const std::vector<uint8_t>* rest_file = nullptr,
-                               const std::string& rest_key = std::string()) {
+                               const std::string& rest_key = std::string(), bool native_field = false) {
   Model R = hsd_read_archive(body_file, true, true).model;
   Body body(R, body_name);
   Map mp = body.mp(mkey);
@@ -985,6 +1008,32 @@ std::vector<uint8_t> build_own(const std::vector<uint8_t>& body_file, const std:
     char b[32];
     snprintf(b, sizeof b, "%s(%d, %d)", retargeted.empty() ? "" : ", ", s, (int)std::nearbyint(ma.end()));
     retargeted += b;
+  }
+  if (native_field) {
+    if (mkey != "0000" && mkey != "1000")
+      fail("native_field requires a standard XD field model");
+    const int run = body_name == "niku_m_b1" ? 8 : 3;
+    for (auto [slot, source] : {std::pair{3, 1}, {5, 2}, {8, run}}) {
+      Animation native = R.animations.at(source);
+      const double duration = native.end();
+      const double target = anims.at(slot).end();
+      if (!(duration > 0 && target >= 1 && target <= 120 && target == std::floor(target)))
+        fail("invalid field cycle length");
+      if (duration != target) {
+        for (auto& joint : native.joints) {
+          AnimObj& obj = joint.second;
+          for (Track& track : obj.tracks) {
+            if (track.keys.empty()) continue;
+            std::vector<double> samples;
+            for (int frame = 0; frame <= target; ++frame)
+              samples.push_back(track_value(track, std::min(obj.end, duration * frame / target)));
+            track = make_track(track.kind, samples, 0.00001);
+          }
+          obj.end = target;
+        }
+      }
+      anims[slot] = std::move(native);
+    }
   }
   int nj = 0;
   std::vector<uint8_t> data = finish(R, Sref, anims, snag, scale, body, &nj);
@@ -1208,9 +1257,248 @@ struct DetMath {
 };
 }
 
+Bytes fit_rider(const Bytes& scene, const std::string& key, const Bytes& source, const std::string& name) {
+  DetMath math;
+  struct Seat { int mesh, hips, chest, head, left, right, thighL, thighR, limit; };
+  static const std::map<std::string, Seat> seats = {
+    {"passenger",{12,14,15,31,20,58,77,71,85}},
+    {"bike_hizuki",{37,39,41,59,53,71,77,83,38}},
+    {"scooter_0100",{12,14,18,33,25,56,72,66,79}},
+    {"scooter_1100",{95,97,101,118,110,141,157,151,164}},
+    {"scooter_2100",{12,15,19,37,26,61,77,71,84}},
+    {"scooter_3100",{95,98,102,121,111,145,161,155,168}},
+    {"scooter_4100",{12,14,18,33,25,56,72,66,79}},
+    {"scooter_5100",{12,15,19,36,26,60,76,70,83}},
+    {"scooter_6100",{16,18,22,38,29,62,79,73,86}},
+    {"mckyogre_1100",{45,48,52,66,59,75,87,82,92}}
+  };
+  const auto& s = seats.at(key);
+  Model rig = hsd_read_archive(scene, false, true).model;
+  Model actor = hsd_read_archive(source, true, true).model;
+  const bool sidecar = key=="bike_hizuki";
+  const bool passenger = sidecar || key=="passenger";
+  if (rig.joints.size() < size_t(s.limit) || rig.joints.at(s.mesh).parent != s.mesh-1)
+    fail("unexpected ride skeleton");
+  std::map<int,int> bones;
+  int sourceHead=20, sourceHips=9;
+  if (passenger) {
+    static const std::map<std::string,std::array<int,6>> people={
+      {"mana_0000",{10,20,15,31,38,43}},
+      {"trainer_m_0000",{10,20,15,25,32,37}},
+      {"trainer_f_0000",{10,20,15,26,33,38}},
+      {"hunter_m_0000",{12,22,17,25,32,37}},
+      {"rider_m_0000",{11,21,16,24,31,36}},
+      {"research2_m_0000",{10,20,15,23,30,35}},
+      {"agent1_m_0000",{12,22,17,32,39,44}},
+      {"agent1_f_0000",{10,21,15,31,38,43}},
+      {"sailor1_0000",{10,20,15,23,30,35}},
+      {"worker_0000",{10,20,15,23,30,35}},
+      {"thief_m_0000",{10,23,18,32,39,44}},
+      {"thief_f_0000",{10,20,15,37,44,49}},
+      {"niku_m_0000",{10,20,15,24,31,36}}
+    };
+    auto [chest,head,armA,armB,legB,legA]=people.at(name);
+    sourceHead=head;
+    bones={{8,s.hips},{9,s.hips},{chest,s.chest},{head-1,s.head-1},{head,s.head}};
+    for (int i : {0,1}) {
+      int arm=i?armB:armA, leg=i?legB:legA;
+      int a=i?s.right:s.left, l=i?s.thighR:s.thighL;
+      bones[arm]=a; bones[arm+1]=a+1;
+      bones[arm+2]=bones[arm+3]=a+(sidecar?2:3);
+      bones[leg]=l; bones[leg+1]=l+1;
+      bones[leg+2]=bones[leg+3]=l+3;
+    }
+    std::erase_if(actor.meshes,[](const Mesh& m){return m.rigid;});
+  } else {
+  Body b(actor,name);
+  sourceHead=b.head;
+  sourceHips=b.spine[0];
+  bones={{b.spine[0],s.hips},{b.spine[1],s.chest},{b.spine[2],s.head}};
+  for (int side : {0,1}) {
+    int arm = side ? s.right : s.left, leg = side ? s.thighR : s.thighL;
+    bones[b.arms[side*3]] = arm;
+    bones[b.arms[side*3+1]] = arm+1;
+    bones[b.arms[side*3+2]] = arm+3;
+    bones[b.thighs[side]+1] = leg;
+    bones[b.thighs[side]+2] = leg+1;
+    bones[b.thighs[side]+4] = leg+3;
+  }
+  }
+  const auto bind = [](const Joint& j) {
+    const auto& ib = j.inv_bind.value();
+    Mat m{};
+    for (int i=0;i<12;++i) m[i]=ib.at(i);
+    M4 w=inv(m44(m));
+    return V3{w[3],w[7],w[11]};
+  };
+  const bool heavy = name == "niku_m_b1" && !passenger && key.starts_with("scooter_");
+  const auto factor = sidecar && name=="mana_0000" ? 1.34 :
+      bind(rig.joints.at(s.head))[1] / bind(actor.joints.at(sourceHead))[1];
+  std::map<int,M4> poseSkin, seated;
+  if (heavy) {
+    constexpr double size=0.85;
+    const auto world=pose_ik(rig,&rig.animations.at(8),0.0);
+    const M4 local=inv(world.at(s.mesh-1));
+    auto point=[&](int j){return posv(mm(local,world.at(j)));};
+    auto rest=[&](int j){return bind(actor.joints.at(j));};
+    for (auto [joint,target] : bones) {
+      const auto& ib=rig.joints.at(target).inv_bind.value();
+      Mat mat{};
+      for (int k=0;k<12;k++) mat[k]=ib.at(k);
+      poseSkin[target]=mm(mm(local,world.at(target)),m44(mat));
+    }
+    const V3d seat=add(point(s.hips),{0,0.22,-1.05});
+    const double lean=0.46, c=dm::cos(lean), sn=dm::sin(lean);
+    auto place=[&](int j,const M4& rotation,V3d pivot) {
+      M4 transform=rotation;
+      for(int k=0;k<3;k++) set_col(transform,k,mul(col(rotation,k),size));
+      set_pos(transform,sub(pivot,m4v(transform,rest(j))));
+      seated[j]=transform;
+    };
+    M4 torso=eye();
+    set_col(torso,1,{0,c,sn});
+    set_col(torso,2,{0,-sn,c});
+    place(4,torso,seat);
+    seated[5]=seated.at(4);
+    auto bodyPoint=[&](int j){return m4v(seated.at(4),rest(j));};
+    place(6,eye(),bodyPoint(6));
+    auto bend=[](V3d a,V3d b,V3d pole,double upper,double lower) {
+      auto axis=nz(sub(b,a));
+      double d=std::max(0.01,norm(sub(b,a)));
+      double along=(upper*upper-lower*lower+d*d)/(2*d);
+      auto outward=nz(sub(pole,mul(axis,dot(axis,pole))));
+      return add(add(a,mul(axis,along)),mul(outward,std::sqrt(std::max(0.,upper*upper-along*along))));
+    };
+    auto basis=[](V3d direction,V3d pole) {
+      M4 r=eye();
+      auto x=nz(direction),z=nz(cross(x,pole));
+      set_col(r,0,x);set_col(r,1,cross(z,x));set_col(r,2,z);
+      return r;
+    };
+    for (int i : {0,1}) {
+      const double side=i?-1.:1.;
+      int arm=i?11:8, leg=i?20:15;
+      auto shoulder=bodyPoint(arm);
+      auto grip=point((i?s.right:s.left)+3);
+      auto wrist=add(grip,{side*0.60,0.29,-1.18});
+      auto kneeBase=add(seat,mul(sub(rest(leg),rest(4)),size));
+      auto ankle=add(point((i?s.thighR:s.thighL)+3),{side*0.36,0.25,0.38});
+      auto segment=[&](int j,int next,V3d a,V3d b,V3d pole) {
+        auto from=basis(sub(rest(next),rest(j)),pole);
+        auto to=basis(sub(b,a),pole);
+        place(j,mm(to,inv(from)),a);
+      };
+      auto length=[&](int j,int k){return size*norm(sub(rest(j),rest(k)));};
+      auto elbow=bend(shoulder,wrist,{side*0.74,-0.8,-1},length(arm,arm+1),length(arm+1,arm+2));
+      segment(arm,arm+1,shoulder,elbow,{0,1,0});
+      segment(arm+1,arm+2,elbow,wrist,{0,1,0});
+      place(arm+2,basis(mul(sub(grip,wrist),side),{0,1,0}),wrist);
+      auto knee=bend(kneeBase,ankle,{side*0.24,0,1},length(leg,leg+1),length(leg+1,leg+3));
+      segment(leg,leg+1,kneeBase,knee,{1,0,0});
+      segment(leg+1,leg+3,knee,ankle,{1,0,0});
+      place(leg+3,eye(),ankle);
+    }
+  }
+  for (auto& mesh : actor.meshes) {
+    if (mesh.rigid) fail("expected a skinned rider");
+    mesh.joint = s.mesh;
+    for (auto& v : mesh.verts) {
+      V3 pos{};
+      std::map<int,double> merged;
+      for (auto [j,w] : v.weights.value()) {
+        while (j>=0 && !bones.count(j)) j = actor.joints.at(j).parent;
+        if (j<0) j=sourceHips;
+        int target=bones.at(j);
+        if (heavy) {
+          pos=add(pos,mul(m4v(seated.at(j),v.pos),w));
+        } else {
+          auto src=bind(actor.joints.at(j)), dst=bind(rig.joints.at(target));
+          for (int k=0;k<3;k++) pos[k]+=w*(dst[k]+factor*(v.pos[k]-src[k]));
+        }
+        merged[target]+=w;
+      }
+      if (heavy) {
+        M4 blend{};
+        for(auto [target,w]:merged)
+          for(int k=0;k<16;k++) blend[k]+=w*poseSkin.at(target)[k];
+        pos=m4v(inv(blend),pos);
+      }
+      v.pos=pos;
+      v.weights=Weights(merged.begin(),merged.end());
+    }
+  }
+  actor.joints=rig.joints;
+  actor.skeleton_root=sidecar ? s.mesh : s.mesh-1;
+  actor.animations.clear();
+  actor.prune_material_trees=true;
+  Bytes skin=hsd_write_archive(actor);
+  auto offsets=[](const Bytes& file, size_t count) {
+    size_t end=32ull+be32(file,4), pub=end+4ull*be32(file,8);
+    if (pub+8>file.size() || be32(file,12)!=1 || be32(file,16)) fail("unexpected scene header");
+    uint32_t root=be32(file,pub);
+    for(int i=0;i<3;i++) root=be32(file,32ull+root);
+    std::vector<uint32_t> todo{root}, out;
+    while(!todo.empty()) {
+      uint32_t off=todo.back();todo.pop_back();
+      if (out.size()>=count || 32ull+off+0x14>end) fail("invalid rider joint tree");
+      out.push_back(off);
+      for(int k:{12,8}) if(auto next=be32(file,32ull+off+k)) todo.push_back(next);
+    }
+    if(out.size()!=count) fail("rider joint count changed");
+    return out;
+  };
+  auto orig=offsets(scene,rig.joints.size()), added=offsets(skin,rig.joints.size());
+  std::map<uint32_t,uint32_t> refs;
+  for(size_t i=0;i<orig.size();++i) refs[added[i]]=orig[i];
+  const uint32_t ds=be32(scene,4), n=be32(scene,8), sd=be32(skin,4), sn=be32(skin,8);
+  const uint32_t base=(ds+31)&~31u;
+  if (uint64_t(base)+sd>16000000) fail("oversize ride");
+  Bytes result(scene.begin(),scene.begin()+32+ds);
+  result.resize(32+base);
+  result.insert(result.end(),skin.begin()+32,skin.begin()+32+sd);
+  std::set<uint32_t> reloc;
+  for(uint32_t i=0;i<n;i++) reloc.insert(be32(scene,32+ds+i*4));
+  for(uint32_t i=0;i<sn;i++) {
+    auto at=be32(skin,32+sd+i*4);
+    if(uint64_t(at)+4>sd) fail("invalid rider relocation");
+    auto old=be32(skin,32+at);
+    put_be32(result,32+base+at,refs.count(old)?refs.at(old):base+old);
+    reloc.insert(base+at);
+  }
+  for(int j=s.mesh;j<s.limit;++j) {
+    auto at=orig[j]+16;
+    if(j==s.mesh) {
+      put_be32(result,32+at,base+be32(skin,32+added[j]+16));
+      reloc.insert(at);
+    } else if(!(be32(scene,32+orig[j]+4)&(JOBJ_PTCL|JOBJ_SPLINE))) {
+      put_be32(result,32+at,0);
+      reloc.erase(at);
+    }
+  }
+  if (heavy) {
+    for(int k=0;k<3;k++) put_f32(result.data()+32+orig.at(1)+32+4*k,0.91);
+  }
+  if (sidecar) {
+    float scale = name=="mana_0000" ? 0.78f : 1.0f;
+    const size_t root=32+orig.at(37);
+    for (int k=0;k<3;k++) put_f32(result.data()+root+32+4*k,scale);
+    put_f32(result.data()+root+48,6.45*(1.0-scale));
+    put_f32(result.data()+root+52,-1.3*(1.0-scale));
+  }
+  for(auto off:reloc) {
+    result.resize(result.size()+4);
+    put_be32(result,result.size()-4,off);
+  }
+  result.insert(result.end(),scene.begin()+32+ds+4*n,scene.end());
+  put_be32(result,0,(uint32_t)result.size());
+  put_be32(result,4,base+sd);
+  put_be32(result,8,(uint32_t)reloc.size());
+  return result;
+}
+
 RetargetResult retarget_model(const Bytes& body, const std::string& body_name, const Bytes& donor, const std::string& donor_key, Attach attach,
                               const Bytes* attach_from, const std::string& scale_text, std::vector<BattleJob>* jobs, const Bytes* rest_from,
-                              const std::string& rest_key) {
+                              const std::string& rest_key, bool native_field) {
   DetMath detMath;
   const Snag snag = attach == Attach::Full ? SNAG_ON : attach == Attach::ArmOnly ? SNAG_ARMONLY : SNAG_NONE;
   const double scale = strtod(scale_text.c_str(), nullptr);
@@ -1218,7 +1506,7 @@ RetargetResult retarget_model(const Bytes& body, const std::string& body_name, c
   if (jobs)
     for (const BattleJob& j : *jobs) mine.push_back({j.pkx, j.key, j.attach, j.hold_arms, {}});
   RetargetResult r;
-  r.model = build_own(body, body_name, donor, donor_key, snag, attach_from, scale, jobs ? &mine : nullptr, &r.log, rest_from, rest_key);
+  r.model = build_own(body, body_name, donor, donor_key, snag, attach_from, scale, jobs ? &mine : nullptr, &r.log, rest_from, rest_key, native_field);
   if (jobs)
     for (size_t k = 0; k < mine.size(); k++) (*jobs)[k].out = std::move(mine[k].out);
   return r;

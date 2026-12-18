@@ -38,6 +38,8 @@ struct Hero {
 };
 
 extern "C" {
+uint16_t pokemon_GetHp(void*);
+uint16_t pokemon_GetMaxHp(void*);
 extern void (*PortXD_SaveBegin)(void);
 extern void (*PortXD_SaveEnd)(void);
 void heroSetFollower(uint32_t groupID, uint32_t resID, uint32_t objID);
@@ -46,6 +48,7 @@ int32_t heroGetFollower(void);
 void* peopleInfoBiosGetPtrFromIndex(uint32_t index);
 uint32_t peopleInfoBiosGetModelResID(void* info);
 int32_t GSfloorGetCurrent(void);
+bool GScolsys2HitCollision(GSvec* start, GSvec* end, float radius, GSvec* hitOut);
 int32_t heroMoveJoinMember(int32_t member);
 bool heroMoveIsMember(int32_t member);
 uint8_t heroMoveDismissMember(int32_t member);
@@ -211,8 +214,13 @@ Value Result(const char* status, int slot = 0) {
 }
 }
 
+bool PortXD_PassengerReady();
 uint8_t Hero::PortXD_WorldMapFollowerID() {
   const uint8_t id = getFollowerID();
+  if (sP2Slot && (sP2Row == 2 || PortXD_PassengerReady()) && (!id || id == sP2Slot || id == sSlot)) {
+    std::fprintf(stderr, "[player2] world map: row %d rides with player 1\n", sP2Row);
+    return 1;
+  }
   if ((sSlot != 0 && id == sSlot) || (sP2Slot != 0 && id == sP2Slot)) {
     std::fprintf(stderr, "[follower] world map: the mod's follower in slot %d is not the story's partner (the plain scooter)\n", id);
     return 0;
@@ -444,6 +452,10 @@ bool sTalk = false;
 std::string sTalkText;
 enum class Talk { Idle, Shown } sTalkState = Talk::Idle;
 std::string sTalkLine;
+std::vector<std::string> sNormalLines, sTiredLines;
+size_t sNormalNext = 0, sTiredNext = 0;
+void* PartyPokemon(int slot);
+int FollowerPartySlot();
 constexpr uint16_t kTalkEevee = 133;
 
 int sTalkCursor = 0;
@@ -519,6 +531,13 @@ void TalkFrame(const GSvec& pokemonPos) {
   if (voice != 0) GSsndPlayNow(voice);
   xd::puppet::React(h);
   sTalkLine = sTalkText;
+  const int slotForTalk = FollowerPartySlot();
+  void* partner = slotForTalk >= 0 ? PartyPokemon(slotForTalk) : nullptr;
+  const bool tired = partner && !sTiredLines.empty() && pokemon_GetMaxHp(partner) > 0 &&
+                     4 * pokemon_GetHp(partner) <= pokemon_GetMaxHp(partner);
+  const auto& lines = tired ? sTiredLines : sNormalLines;
+  size_t& next = tired ? sTiredNext : sNormalNext;
+  if (!lines.empty()) sTalkLine = lines[next++ % lines.size()];
   const std::string name = xd::starter::SpeciesName(static_cast<uint32_t>(species));
   for (size_t at = sTalkLine.find("{name}"); at != std::string::npos; at = sTalkLine.find("{name}", at + name.size())) sTalkLine.replace(at, 6, name);
   std::fprintf(stderr, "[follower] talk: species %d cry %u played%s (hero %.1f units away, %.0f degrees off)\n", species, voice,
@@ -613,6 +632,25 @@ void PutBehindHero() {
   GSvec h{0, 0, 0}, hr{0, 0, 0};
   if (!HeroAt(&h, &hr)) return;
   GSvec b = BehindHero(h, hr);
+  if (sP2Slot != 0 && sP2Slot != sSlot && heroGetFollower() == sP2Slot) {
+    GSvec partner{};
+    peopleGetPos(0, kRes[sP2Slot], &partner);
+    auto overlaps = [&](const GSvec& pos) {
+      const float dx = pos.x - partner.x, dz = pos.z - partner.z;
+      return dx * dx + dz * dz < 8.0f * 8.0f && std::abs(pos.y - partner.y) < 8.0f;
+    };
+    if (overlaps(b)) {
+      for (float angle : {1.0471976f, -1.0471976f, 1.5707963f, -1.5707963f}) {
+        GSvec candidate{h.x - 10.0f * std::sin(hr.y + angle), h.y, h.z - 10.0f * std::cos(hr.y + angle)};
+        if (overlaps(candidate)) continue;
+        GSvec from{h.x, h.y + 8.5f, h.z}, to{candidate.x, from.y, candidate.z}, hit{};
+        if (GScolsys2HitCollision(&from, &to, 3.0f, &hit)) continue;
+        b = candidate;
+        std::fprintf(stderr, "[follower] ball landing clear of Player 2 at %.1f %.1f (partner %.1f %.1f)\n", b.x, b.z, partner.x, partner.z);
+        break;
+      }
+    }
+  }
   peopleSetPos(0, kRes[sSlot], &b);
   GSvec turn{0.0f, std::atan2(h.x - b.x, h.z - b.z), 0.0f};
   peopleSetRot(0, kRes[sSlot], &turn);
@@ -994,13 +1032,46 @@ void KeeperThread() {
     GSthreadSwitch();
   }
 }
+void* sKeeperTask = nullptr;
+int sKeeperMade = 0;
+struct TaskView {
+  void* prev;
+  void* next;
+  uint8_t active, blocked, sleeping, affinity;
+  uint32_t group;
+  uint32_t stackSize;
+  uint8_t running, pending, usesFPU, autoStart;
+  uint32_t result;
+  void* entry;
+};
+uint32_t sKeeperGroup = 0;
+bool KeeperAlive() {
+  if (sKeeperTask == nullptr) return false;
+  const auto* t = static_cast<const TaskView*>(sKeeperTask);
+  return t->active != 0 && t->entry == reinterpret_cast<void*>(&KeeperThread) && t->group == sKeeperGroup;
+}
 void EnsureKeeper(bool room) {
   if (!KeeperOn() || KeptSpecies() <= 0) return;
-  if (!room && sKeeperPass >= 0 && pokecoloFrameCounter - sKeeperPass <= 2) return;
+  const uint32_t group = static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID());
+  if (KeeperAlive() && sKeeperGroup == group) {
+    static int32_t lastNote = -1000;
+    if (pokecoloFrameCounter - lastNote > 300) {
+      std::fprintf(stderr, "[follower] keeper: kept %d (game frame %d)\n", sKeeperMade, pokecoloFrameCounter);
+      lastNote = pokecoloFrameCounter;
+    }
+    return;
+  }
+  if (room || sKeeperGroup != group) sKeeperMade = 0;
+  sKeeperTask = nullptr;
   sKeeperPass = pokecoloFrameCounter;
-  void* t = GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(&KeeperThread));
-  if (t != nullptr) GSthreadSetName(t, "follower keeper");
-  else std::fprintf(stderr, "[follower] keeper: no game task could be made\n");
+  sKeeperGroup = group;
+  void* t = GSthreadCreate(1, sKeeperGroup, 0x4000, 1, 1, reinterpret_cast<void*>(&KeeperThread));
+  if (t != nullptr) {
+    GSthreadSetName(t, "follower keeper");
+    sKeeperTask = t;
+    sKeeperMade++;
+    std::fprintf(stderr, "[follower] keeper: made %d in this room (game frame %d)\n", sKeeperMade, pokecoloFrameCounter);
+  } else std::fprintf(stderr, "[follower] keeper: no game task could be made" "\n");
 }
 
 std::vector<GSvec> sBesideTrail;
@@ -1206,11 +1277,18 @@ Value ApiSet(const std::string& mod, const std::vector<Value>& args, std::string
   }
   std::string why;
   const int slot = static_cast<int>(args[0].integer);
+  sNormalLines.clear(), sTiredLines.clear();
   sTalk = false, sTalkText.clear();
   if (args[1].kind == Value::Kind::Table && species > 0) {
     for (size_t i = 0; i < args[1].fieldNames.size() && i < args[1].fieldValues.size(); i++) {
-      if (args[1].fieldNames[i] != "talk") continue;
       const Value& t = args[1].fieldValues[i];
+      const auto& key = args[1].fieldNames[i];
+      if ((key == "lines" || key == "low_hp_lines") && t.kind == Value::Kind::List) {
+        auto& list = key == "lines" ? sNormalLines : sTiredLines;
+        for (const auto& line : t.fieldValues)
+          if (list.size() < 32 && line.kind == Value::Kind::String && !line.text.empty() && line.text.size() <= 80) list.push_back(line.text);
+      }
+      if (key != "talk") continue;
       if (t.kind == Value::Kind::Bool && t.boolean) sTalk = true, sTalkText = "{name} looks happy!";
       if (t.kind == Value::Kind::String && !t.text.empty()) sTalk = true, sTalkText = t.text.substr(0, 80);
     }
@@ -1267,6 +1345,7 @@ Value ApiGet(const std::string&, const std::vector<Value>&, std::string&) {
 
 void Reset() {
   xd::puppet::Stop(), sPokemon = 0;
+  sNormalNext = sTiredNext = 0;
   sTalk = false, sTalkText.clear(), sTalkState = Talk::Idle, sTalkRecall = false, sRecalling = false;
   sSlot = 0, sObj = 0, sMod.clear(), sSaved.taken = false;
   sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false;

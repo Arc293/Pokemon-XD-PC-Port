@@ -2,6 +2,9 @@
 #define XD_MINIGAME_H
 
 #include <script_host.h>
+#include <string>
+
+struct ImDrawList;
 
 #include <cstdint>
 #include <filesystem>
@@ -21,6 +24,9 @@ bool Running();
 bool TakeResult(int32_t& out);
 
 void Draw();
+
+bool LoadHudIcon(const std::string& mod, const std::string& name);
+bool DrawHudIcon(ImDrawList* dl, const std::string& mod, const std::string& name, float x, float y, float size);
 
 struct Last {
   int64_t result = 0;
