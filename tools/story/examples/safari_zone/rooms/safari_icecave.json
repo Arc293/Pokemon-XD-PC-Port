@@ -1,0 +1,107 @@
+{
+ "format": "xd-room",
+ "version": 1,
+ "name": "safari_icecave",
+ "comment": "The Safari Zone's frosty cave: the Cave Poke Spot's cave with snow, a frozen pool, ice spires and crystals (the mod's own models, safari_parts.py). Its way out leads back to the ice. Made by make_recipes.py.",
+ "base": "esaba_C",
+ "pieces": [
+  {
+   "gltf": "parts/icecave.glb",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "collide": "none"
+  }
+ ],
+ "walls": {
+  "boxes": [
+   {
+    "cx": -48,
+    "cz": -40,
+    "sx": 10.4,
+    "sz": 10.4,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": -52,
+    "cz": 20,
+    "sx": 9.1,
+    "sz": 9.1,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": 45,
+    "cz": -45,
+    "sx": 11.7,
+    "sz": 11.7,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": 48,
+    "cz": 10,
+    "sx": 9.8,
+    "sz": 9.8,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": -20,
+    "cz": -60,
+    "sx": 7.8,
+    "sz": 7.8,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": 20,
+    "cz": -62,
+    "sx": 9.1,
+    "sz": 9.1,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": -40,
+    "cz": 60,
+    "sx": 7.2,
+    "sz": 7.2,
+    "y": 0,
+    "height": 30
+   },
+   {
+    "cx": 35,
+    "cz": 55,
+    "sx": 7.8,
+    "sz": 7.8,
+    "y": 0,
+    "height": 30
+   }
+  ]
+ },
+ "exits": [
+  {
+   "exit": 0,
+   "to": "safari_wilds",
+   "entrance": 4
+  }
+ ],
+ "entrances": [
+  {
+   "x": 0,
+   "y": 0,
+   "z": 78,
+   "angle": 180
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 40,
+   "angle": 0
+  }
+ ]
+}

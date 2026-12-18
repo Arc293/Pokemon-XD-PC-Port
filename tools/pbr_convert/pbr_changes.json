@@ -1,4 +1,5 @@
 {
+  "1.6.3": {"all": true, "note": "not per file: the flat-coloured pieces of 67 of the 388 Battle Revolution models (Natu, Nincada, Butterfree, Golbat ...) are lighter now so they match the picture-covered pieces beside them; the Gen 4 pack's models were not measured"},
   "1.6.2": {"models": ["booburn", "dohmirror", "elekible", "mikaruge", "mukuhawk", "roserade"],
     "files": [
       "pbr/fsys/pkx_amemoth.fsys/#0",

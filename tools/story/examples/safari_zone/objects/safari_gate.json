@@ -1,0 +1,44 @@
+{
+ "replace_people": true,
+ "people": [
+  {
+   "name": "desk_clerk",
+   "model": 80,
+   "x": 0,
+   "y": 0,
+   "z": -30,
+   "angle": 0,
+   "solid": true,
+   "talk": "desk_clerk_talk",
+   "behavior": "stand",
+   "talk_through_walls": true
+  },
+  {
+   "name": "guide",
+   "model": 152,
+   "x": -24,
+   "y": 0,
+   "z": 8,
+   "angle": 90,
+   "solid": true,
+   "talk": "guide_talk",
+   "behavior": "stand",
+   "talk_through_walls": true
+  },
+  {
+   "name": "records",
+   "model": 123,
+   "x": 24,
+   "y": 0,
+   "z": 8,
+   "angle": 270,
+   "solid": true,
+   "talk": "records_talk",
+   "behavior": "stand",
+   "talk_through_walls": true
+  }
+ ],
+ "music": {
+  "like": "M3_pc_1F"
+ }
+}

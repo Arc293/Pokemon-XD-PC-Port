@@ -17,6 +17,7 @@
 #include "xd_rental_box.h"
 #include "script_ext.h"
 #include "minigame.h"
+#include "mod_sound.h"
 #include "script_store.h"
 #include "xd_real_windows.h"
 #include "xd_ui.h"
@@ -149,6 +150,7 @@ void mailMainSendByScrpt(int id);
 int32_t mailGetReceiveNumber(int id);
 uint32_t mailGetNbMailInMailbox(void);
 void menuScriptReciveMail(void);
+uint8_t pokemonDB_GetSexRatio(uint16_t);
 uint16_t pokemonDB_GetBasisMaxHp(uint16_t);
 uint16_t pokemonDB_GetBasisPhyAtk(uint16_t);
 uint16_t pokemonDB_GetBasisPhyDef(uint16_t);
@@ -553,6 +555,11 @@ Value ApiGivePokemon(const std::string& mod, const std::vector<Value>& args, std
   return out;
 }
 
+bool StandInEggMoves(void* data) {
+  const uint16_t dex = pokemonDataBiosGetNumPokemon(data);
+  return dex > 493 && dex <= 807;
+}
+
 Value ApiSpeciesInfo(const std::string&, const std::vector<Value>& args, std::string& error) {
   if (args.size() != 1 || args[0].kind != Value::Kind::Int) { error = "species_info(species): one whole number (SPECIES.EEVEE)"; return Value(); }
   if (pokemon_data_number == nullptr || args[0].integer < 1 || args[0].integer >= static_cast<int64_t>(*pokemon_data_number)) return Value();
@@ -561,6 +568,7 @@ Value ApiSpeciesInfo(const std::string&, const std::vector<Value>& args, std::st
   v.Set("hp", static_cast<int64_t>(pokemonDB_GetBasisMaxHp(n))).Set("attack", static_cast<int64_t>(pokemonDB_GetBasisPhyAtk(n)));
   v.Set("defense", static_cast<int64_t>(pokemonDB_GetBasisPhyDef(n))).Set("sp_attack", static_cast<int64_t>(pokemonDB_GetBasisSpeAtk(n)));
   v.Set("sp_defense", static_cast<int64_t>(pokemonDB_GetBasisSpeDef(n))).Set("speed", static_cast<int64_t>(pokemonDB_GetBasisNimbleness(n)));
+  v.Set("sex_ratio", static_cast<int64_t>(pokemonDB_GetSexRatio(n)));
   v.Set("base_exp", static_cast<int64_t>(pokemonDB_GetGiveExp(n)));
   Value types = Value::List(), abilities = Value::List();
   for (uint16_t i = 0; i < 2; i++) {
@@ -570,7 +578,7 @@ Value ApiSpeciesInfo(const std::string&, const std::vector<Value>& args, std::st
   v.Set("types", types).Set("abilities", abilities);
   Value eggs = Value::List();
   if (void* data = pokemonDataBiosGetPtr(n)) {
-    for (uint16_t i = 0; i < 8; i++) {
+    for (uint16_t i = 0; i < 8 && !StandInEggMoves(data); i++) {
       const uint16_t m = pokemonDataBiosGetKowaza(data, i);
       if (m != 0) eggs.Add(Value::Int(static_cast<int64_t>(m)));
     }
@@ -620,7 +628,7 @@ Value ApiLearnset(const std::string&, const std::vector<Value>& args, std::strin
       const uint32_t m = itemDataBiosGetWazaIDByWazaMachineNo(i);
       if (m != 0) machines.Add(Value::Int(static_cast<int64_t>(m)));
     }
-    for (uint16_t i = 0; i < 8; i++) {
+    for (uint16_t i = 0; i < 8 && !StandInEggMoves(data); i++) {
       const uint16_t m = pokemonDataBiosGetKowaza(data, i);
       if (m != 0) eggs.Add(Value::Int(static_cast<int64_t>(m)));
     }
@@ -757,12 +765,13 @@ static bool ReadSix(const Value* v, uint8_t* out, int64_t lo, int64_t hi, const 
   }
   return true;
 }
-static bool ReadTeam(const Value& list, xd::teams::Team& team, std::string& why) {
+static bool ReadTeam(const Value& list, xd::teams::Team& team, std::string& why, bool rental = false) {
   if (list.kind != Value::Kind::List || list.fieldValues.empty()) { why = "the team must be a list of members: {{species = SPECIES.EEVEE, level = 50, moves = {MOVE.TACKLE}}, ...}"; return false; }
   for (const Value& m : list.fieldValues) {
     if (m.kind != Value::Kind::Table) { why = "every member of the team is a table: {species = ..., level = ..., moves = {...}}"; return false; }
     static const char* const kKnown[] = {"species", "level", "item", "moves", "nature", "ability", "friendship", "ivs", "evs", "shadow", "shiny", "catch_rate"};
     for (const std::string& k : m.fieldNames) {
+      if (rental && k == "gender") continue;
       if (std::find_if(std::begin(kKnown), std::end(kKnown), [&](const char* n) { return k == n; }) == std::end(kKnown)) {
         why = "a member has a field called \"" + k + "\" that the game does not know (species, level, item, moves, nature, ability, friendship, ivs, evs, shadow, shiny, catch_rate)";
         return false;
@@ -781,6 +790,11 @@ static bool ReadTeam(const Value& list, xd::teams::Team& team, std::string& why)
         !whole("ability", 0, 1, ability, false) || !whole("friendship", 0, 255, friendship, false) || !whole("shadow", 0, 0xFFFF, shadow, false) ||
         !whole("catch_rate", 0, 255, catchRate, false)) return false;
     if (catchRate != 0 && shadow == 0) { why = "catch_rate is for a Shadow member (shadow = <row>) only"; return false; }
+    if (rental) {
+      int64_t gender = 0;
+      if (!whole("gender", 0, 1, gender, false)) return false;
+      out.rentalGender = static_cast<uint8_t>(gender);
+    }
     out.catchRate = static_cast<uint8_t>(catchRate);
     out.shadow = static_cast<uint16_t>(shadow);
     out.species = static_cast<uint16_t>(species), out.level = static_cast<uint8_t>(level), out.item = static_cast<uint16_t>(item), out.nature = static_cast<uint8_t>(nature);
@@ -926,7 +940,7 @@ Value ApiRentalBox(const std::string& mod, const std::vector<Value>& args, std::
   xd::teams::Team team;
   std::string why;
   if (args[0].kind != Value::Kind::List || args[0].fieldValues.size() > 240) { error = std::string(usage) + ": a list of up to 240 members"; return Value(); }
-  if (!ReadTeam(args[0], team, why)) { error = "rental_box: " + why; return Value(); }
+  if (!ReadTeam(args[0], team, why, true)) { error = "rental_box: " + why; return Value(); }
   const std::string name = args.size() == 2 ? args[1].text.substr(0, 9) : std::string("RENTAL");
   if (!xd::rentalbox::Begin(team.members, name, why)) {
     std::fprintf(stderr, "[script %s] rental_box: refused: %s\n", mod.c_str(), why.c_str());
@@ -1037,6 +1051,16 @@ Value ApiFieldWalk(const std::string&, const std::vector<Value>& args, std::stri
   return v;
 }
 
+Value ApiFieldPokemonSleep(const std::string&, const std::vector<Value>& args, std::string& error) {
+  if (args.size() < 2 || args.size() > 3 || args[0].kind != Value::Kind::Int ||
+      args[1].kind != Value::Kind::Bool || (args.size() == 3 && args[2].kind != Value::Kind::Bool)) {
+    error = "field_pokemon_sleep(slot, on [, zzz])";
+    return Value();
+  }
+  if (args[0].integer < 1 || args[0].integer > xd::fieldmon::kSlots) return Value::Bool(false);
+  return Value::Bool(xd::fieldmon::Sleep(static_cast<int>(args[0].integer), args[1].boolean, args.size() == 3 && args[2].boolean));
+}
+
 Value ApiFieldPokemonHide(const std::string&, const std::vector<Value>& args, std::string& error) {
   if (args.size() != 1 || args[0].kind != Value::Kind::Int) { error = "field_pokemon_hide(slot)"; return Value(); }
   xd::fieldmon::Hide(static_cast<int>(args[0].integer));
@@ -1052,6 +1076,21 @@ Value ApiCameraArena(const std::string&, const std::vector<Value>& args, std::st
   const auto truth = [](const Value& v) { return v.kind == Value::Kind::Bool ? v.boolean : v.integer != 0; };
   PortXD_OrbitCameraSet(truth(args[0]), args.size() == 2 && truth(args[1]));
   return Value::Bool(true);
+}
+
+Value ApiFieldPokemonRelease(const std::string&, const std::vector<Value>& args, std::string& error) {
+  if (args.size() != 1 || args[0].kind != Value::Kind::Int) { error = "field_pokemon_release(slot)"; return Value(); }
+  xd::fieldmon::Release(static_cast<int>(args[0].integer));
+  return Value::Bool(true);
+}
+
+Value ApiFieldPokemonCapacity(const std::string&, const std::vector<Value>&, std::string&) {
+  return Value::Int(xd::fieldmon::kSlots);
+}
+
+Value ApiFieldPokemonMemory(const std::string&, const std::vector<Value>&, std::string&) {
+  const long long b = xd::fieldmon::MemoryFree();
+  return Value::Int(b < 0 ? -1 : b / 1024);
 }
 
 Value ApiFieldPokemonClear(const std::string&, const std::vector<Value>&, std::string&) {
@@ -1260,6 +1299,7 @@ void ReportFailures() {
 }
 
 void FieldRoomReady(uint32_t floorId, int32_t mode) {
+  xd::modsound::StopAll("the room changed");
   if (!sHost) return;
   xd::player2::OnRoomReady(mode);
   Value e = Value::Table();
@@ -1271,6 +1311,7 @@ void FieldRoomReady(uint32_t floorId, int32_t mode) {
 void FieldBattleStart(uint32_t battle) {
   sLastBattle = LastBattle{};
   sLastBattle.battle = battle;
+  xd::modsound::StopAll("a battle started");
   xd::scriptext::SetArming(true);
   if (sHost && sHost->HasHandlers(kHookFieldBattleStart)) {
     Value e = Value::Table();
@@ -1464,6 +1505,8 @@ void Install(const engine::mods::LoadResult& result) {
   xd::teams::Clear();
   xd::scriptext::Reset();
   xd::minigame::SetModFolders(result.modFolders, result.layoutTarget);
+  xd::modsound::Reset();
+  xd::modsound::SetModFolders(result.modFolders, result.layoutTarget);
   {
     std::map<std::string, std::string> versions;
     for (const engine::mods::Manifest& m : result.active) versions[m.id] = m.version;
@@ -1518,9 +1561,13 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("safari_battle", ApiSafariBattle);
   sHost->SetApi("safari_result", ApiSafariResult);
   sHost->SetApi("field_pokemon", ApiFieldPokemon);
+  sHost->SetApi("field_pokemon_sleep", ApiFieldPokemonSleep);
   sHost->SetApi("field_pokemon_hide", ApiFieldPokemonHide);
   sHost->SetApi("field_walk", ApiFieldWalk);
   sHost->SetApi("field_pokemon_clear", ApiFieldPokemonClear);
+  sHost->SetApi("field_pokemon_release", ApiFieldPokemonRelease);
+  sHost->SetApi("field_pokemon_capacity", ApiFieldPokemonCapacity);
+  sHost->SetApi("field_pokemon_memory", ApiFieldPokemonMemory);
   sHost->SetApi("camera_arena", ApiCameraArena);
   sHost->SetApi("field_in_view", ApiFieldInView);
   sHost->SetApi("play_cry", ApiPlayCry);

@@ -1,0 +1,11 @@
+{
+  "id": "field-events",
+  "name": "Field events log",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the new field hooks: a story flag changed, money changed, a Pokemon caught, the field menu opened. Writes lines to the log and changes nothing in the game.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

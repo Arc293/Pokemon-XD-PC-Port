@@ -1,0 +1,15 @@
+{
+  "_note": "The Safari Zone's own story flag (2 bits, as the world map's own place flags: the map writes 2 = visited into it): its place on the world map shows once it is set (rooms/safari_plaza.json \"world_map\": \"flag\": \"@safari_open\"). scripts/safari_zone.luau sets it when the Safari Zone opens and then sends the P*DA mail below. The mail page does not wrap lines: {00} starts a new one (about 36 letters a line, 7 lines fit the P*DA's mail box).",
+  "add": {
+    "flags": { "safari_open": { "bits": 2 } },
+    "mails": {
+      "grand_opening": {
+        "text": {
+          "senderName": "SAFARI ZONE",
+          "subject": "Grand opening!",
+          "contents": "The SAFARI ZONE is open!{00}Meadow, forest, lake, rocks, desert,{00}hot rocks, ruins, shrine and ice:{00}each part has Pokemon of its own.{00}Find us on your map, near Agate{00}Village. P500 for 30 SAFARI BALLS.{00}We look forward to your visit!"
+        }
+      }
+    }
+  }
+}

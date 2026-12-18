@@ -209,6 +209,8 @@ warnings with `--strict`, `3` = the tool could not run.
 | `manifest-relation` | `before`, `works_with`, `recommends` or `only_with` names something that isn't a mod id, or the mod itself. | Fix the id. |
 | `manifest-assets` | `needs_assets` or `recommends_assets` names an id this port does not know (the message lists the known ones: `br_models`, `usum_models`, `gen4_pack`, `gen57_pack`). The mod is refused. | Use one of those ids, in quotes. |
 | `asset-needed` | Note only: the mod names an asset in `needs_assets`, so it is used only while the player has made it. | None. Say in the description what the mod needs. |
+| `manifest-rules` | `needs_rules` names a rule set this port does not know. The mod still loads (the name just never matches). | Use `xd`, `gen4`, `gen5`, `gen6` or `gen7`. |
+| `rules-needed` | Note only: the mod has `needs_rules`, so the New Game screen warns when another rule set is chosen. | None. |
 | `manifest-links`, `manifest-links-not-https` | `links` is not `{"id": "https://..."}`, or an address is not https. | Fix it; the launcher refuses non-https links. |
 | `manifest-author-key` | `author_key` is not 64 lower case hex digits. | Paste your public key (`xd_mod_pack --make-key` prints it). |
 | `updates-no-version`, `updates-not-https`, `updates-url` | `updates` is set without `version`, is not https, or is not a web address. | See "Updates" in [sharing.md](sharing.md). |

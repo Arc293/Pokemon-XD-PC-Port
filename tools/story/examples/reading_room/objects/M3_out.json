@@ -1,0 +1,13 @@
+{
+  "zones": [
+    {
+      "name": "reading_door",
+      "area": {
+        "x": -217.5,
+        "y": 40,
+        "z": 23.5,
+        "radius": 5
+      }
+    }
+  ]
+}

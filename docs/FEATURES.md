@@ -61,7 +61,10 @@ These change only what you see and hear: the game plays the same.
 | Feature | Systems | Needs | Preset |
 |---|---|---|---|
 | Fast-forward (hold or toggle, 2x to 16x; the music can stay at normal speed) | All | | off in Original |
+| Free camera while the game keeps playing (Photo mode's key; look with the mouse, move with W A S D Q E) | PC | | off in Original; never in online battles or replays |
+| Slow motion (its own key, hold or toggle, 0.25x / 0.5x / 0.75x; the sound slows with it) | All | | off in Original; never in online battles or replays |
 | Text speed (2x, 3x, instant) and fast battle animations | All | | off in Original |
+| Full faint animation (a fainted Pokemon plays its whole animation before the ball call-back) | All | | off in Original; never in online battles or replays |
 | Settings inside the game (SETTINGS in the field menu and on the title screen; the game is paused while it is open) | All | | every preset |
 | Auto save (when you reach a new place, after a catch, every few minutes) | All | | Enhanced (off by default) |
 | Pause when the window is in the background; controller in the background | PC | | off in Original |
@@ -150,7 +153,7 @@ for the plain USA disc. On Android, mods that build pieces from your disc are no
 
 | Feature | Systems | Needs | Preset |
 |---|---|---|---|
-| Bug reports: F10 (screenshot, the input that led there, log, settings; a note over the picture says "Saving bug report..." and then where the zip is); automatic reports after a crash or a freeze; export as a zip from the Reports page. Nothing is ever sent by the program | All (Android: pause list, BUG REPORT) | | every preset |
+| Bug reports: F10 (screenshot, the input that led there, log, settings; the window title says "Saving bug report..." and then where the zip is); automatic reports after a crash or a freeze; export as a zip from the Reports page. Nothing is ever sent by the program | All (Android: pause list, BUG REPORT) | | every preset |
 | Recordings of your input (replay them to find bugs), F11 marks, F12 screenshots | All | | every preset |
 | Battle replays: keep battles, watch them with pause, speed and a free camera; export as a video | PC; Android not checked | | every preset |
 | Photo mode (F8): pause, free camera, pictures at high resolution | All | | off in Original |

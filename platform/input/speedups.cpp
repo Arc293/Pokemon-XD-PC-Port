@@ -47,6 +47,10 @@ constexpr size_t kBarAction = static_cast<size_t>(ec::Action::ReplayBar);
 constexpr size_t kCheatAction = static_cast<size_t>(ec::Action::CheatMenu);
 constexpr size_t kStatesAction = static_cast<size_t>(ec::Action::SaveStates);
 constexpr size_t kFollowerAction = static_cast<size_t>(ec::Action::Follower);
+constexpr size_t kSlowAction = static_cast<size_t>(ec::Action::SlowMotion);
+uint32_t sSlowKeyPresses = 0, sSlowKeyPressesSeen = 0;
+std::atomic<bool> sSlowAllowed{true};
+bool sSlowToggled = false, sSlowPadWasHeld = false, sSlow = false;
 uint32_t sFollowerKeyPresses = 0;
 uint32_t sStatesKeyPresses = 0;
 std::atomic<bool> sCheatModsHeld{false};
@@ -70,6 +74,9 @@ struct Handles {
   es::EnumSetting ffMusic, ffEffects;
   es::IntSetting ffFade;
   int32_t ffRealtime = -1, ffMuted = -1, ffTape = -1;
+  es::BoolSetting slowOn;
+  es::EnumSetting slowMode, slowSpeed;
+  int32_t slowToggle = -1, slowQuarter = -1, slowThreeQuarters = -1;
 } sH;
 
 bool sToggled = false;
@@ -112,9 +119,9 @@ const ec::ActionMap& ActionsOf(int port) {
   return sActions[static_cast<size_t>(port)];
 }
 
-bool KeyHeld() {
+bool KeyHeld(size_t action = kFastForward) {
   for (int port = 0; port < ec::kPorts; port++) {
-    for (const ec::Input& in : ActionsOf(port).keys[kFastForward]) {
+    for (const ec::Input& in : ActionsOf(port).keys[action]) {
       if (in.kind == ec::Input::Kind::Key && std::find(sKeysDown.begin(), sKeysDown.end(), in.code) != sKeysDown.end()) {
         return true;
       }
@@ -211,6 +218,7 @@ void PortSpeedups_HandleEvent(const void* sdlEvent) {
       if (!e->key.repeat && IsFastForwardKey(code)) {
         sKeyPresses++;
       }
+      if (!e->key.repeat && IsActionKey(code, kSlowAction)) sSlowKeyPresses++;
       if (!e->key.repeat && IsActionKey(code, kBreakAction)) sBreakKeyPresses++;
       if (!e->key.repeat && IsActionKey(code, kBarAction)) sBarKeyPresses++;
       if (!e->key.repeat && IsActionKey(code, kCheatAction)) sCheatKeyPresses++;
@@ -299,6 +307,12 @@ void PortSpeedups_Frame(bool gameWants) {
     sH.ffRealtime = r.ChoiceIndex("audio.ff_music", "realtime");
     sH.ffMuted = r.ChoiceIndex("audio.ff_effects", "muted");
     sH.ffTape = r.ChoiceIndex("audio.ff_effects", "tape");
+    sH.slowOn = r.Bool("gameplay.slow_motion");
+    sH.slowMode = r.Enum("gameplay.slow_motion_mode");
+    sH.slowSpeed = r.Enum("gameplay.slow_motion_speed");
+    sH.slowToggle = r.ChoiceIndex("gameplay.slow_motion_mode", "toggle");
+    sH.slowQuarter = r.ChoiceIndex("gameplay.slow_motion_speed", "quarter");
+    sH.slowThreeQuarters = r.ChoiceIndex("gameplay.slow_motion_speed", "three_quarters");
     sAppliedSpeed = aurora::time::scale();
   }
   bool byKey = false;
@@ -321,6 +335,23 @@ void PortSpeedups_Frame(bool gameWants) {
     sPadWasHeld = false;
   }
   sKeyPressesSeen = sKeyPresses;
+
+  bool slowAsked = false;
+  if (sH.slowOn.Get() && sSlowAllowed.load()) {
+    const bool padHeld = PadHeldFor(kSlowAction);
+    if (sH.slowMode.Valid() && sH.slowMode.Get() == sH.slowToggle) {
+      if (sSlowKeyPresses != sSlowKeyPressesSeen || (padHeld && !sSlowPadWasHeld)) sSlowToggled = !sSlowToggled;
+      slowAsked = sSlowToggled;
+    } else {
+      sSlowToggled = false;
+      slowAsked = KeyHeld(kSlowAction) || padHeld;
+    }
+    sSlowPadWasHeld = padHeld;
+  } else {
+    sSlowToggled = false;
+    sSlowPadWasHeld = false;
+  }
+  sSlowKeyPressesSeen = sSlowKeyPresses;
 
   bool want = (byKey || gameWants) && !sGaveUp;
   const bool card = want && PortCARD_Busy();
@@ -413,7 +444,26 @@ void PortSpeedups_Frame(bool gameWants) {
   sBaseNow.store(base);
   const float fast = static_cast<float>(std::clamp(sH.speed.Valid() ? sH.speed.Get() : 4, 2, 16));
   float target = want ? std::max(base, std::min(fast, sSpeedCap)) : base;
-  PortAudio_SetSlowMotion(replayFactor < 1.0f ? replayFactor : 1.0f);
+  float slowFactor = 1.0f;
+  if (slowAsked && !want && replayFactor == 1.0f) {
+    const int32_t v = sH.slowSpeed.Valid() ? sH.slowSpeed.Get() : -1;
+    slowFactor = v == sH.slowQuarter ? 0.25f : v == sH.slowThreeQuarters ? 0.75f : 0.5f;
+    target = base * slowFactor;
+  }
+  if ((slowFactor < 1.0f) != sSlow) {
+    sSlow = slowFactor < 1.0f;
+    if (sSlow) {
+      PortSpeedups_Used("slow motion");
+      char line[64];
+      std::snprintf(line, sizeof line, "slow motion on %gx", static_cast<double>(slowFactor));
+      Note(line);
+      std::fprintf(stderr, "[speedups] %s\n", line);
+    } else {
+      Note("slow motion off");
+      std::fprintf(stderr, "[speedups] slow motion off\n");
+    }
+  }
+  PortAudio_SetSlowMotion(slowFactor < 1.0f ? slowFactor : replayFactor < 1.0f ? replayFactor : 1.0f);
   if (replayFactor != 1.0f) {
     target = std::min(16.0f, base * replayFactor);
     if (replayFactor > 1.0f && !want) {
@@ -450,6 +500,8 @@ void PortSpeedups_Frame(bool gameWants) {
 }
 
 bool PortSpeedups_FastForwarding(void) { return sFast; }
+
+void PortSpeedups_SetSlowMotionAllowed(bool allowed) { sSlowAllowed.store(allowed); }
 
 void PortSpeedups_SetReplayFactor(float factor) { sReplayFactor.store(std::clamp(factor, 0.25f, 16.0f)); }
 

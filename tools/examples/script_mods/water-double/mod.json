@@ -1,0 +1,11 @@
+{
+  "id": "water-double",
+  "name": "Water moves double",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Water-type moves do double damage (example of a script mod: scripts/damage.lua: the older .lua name still runs as Luau).",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

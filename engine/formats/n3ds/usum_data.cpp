@@ -329,6 +329,34 @@ MovesBuilt build_all_moves(Usum& u, const Json& tables, const Json& xd_cache, co
   std::map<std::vector<int>, std::vector<int>> groups;
   for (int i = 1; i < 355; i++) groups[u.move(i).signature()].push_back(i);
 
+  auto stat_sig = [](const MoveRec& m) {
+    std::vector<int> v;
+    for (int k = 0; k < 3; k++) if (m.stats[k][0] && m.stats[k][1]) { v.push_back(m.stats[k][0]); v.push_back(m.stats[k][1]); }
+    return v;
+  };
+  std::map<int, int> seq_of;
+  std::map<int, std::map<std::vector<int>, int>> seq_votes;
+  for (int i = 1; i < 355; i++) {
+    const Json* sq = jget(xd_cache, std::to_string(i).c_str()).find("seqId");
+    if (!sq) continue;
+    seq_of[i] = (int)sq->i;
+    seq_votes[(int)sq->i][stat_sig(u.move(i))]++;
+  }
+  std::map<int, std::vector<int>> seq_modal;
+  for (auto& q : seq_votes) {
+    int best = 0, nbest = 0;
+    for (auto& c : q.second) best = std::max(best, c.second);
+    for (auto& c : q.second) if (c.second == best) nbest++;
+    if (nbest != 1) continue;
+    for (auto& c : q.second) if (c.second == best) seq_modal[q.first] = c.first;
+  }
+  auto script_agrees = [&](int i) {
+    auto s = seq_of.find(i);
+    if (s == seq_of.end()) return true;
+    auto md = seq_modal.find(s->second);
+    return md == seq_modal.end() || stat_sig(u.move(i)) == md->second;
+  };
+
   MovesBuilt out;
   out.rows.resize(langs.size());
   out.battle = Json::object();
@@ -359,7 +387,21 @@ MovesBuilt build_all_moves(Usum& u, const Json& tables, const Json& xd_cache, co
     else if (sig_in && m.power > 0 && !jtruthy(pblocks) && !zmove && m.recoil >= 0) {
       int best = -1;
       double bs = 0;
-      for (int i : git->second) {
+      std::vector<int> cands = git->second;
+      const std::vector<int> my_sig = stat_sig(m);
+      if (!my_sig.empty()) {
+        std::vector<int> good;
+        for (int i : cands) if (script_agrees(i)) good.push_back(i);
+        if (good.empty())
+          for (auto& so : seq_of) {
+            const int i = so.first;
+            auto md = seq_modal.find(so.second);
+            const MoveRec& x = u.move(i);
+            if (script_agrees(i) && md != seq_modal.end() && md->second == my_sig && x.quality == m.quality && x.target == m.target && x.hits == m.hits && x.power > 0) good.push_back(i);
+          }
+        if (!good.empty()) cands = good;
+      }
+      for (int i : cands) {
         const int64_t kavg = xd_field(i, "addFightKoukaAvg");
         double s = 0;
         bool any_pct = false;

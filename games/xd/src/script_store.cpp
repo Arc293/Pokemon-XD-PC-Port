@@ -1,4 +1,5 @@
 #include "script_store.h"
+#include <xd_saveedit.h>
 #include "script_ext.h"
 
 #include "xd_save_ext.h"
@@ -58,6 +59,11 @@ void pokemonBiosSetSpeAtkRnd(void* p, uint16_t v);
 void pokemonBiosSetSpeDefRnd(void* p, uint16_t v);
 void pokemonBiosSetNimblenessRnd(void* p, uint16_t v);
 void pokemonResetBasisStatus(void* p);
+uint32_t pokemonCreateRndFit(void*, int8_t, int8_t, int8_t, uint32_t);
+void pokemon_SetRnd(void*, uint32_t);
+uint32_t pokemonCheckRare(void*);
+uint32_t pokemonGetSex(void*);
+uint8_t pokemonDB_GetSexRatio(uint16_t);
 uint32_t pokemonBiosGetCatchTrainerRnd(void* p);
 void pokemonInit(uintptr_t p);
 uint8_t pokemonBiosGetLevel(void* poke);
@@ -405,13 +411,13 @@ void RestoreDarkWaza(uint32_t row) {
 void SetOwnMovePp(uint8_t* rec, uint32_t i, uint8_t pp) { if (i < 4) rec[0x80 + 4 * i + 2] = pp; }
 
 Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, std::string& error) {
-  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under", "friendship"};
+  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under", "friendship", "nature", "gender"};
   if (a.size() != 1 || a[0].kind != Value::Kind::Table) { error = "give_party_pokemon{species = ..., level = ..., [shadow, heart, ivs, moves, shiny]}"; return Value(); }
   const Value& t = a[0];
   for (const std::string& k : t.fieldNames) {
     bool ok = false;
     for (const char* n : kKnown) ok = ok || k == n;
-    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under, friendship)"; return Value(); }
+    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under, friendship, nature, gender)"; return Value(); }
   }
   auto num = [&](const char* name, int64_t lo, int64_t hi, int64_t def, int64_t& out) {
     const Value* v = Get(t, name);
@@ -420,6 +426,8 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     out = v->integer;
     return true;
   };
+  int64_t gender = -1, nature = -1;
+  if (!num("gender", 0, 1, -1, gender) || !num("nature", 0, 24, -1, nature)) return Value();
   int64_t species = 0, level = 0, shadow = 0, heart = -1, ability = -1, extraMove = 0, friendship = -1;
   if (!num("species", 1, 0xFFFF, 0, species) || !num("level", 1, 100, 5, level) || !num("shadow", 0, 0xFFFF, 0, shadow) || !num("heart", 0, 65535, -1, heart) ||
       !num("ability", 0, 1, -1, ability) || !num("extra_move", 0, 0xFFFF, 0, extraMove) || !num("friendship", 0, 255, -1, friendship)) return Value();
@@ -494,6 +502,7 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     if (r >= 0 && heart >= 0) {
       if (DarkPokemon* d = darkPokemonGetDarkPokemon(static_cast<uint32_t>(shadow))) d->setDarkPoint(static_cast<float>(heart));
     }
+    if (r >= 0) xd::teams::SetShadowRecordSpecies(static_cast<uint32_t>(shadow), static_cast<uint16_t>(species));
     if (r == -4) return answer("already_have", 0);
   } else {
     r = PortXD_GiftPokemon(static_cast<int32_t>(species), static_cast<int32_t>(level), moves[0], moves[1], moves[2], moves[3], 1);
@@ -547,7 +556,24 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
     pokemonBiosSetPhyDefRnd(p, static_cast<uint16_t>(ivs[2])), pokemonBiosSetSpeAtkRnd(p, static_cast<uint16_t>(ivs[3]));
     pokemonBiosSetSpeDefRnd(p, static_cast<uint16_t>(ivs[4])), pokemonBiosSetNimblenessRnd(p, static_cast<uint16_t>(ivs[5]));
   }
-  if (shiny && xd::teams::MakeShiny(p, pokemonBiosGetCatchTrainerRnd(p)) && shadow != 0) {
+  if (gender >= 0) {
+    const auto ratio = pokemonDB_GetSexRatio(static_cast<uint16_t>(species));
+    if (ratio == 0 || ratio >= 254) gender = -1;
+    out.Set("gender_applied", Value::Bool(gender >= 0));
+  }
+  const bool fit = gender >= 0 || nature >= 0;
+  const bool keepShiny = shiny || (fit && pokemonCheckRare(p) != 0);
+  const auto trainer = pokemonBiosGetCatchTrainerRnd(p);
+  if (fit) {
+    pokemon_SetRnd(p, pokemonCreateRndFit(p, static_cast<int8_t>(gender), static_cast<int8_t>(nature), 0, trainer));
+  }
+  const bool madeShiny = keepShiny && xd::teams::MakeShiny(p, trainer);
+  if (fit) {
+    out.Set("gender", static_cast<int64_t>(pokemonGetSex(p) & 255));
+    out.Set("nature", static_cast<int64_t>(U32(p + 0x28) % 25));
+    out.Set("shiny", Value::Bool(pokemonCheckRare(p) != 0));
+  }
+  if ((fit || madeShiny) && shadow != 0) {
     if (DarkPokemon* d = darkPokemonGetDarkPokemon(static_cast<uint32_t>(shadow))) d->setRnd(U32(p + 0x28));
   }
   if (ability >= 0) pokemonBiosSetTokuseiFlag(p, ability != 0);
@@ -833,7 +859,7 @@ Value ApiStashedParty(const std::string& mod, const std::vector<Value>& a, std::
     uint8_t buf[kRecordBytes];
     if (!GetBytes(it->second, "b", buf, kRecordBytes)) continue;
     Value one = Value::Table();
-    one.Set("species", static_cast<int64_t>(U16(buf))).Set("level", static_cast<int64_t>(pokemonBiosGetLevel(buf))).Set("shadow_row", static_cast<int64_t>(U16(buf + 0xBA)));
+    one.Set("item", static_cast<int64_t>(U16(buf + 2))).Set("species", static_cast<int64_t>(U16(buf))).Set("level", static_cast<int64_t>(pokemonBiosGetLevel(buf))).Set("shadow_row", static_cast<int64_t>(U16(buf + 0xBA)));
     list.Add(one);
   }
   return list;
@@ -858,6 +884,38 @@ Value ApiItemCount(const std::string&, const std::vector<Value>& a, std::string&
     }
   }
   return Value::Int(n);
+}
+
+Value ApiBagContents(const std::string& mod, const std::vector<Value>& a, std::string& error) {
+  std::string name;
+  if (!a.empty() && (a.size() != 1 || !NameArg(a, name))) { error = "bag_contents([stash])"; return {}; }
+  const Collection* stash = a.empty() ? nullptr : Find(mod, kStashCol);
+  Value list = Value::List();
+  if (!a.empty() && !stash) return list;
+  for (int kind : {1, 2, 3, 4, 6}) {
+    uint16_t count = 0, max = 0;
+    uint8_t f1 = 0, f2 = 0;
+    auto* ary = static_cast<uint8_t*>(heroItemGetItemKindToItemAryPtr(nullptr, static_cast<uint8_t>(kind), &count, &max, &f1, &f2));
+    if (!ary) continue;
+    for (int i = 0; i < count; ++i) {
+      uint32_t raw = 0;
+      if (stash) {
+        auto it = stash->find(BagKey(name, kind, i));
+        if (it == stash->end()) continue;
+        auto v = it->second.find("v");
+        if (v == it->second.end()) continue;
+        raw = static_cast<uint32_t>(v->second.number);
+      } else std::memcpy(&raw, ary + 4*i, 4);
+      auto* record = reinterpret_cast<uint8_t*>(&raw);
+      const auto item = itemBiosGetItemDataId(record), qty = itemBiosGetNum(record);
+      if (item && qty) {
+        Value row = Value::Table();
+        row.Set("item", static_cast<int64_t>(item)).Set("count", static_cast<int64_t>(qty)).Set("pocket", static_cast<int64_t>(kind));
+        list.Add(row);
+      }
+    }
+  }
+  return list;
 }
 
 Value ApiBagStash(const std::string& mod, const std::vector<Value>& a, std::string& error) {
@@ -1110,6 +1168,35 @@ Value ApiPurifyPartyPokemon(const std::string& mod, const std::vector<Value>& a,
 
 }
 
+bool RenameTeams(const std::string& mod, uint32_t trainer, const std::u16string& before, const std::u16string& after,
+                 const std::function<bool()>& save) {
+  using Bytes = std::array<uint8_t, kRecordBytes>;
+  std::vector<std::pair<uint8_t*, Bytes>> undo;
+  auto change = [&](uint8_t* r) {
+    if (!Valid(r)) return;
+    Bytes prev;
+    std::memcpy(prev.data(), r, prev.size());
+    if (xd::saveedit::RenameOwned(r, xd::save::ByteOrder::PC, trainer, before, after)) undo.emplace_back(r, prev);
+  };
+  for (int i = 0; i < 6; ++i) change(PartyRecord(i));
+  for (int b = 0; b < pcboxCount(); ++b) for (int i = 0; i < 30; ++i) change(BoxRecord(b, i));
+  std::vector<std::pair<Record*, Bytes>> away;
+  for (auto& [key, record] : StashCol(mod)) {
+    Bytes bytes{};
+    if (key.find("|party|") == std::string::npos || !GetBytes(record, "b", bytes.data(), bytes.size())) continue;
+    const Bytes prev = bytes;
+    if (!xd::saveedit::RenameOwned(bytes.data(), xd::save::ByteOrder::PC, trainer, before, after)) continue;
+    away.emplace_back(&record, prev);
+    PutBytes(record, "b", bytes.data(), bytes.size());
+  }
+  DropEmptyStash(mod);
+  std::fprintf(stderr, "[mode trainer] owned records: %zu live, %zu stashed\n", undo.size(), away.size());
+  if (save()) return true;
+  for (const auto& [p, bytes] : undo) std::memcpy(p, bytes.data(), bytes.size());
+  for (const auto& [p, bytes] : away) PutBytes(*p, "b", bytes.data(), bytes.size());
+  return false;
+}
+
 void Describe(void* record, Value& v) {
   const uint8_t* rec = static_cast<const uint8_t*>(record);
   Value ivs = Value::List();
@@ -1179,6 +1266,7 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("party_stash", ApiPartyStash);
   host.SetApi("party_restore", ApiPartyRestore);
   host.SetApi("stashed_party", ApiStashedParty);
+  host.SetApi("bag_contents", ApiBagContents);
   host.SetApi("bag_stash", ApiBagStash);
   host.SetApi("bag_restore", ApiBagRestore);
   host.SetApi("bag_clear", ApiBagClear);

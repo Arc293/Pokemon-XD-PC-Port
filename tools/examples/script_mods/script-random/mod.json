@@ -1,0 +1,11 @@
+{
+  "id": "script-random",
+  "name": "Random numbers for scripts",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of random_int(n): a script draws numbers (here six different rentals out of a list of ten) without touching the game's random numbers.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

@@ -1,0 +1,4 @@
+{
+ "964": "story progress value (debug jump menu writes flag_etc[i].flagValue; \"story flag 720\" = this flag = 720)",
+ "990": "set to 1 by the debug jump menu together with the story value"
+}

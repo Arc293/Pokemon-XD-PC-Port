@@ -1,0 +1,56 @@
+{
+  "format": "xd-room",
+  "version": 1,
+  "name": "tower_lobby",
+  "comment": "Battle Tower lobby: Realgam Tower's marble floor, carved walls, desk, statues and lamps blended with Mt. Battle's green panels, counter and gate. Front door: the world map; gate at the back: the waiting room. Tower 2: clean wall tops and opening sides, a plaza outside the low front wall (no dark).",
+  "base": "D2_pc_1F",
+  "shape": {
+    "surfaces": {
+      "marble": {"from": "D4_tower_1F_1", "model": 4, "joint": 2, "size": [236, 118], "opaque": true, "color": [188, 190, 190]},
+      "panel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.0, 1.0, 0.25], "size": [24, 12]},
+      "relief": {"from": "D4_tower_1F_1", "model": 3, "joint": 53, "size": [40, 16], "color": [112, 114, 110]},
+      "steel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.345, 0.26, 0.48, 0.49], "size": [12, 3], "turn": true},
+      "outside": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.25, 1.0, 0.375], "size": [24, 12]},
+      "sand": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.0, 0.25, 0.25], "size": [24, 24]}
+    },
+    "outline": [[-80, 45], [80, 45], [80, -25], [60, -50], [22, -50], [22, -68], [-22, -68], [-22, -50], [-60, -50], [-80, -25]],
+    "floor": {"surface": "marble"},
+    "walls": {"height": 28, "front_height": 9, "thickness": 3, "bands": [{"surface": "panel", "to": 12}, {"surface": "relief", "to": 28}], "top": "marble", "ends": "bands", "outside": "outside"},
+    "ground": [
+      {"area": [-83, 48, -8, 118], "surface": "sand", "y": -0.05},
+      {"area": [8, 48, 83, 118], "surface": "sand", "y": -0.05},
+      {"area": [-8, 54, 8, 118], "surface": "sand", "y": -0.05}],
+    "doors": [
+      {"at": [0, 45], "width": 16, "exit": 0, "step": 10, "step_surface": "sand", "to": "world_map"},
+      {"at": [0, -68], "width": 18, "exit": 1, "step": 10, "to": "tower_wait", "entrance": 0}
+    ]
+  },
+  "pieces": [
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 7, "at": [0, 0, -26], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 4, "joint": 11, "at": [0, 0.15, 30], "collide": "none"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 10, "at": [0, 0, -64], "collide": "none"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 18, "at": [-60, 0, -30], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 3, "at": [32, 13, -49], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 4, "at": [44, 13, -49], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 5, "at": [56, 13, -49], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 30, "at": [-50, 0, 24], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 27, "at": [-49.6, 8.2, 25.5], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 38, "at": [50, 0, 24], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 28, "at": [48.5, 8.2, 24.6], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 19, "at": [-40, 0, -38], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 20, "at": [40, 0, -38], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 21, "at": [-27, 0, 38], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 22, "at": [27, 0, 38], "collide": "box"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 7, "at": [-78.5, 8.1, 10], "collide": "none"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 38, "at": [78.5, 8.1, 10], "collide": "none"}
+  ],
+  "walls": {"boxes": [{"cx": 0, "cz": -15, "sx": 44, "sz": 4, "height": 17}, {"cx": -20, "cz": -26, "sx": 4, "sz": 26, "height": 17}, {"cx": 20, "cz": -26, "sx": 4, "sz": 26, "height": 17}, {"cx": -46.5, "cz": -30, "sx": 3, "sz": 30, "height": 13}, {"cx": -60, "cz": -16.5, "sx": 30, "sz": 3, "height": 13}]},
+  "world_map": {"like": "D2_out", "name": "BATTLE TOWER", "text": "BATTLE TOWER\nA tower where Trainers test their\nskill, battle after battle.", "offset": [-18, -7, 2],
+    "flag": "@tower_open", "comment": "hidden until the story is beaten (scripts/battle_tower.luau TOWER_OPENS_AT sets the flag)",
+    "marker": {"model": "marker/tower.glb", "comment": "the tower's own model (made by battle_tower/make_marker.py) on Mt. Battle's marker base, with the map's own motions"},
+    "picture": {"camera": {"eye": [0, 85, 75], "at": [0, 0, -25], "fov": 50}}},
+  "entrances": [
+    {"x": 0, "y": 0, "z": 36, "angle": 180},
+    {"x": 0, "y": 0, "z": -54, "angle": 0}
+  ]
+}

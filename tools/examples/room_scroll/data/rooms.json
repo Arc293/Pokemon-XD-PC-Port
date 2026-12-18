@@ -1,0 +1,8 @@
+{
+  "_note": "A room of the mod: a copy of an Agate house (its exit leads back to Agate Village). The creek is in rooms/creek_room/.",
+  "add": {
+    "floors": {
+      "creek_room": { "copy": "M3_houseA_1F" }
+    }
+  }
+}

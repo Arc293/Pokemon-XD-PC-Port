@@ -1,5 +1,6 @@
 #include <dolphin/ai.h>
 #include <port_audio.h>
+#include <port_mod_sound.h>
 #include <settings.h>
 #include "time_stretch.h"
 
@@ -667,6 +668,7 @@ void take_block(void*, void*) {
     }
     shape_block();
     mix_overlay();
+    PortModSound_Mix(sConvert.data(), sConvert.size() / 2);
     if (sStream != nullptr) {
       int queued = SDL_GetAudioStreamQueued(sStream);
       if (queued == 0 && sBlocks > 20) sUnderruns++;

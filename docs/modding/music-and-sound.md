@@ -176,6 +176,65 @@ You can add songs that no part of the game plays yet, and use them from a room's
 **Without the mod:** the save does not hold the song, only the room's own music row (which belongs to the mod's room). A save made with the mod loads
 without it: the song is simply not played; the old music (or none) plays. The port does **not** tie the save to a song mod.
 
+## Your own sound in a room (needs 0.9.14)
+
+A story script can play a **short sound of your own** while the player walks about a room. The classic use is a portable music box: the player hears it
+only when they are near it. The game's own music and sounds carry on as they are; yours is laid on top.
+
+**Your files.** Put a WAV or an OGG Vorbis file in your mod's `sounds/` folder (`sounds/musicbox.ogg`). Both formats work: WAV in 16, 24 or 32-bit
+(or float), OGG Vorbis; mono or stereo; any speed from 4 000 Hz up (the port turns it into the sound card's speed when it is first played). Limits: the file
+may be **2 MB** at most and the sound **60 seconds** at most. Other formats (MP3, FLAC...): convert to WAV or OGG first (Audacity, ffmpeg). Your sound
+is only your own: do not put the game's songs or cries in a mod you share ([sharing.md](sharing.md)).
+
+**The calls** (Luau, from a story function or a hook; whole numbers only):
+
+| Call | What it does |
+|---|---|
+| `h = mod_sound_play("musicbox.ogg", {loop = true, volume = 80})` | Starts the sound. `h` is its handle (a whole number), or `false` when it could not start (the log says why: no such file, too big, not a sound, four sounds already playing). `loop = true` plays it again and again from the start of the file (`false` or left out: once). `volume` 0 to 100 (default 100). |
+| `mod_sound_play("musicbox.ogg", {loop = true, x = 120, z = -40, radius = 300})` | The same, with a **place**: it is loud at the place and quieter the further the hero is (below). `y` may be left out (the hero's own height). |
+| `mod_sound_volume(h, 50)` | Sets the volume (0 to 100) of a sound that plays. `true`, or `false` when there is no such sound any more. |
+| `mod_sound_at(h, x, y, z, radius)` | Gives (or moves) the sound's place. The port then sets the volume from the hero's distance **every frame**; you do nothing more. |
+| `mod_sound_at(h)` | Lets go of the place: the volume is the one set by `mod_sound_volume` again. |
+| `mod_sound_stop(h)` | Fades the sound out (a few thousandths of a second) and ends it. |
+| `mod_sound_playing(h)` | `true` while it plays (a sound that is not looping ends by itself). |
+| `mod_sound_stop_all()` | Stops every sound this mod started; answers how many. |
+
+**How distance works.** `x, y, z` are the numbers `position()` gives (the same as `field_pokemon`). The port measures the straight distance from the hero to
+that spot. Inside `radius` the volume is `volume x (1 - distance / radius)^2`: full at the spot, a quarter at half way, a sixteenth at three quarters of the way
+out, and **silent from the radius on** (the sound keeps playing, so it is in time when the hero comes back). Pick the radius as the farthest you want it heard.
+If you want another curve, leave out the place and call `mod_sound_volume(h, n)` yourself as often as you like: the port moves smoothly from one volume
+to the next inside each short piece of sound, so there are no clicks.
+
+**Loops.** `loop = true` repeats the **whole file**. The loop points inside an OGG or a WAV are not used here. For a loop without a seam, make the end of
+the file lead into its start. (Songs that replace the game's music: the sections above.)
+
+**Volume.** Your sound follows the player's **master volume** setting (as every sound of the game does). The separate music / effects / cries volumes
+do not apply to it.
+
+**What ends a sound by itself.** A room change (the sound belongs to the room it was started in), the start of a battle, the mods being loaded again
+(for example a soft reset or leaving a mode), and the sound's own end when it does not loop. While the game stands still (a port menu is open, the window
+is in the background) your sound stands still too and goes on where it was. **At most four sounds play at once**; a fifth call answers `false`.
+
+**Mistakes.** A wrong call (a name with `..`, not ending in `.wav` / `.ogg`, a volume above 100) stops your script with a message. A missing, too big or
+unreadable file does **not** stop the script: the call answers `false` and the log says `[mod sound <your mod>] mod_sound_play "x.ogg": ...`. Check the
+answer. A mod cannot stop or change another mod's sounds.
+
+```lua
+local box = false
+story_function("music_box_on", function()
+  local p = position()
+  box = mod_sound_play("musicbox.ogg", {loop = true, x = p.x, y = p.y, z = p.z, radius = 250})
+  return box and 1 or 0
+end)
+story_function("music_box_off", function()
+  if box then mod_sound_stop(box) end
+  return 0
+end)
+```
+
+**Nothing changes without the call.** The game's music, effects, sound chip and random numbers are never touched, so a run that never calls these functions
+sounds byte for byte as before. Needs port version 0.9.14; older ports do not know these calls (test `if mod_sound_play then`).
+
 ## See also
 
 - [story-objects.md](story-objects.md): a room's music

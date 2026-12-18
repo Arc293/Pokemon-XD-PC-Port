@@ -1,0 +1,11 @@
+{
+  "id": "data-api-demo",
+  "name": "Data API demo",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of reading the game's tables from Luau: species_info(n) and move_info(n). Writes lines to the log and changes nothing.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

@@ -890,11 +890,19 @@ void ProbeItems() {
 
 struct Capture {
   const FieldMenu* menu = nullptr;
-  Shot button, bar, flash, text, hand;
+  Shot button, bar, flash, text, hand, save;
+  bool saveSelected = false;
   uint32_t flip = 0;
   bool any = false;
 };
 Capture sBuilding, sShown;
+int modeCursor = -1, modeChosen = -1;
+bool ModeMenu() { return !xd::scriptext::ModeActions().empty(); }
+extern "C" void PortXD_FinishModeMenu(void) {
+  const int row = modeChosen;
+  modeCursor = modeChosen = -1;
+  if (row > 0) xd::scriptext::RunModeAction(row);
+}
 bool sFrozenValid = false;
 int sFrozenShift = 0;
 float sFrozenWide = 1.f;
@@ -933,7 +941,43 @@ const char* EntryNameOf(int k) { return k == 2 ? Tr("SAVE STATES") : Tr("SETTING
 void DrawEntry(ImDrawList* dl, const Capture& cap, int sel) {
   if (!cap.any || cap.menu == nullptr) return;
   const Screen sc = ScreenNow();
-  const int n = ExtraRows();
+  const auto& actions = xd::scriptext::ModeActions();
+  if (!actions.empty() && cap.save.seen && cap.menu->menuId != 0x70) {
+    const auto& shot = cap.save;
+    const auto& t = shot.sp;
+    const auto& title = actions.front().title;
+    const float width = static_cast<float>(std::max(1, TextWidth(title.c_str())));
+    const float scale = std::min(1.f, 145.f / width);
+    uint8_t ink[4] = {240,240,240,static_cast<uint8_t>(shot.winColor[3] * (cap.saveSelected ? 1.f : .53f))};
+    DrawText(dl, sc, shot.offX + t.x + (t.w - width * scale) / 2.f, shot.offY + t.y + (t.h - sFontW - 1) / 2.f - 2.f, title.c_str(), ink, scale);
+    if (modeCursor >= 0 && modeCursor < static_cast<int>(actions.size())) {
+      auto panel = [&](float l, float top, float r, float b) {
+        dl->AddRectFilled(sc.At(l,top), sc.At(r,b), IM_COL32(106,105,109,255), 9*sc.s);
+        dl->AddRectFilled(sc.At(l+16,top+3), sc.At(r-16,b-3), IM_COL32(23,23,26,252), 5*sc.s);
+        dl->AddRect(sc.At(l,top), sc.At(r,b), IM_COL32(9,8,12,255), 9*sc.s);
+      };
+      panel(47,67,382,82+37.f*actions.size());
+      panel(25,332,615,451);
+      uint8_t white[4] = {255,255,255,255};
+      auto textLine = [&](float x, float y, float w, const std::string& s) {
+        DrawText(dl, sc, x, y, s.c_str(), white, std::min(1.f,w/std::max(1,TextWidth(s.c_str()))));
+      };
+      for (int i=0; i<static_cast<int>(actions.size()); ++i) {
+        const float y = 75.f + 37*i;
+        if (modeCursor == i) {
+          dl->AddRectFilled(sc.At(71,y), sc.At(358,y+31), IM_COL32(10,10,12,255),15*sc.s);
+          dl->AddRect(sc.At(71,y),sc.At(358,y+31),IM_COL32_WHITE,15*sc.s,0,1.5f*sc.s);
+          dl->AddCircleFilled(sc.At(87,y+15),10*sc.s,IM_COL32(214,33,23,255));
+          dl->AddTriangleFilled(sc.At(84,y+9),sc.At(92,y+15),sc.At(84,y+21),IM_COL32_BLACK);
+        }
+        textLine(104,y+5,244,actions[i].label);
+      }
+      textLine(60,350,515,actions[modeCursor].label);
+      textLine(60,382,515,actions[modeCursor].info);
+      textLine(60,412,515,"Press B to return to the field menu.");
+    }
+  }
+  const int n = sOn ? ExtraRows() : 0;
   for (int k = 1; k <= n; k++) {
     const int dy = kRow * k;
     const bool selected = sel == k;
@@ -1091,6 +1135,7 @@ const Row kRows[] = {
     {"video.hd_textures", [] { return Tr("HD textures"); }, 0, true, ""},
     {"video.fps_counter", [] { return Tr("Frame rate counter"); }, 0, false, ""},
     {"video.photo_mode", [] { return Tr("Photo mode"); }, 0, true, ""},
+    {"video.photo_mode_live", [] { return Tr("Free camera"); }, 0, true, ""},
     {"video.mega_effect", [] { return Tr("Mega light show"); }, 0, true, ""},
     {"video.cutscene_glow", [] { return Tr("Cutscene glow"); }, 0, true, ""},
     {"x.looks", [] { return Tr("Looks"); }, 0, false, ""},
@@ -1123,14 +1168,17 @@ const Row kRows[] = {
     {"gameplay.fast_forward", [] { return Tr("Fast-forward"); }, 0, true, ""},
     {"gameplay.fast_forward_mode", [] { return Tr("Fast-forward key"); }, 0, true, ""},
     {"gameplay.fast_forward_speed", [] { return Tr("Fast-forward speed"); }, 1, true, "x"},
+    {"gameplay.slow_motion", [] { return Tr("Slow motion"); }, 0, true, ""},
+    {"gameplay.slow_motion_mode", [] { return Tr("Slow-motion key"); }, 0, true, ""},
+    {"gameplay.slow_motion_speed", [] { return Tr("Slow-motion speed"); }, 0, true, ""},
     {"gameplay.fast_battle_animations", [] { return Tr("Fast animations"); }, 0, true, ""},
+    {"gameplay.faint_animation_full", [] { return Tr("Full faint animation"); }, 0, true, ""},
     {"gameplay.team_exp_share", [] { return Tr("Exp. Share for all"); }, 0, true, ""},
     {"audio.ff_music", [] { return Tr("Music while fast-forwarding"); }, 0, true, ""},
     {"audio.ff_effects", [] { return Tr("Effects while fast-forwarding"); }, 0, true, ""},
     {"gameplay.physical_special_split", [] { return Tr("Physical/special split"); }, 0, true, ""},
     {"gameplay.tm_move_names", [] { return Tr("TMs show their move"); }, 0, true, ""},
     {"gameplay.random_forms", [] { return Tr("Random looks"); }, 0, true, ""},
-    {"gameplay.skip_opening", [] { return Tr("Speed up the opening"); }, 0, true, ""},
     {"gameplay.skip_intro_movies", [] { return Tr("Skip the logo movies"); }, 0, true, ""},
     {"gameplay.pokedex", [] { return Tr("Pokédex"); }, 0, true, ""},
     {"gameplay.pokedex_show_all", [] { return Tr("Pokédex shows all"); }, 0, false, ""},
@@ -3121,7 +3169,8 @@ std::string RowInfo(const SRow& r) {
                ? Tr("Faithful, no mods: exactly the GameCube game. Starts at once (the game first starts again without the mods it has loaded).")
                : Tr("Faithful, no mods: exactly the GameCube game. Starts at once.");
   case Kind::RuleSet:
-    return std::string(rp::tx::RuleSetInfo(s.choice.ruleSet)) + " " +
+    return xd::pt::NeedsRulesWarning(s.defaults.mods, s.choice.ruleSet) + (xd::pt::NeedsRulesWarning(s.defaults.mods, s.choice.ruleSet).empty() ? "" : " ") +
+           std::string(rp::tx::RuleSetInfo(s.choice.ruleSet)) + " " +
            (s.choice.ruleSet == "gen5" || s.choice.ruleSet == "gen6" || s.choice.ruleSet == "gen7"
                 ? std::string(Tr("The Pokemon also learn their moves by level as in that generation.")) + " "
                 : std::string()) +
@@ -3144,6 +3193,7 @@ std::string RowInfo(const SRow& r) {
     std::string t = Fmt(Tr("%s mod, version %s."), engine::mods::AppliesName(m.applies), m.version.c_str());
     if (!m.reason.empty()) t += " " + Fmt(Tr("Counted as new playthrough only: %s."), m.reason.c_str());
     if (!m.description.empty()) t += " " + m.description;
+    if (const std::string w = xd::pt::NeedsRulesWarning({m}, s.choice.ruleSet); !w.empty()) t += " " + w;
     return t;
   }
   case Kind::ModChoice: {
@@ -5451,7 +5501,7 @@ void Filter(PADStatus* status) {
 }
 
 void EntryFilter(PADStatus* status) {
-  if (!sOn) return;
+  if (!sOn && !ModeMenu()) return;
   const auto* w = static_cast<const WinWorkLayout*>(windowSearchID(windowGetActiveID()));
   const FieldMenu* m = MenuOf(w);
   const bool open = m != nullptr && w->state == 2 && w->pad_a4 == 0;
@@ -5464,6 +5514,36 @@ void EntryFilter(PADStatus* status) {
   const u16 newDirs = dirs & ~sPrevDirs, newButtons = buttons & ~sPrevButtons;
   sPrevDirs = dirs;
   sPrevButtons = buttons;
+  if (ModeMenu() && open && m->menuId != 0x70 && sSel == 0 && w->cursor == m->exitIndex - 1) {
+    if (modeCursor >= 0 || modeChosen > 0 || (newButtons & PAD_BUTTON_A)) {
+      const int count = static_cast<int>(xd::scriptext::ModeActions().size());
+      if (modeChosen <= 0) {
+        if (modeCursor < 0) {
+          modeCursor = 0;
+          std::fprintf(stderr, "[mode field] opened\n");
+          PlayMenuSound(w->menuID, kSoundChoose);
+        } else if (newButtons & PAD_BUTTON_B) {
+          modeCursor = -1;
+          PlayMenuSound(w->menuID, kSoundBack);
+          PortInput_LatchHeld();
+        } else if (newButtons & PAD_BUTTON_A) {
+          const int chosen = modeCursor;
+          modeCursor = -1;
+          if (!chosen) return;
+          modeChosen = chosen;
+        } else if (newDirs & (kUp | kDown)) {
+          modeCursor = (modeCursor + ((newDirs & kUp) ? count-1 : 1)) % count;
+          PlayMenuSound(w->menuID, kSoundMove);
+        }
+      }
+      for (int i=0;i<PAD_MAX_CONTROLLERS;++i) {
+        Neutral(status[i]);
+        if (modeChosen > 0 && status[i].err == PAD_ERR_NONE) status[i].button = PAD_BUTTON_B;
+      }
+      return;
+    }
+  } else modeCursor = -1;
+  if (!sOn) return;
   if (IsTitleMenu(w)) {
     TitleFilter(status, w, newDirs, newButtons);
     return;
@@ -5736,7 +5816,7 @@ void PortXD_SettingsMenuInit(void) {
   } else {
     sOn = true;
   }
-  if (sOn || xd::pt::ScreenEnabled() || xd::pt::ChallengesPossible() || xd::pt::EngineQuestionPossible() || xd::pt::TimerWatch() || xd::pt::PickerPossible() || xd::pt::ContinueWatch() || std::getenv("XD_ONLINE_ROOM_RESUME") != nullptr ||
+  if (!xd::modmode::Active().empty() || sOn || xd::pt::ScreenEnabled() || xd::pt::ChallengesPossible() || xd::pt::EngineQuestionPossible() || xd::pt::TimerWatch() || xd::pt::PickerPossible() || xd::pt::ContinueWatch() || std::getenv("XD_ONLINE_ROOM_RESUME") != nullptr ||
       xd::picker::Current() != xd::picker::Intent::None || xd::replay::Watching() || xd::replay::KeysScripted() || std::getenv("XD_LOCAL_BATTLE_TEST") != nullptr) {
     PortInput_SetPadFilter(Filter);
   }
@@ -5797,7 +5877,7 @@ static void MenuWinSpriteDraw(void* window, void* sprite) {
     c.any = c.box.valid;
     return;
   }
-  const FieldMenu* m = sOn ? MenuOf(window) : nullptr;
+  const FieldMenu* m = (sOn || ModeMenu()) ? MenuOf(window) : nullptr;
   if (m == nullptr) {
     winSpriteDraw(window, sprite);
     return;
@@ -5814,9 +5894,9 @@ static void MenuWinSpriteDraw(void* window, void* sprite) {
   const s16 y = sp->y;
   const bool hide = sSel != 0 && (id == m->bar || id == m->flash || id == m->hand);
   const s16 h = sp->h;
-  if (id == m->cap) {
+  if (sOn && id == m->cap) {
     sp->y = static_cast<s16>(y + kRow * ExtraRows());
-  } else if (id == m->side) {
+  } else if (sOn && id == m->side) {
     sp->h = static_cast<s16>(h + kRow * ExtraRows());
   } else if (hide) {
     sp->y = -4000;
@@ -5825,6 +5905,10 @@ static void MenuWinSpriteDraw(void* window, void* sprite) {
   sp->y = y;
   sp->h = h;
   Capture& c = sBuilding;
+  if (id == m->text - 1 && m->menuId != 0x70) {
+    c.save = ShotOf(w, sp, y);
+    c.saveSelected = w->cursor == m->exitIndex - 1;
+  }
   if (id == m->button) c.button = ShotOf(w, sp, y);
   else if (id == m->bar) c.bar = ShotOf(w, sp, y);
   else if (id == m->flash) {
@@ -5841,6 +5925,7 @@ static void MenuWinSpriteDraw(void* window, void* sprite) {
 }
 
 s32 PortXD_FieldMenuPrint2(s32 layer, s32 x, s32 y, s32 color, u32 msg) {
+  if (msg == 0x434D && ModeMenu() && sBuilding.menu && sBuilding.menu->menuId != 0x70) return 0;
   if (sOn && sSel != 0 && msg == 0x429B) {
     color = static_cast<s32>((static_cast<u32>(color) & 0xFFFFFF00u) | 0x80u);
   }
@@ -5919,7 +6004,7 @@ void PortXD_SettingsMenuOverlay(void) {
   }
   pn::Draw();
   if (!PortMenu_Active()) ls::CoverDraw();
-  if (!sOn || PortMenu_Active()) return;
+  if ((!sOn && !ModeMenu()) || PortMenu_Active()) return;
   const uint32_t flip = PortVI_GetFlipCount();
   if (sTitleBuilding.any) sTitleShown = sTitleBuilding;
   const auto* active = static_cast<const WinWorkLayout*>(windowSearchID(windowGetActiveID()));

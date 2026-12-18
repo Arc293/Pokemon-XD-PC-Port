@@ -1,0 +1,11 @@
+{
+  "id": "names-demo",
+  "name": "Names demo",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of names instead of numbers in Lua (TYPE.GRASS, SPECIES.EEVEE, MOVE.TACKLE, find, name_of). Writes lines to the log and changes nothing in the game.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

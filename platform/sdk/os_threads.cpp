@@ -1329,7 +1329,7 @@ extern "C" bool PortTime_IsDeterministic(void) {
 extern "C" void PortTime_SetSpeed(float speed) {
   init_time();
   const float clamped =
-      speed < 1.0f ? 1.0f : speed > aurora::time::kMaximumTimeScale ? aurora::time::kMaximumTimeScale : speed;
+      speed < 0.25f ? 0.25f : speed > aurora::time::kMaximumTimeScale ? aurora::time::kMaximumTimeScale : speed;
   std::lock_guard<SchedMutex> lock(gSched);
   if (aurora::time::scale() == clamped) {
     return;

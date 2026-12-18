@@ -1,0 +1,17 @@
+{
+  "_note": "The side quest's own rows: a trainer with one Pokemon (copied from story trainer #15's team), a battle that uses it (a copy of story battle #222, not a must-win battle) and an item (a copy of the POTION).",
+  "add": {
+    "trainer_pokemon": {
+      "side_rival_eevee": { "copy": 25, "pokemonID": "Eevee", "level": 8, "wazaID": ["Tackle", "Tail Whip", 0, 0] }
+    },
+    "trainers": {
+      "side_rival": { "copy": 15, "pokemonDataID": ["side_rival_eevee"] }
+    },
+    "battles": {
+      "side_rival": { "copy": 222, "zenmetuFlag": 0, "trainerId": [null, "side_rival"] }
+    },
+    "items": {
+      "side_gel": { "copy": "POTION", "text": { "name": "SIDE GEL", "doc": "A gel from the side room. Try using it." } }
+    }
+  }
+}

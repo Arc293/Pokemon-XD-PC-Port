@@ -1,0 +1,34 @@
+{
+  "_note": "New rows are named by the mod; the port gives them numbers after the table's end (species 415 and up, moves 375 and up).",
+  "add": {
+    "moves": {
+      "Zap Test": {
+        "copy": "Tackle",
+        "iryoku": 120,
+        "pp": 20,
+        "category": "special",
+        "text": { "name": "Zap Test" }
+      },
+      "Quiet Zap": {
+        "copy": "Zap Test",
+        "metronome": false,
+        "text": { "name": "Quiet Zap" }
+      }
+    },
+    "pokemon": {
+      "Zorblat": {
+        "copy": "Eevee",
+        "basisStatus[0].maxHp": 150,
+        "basisStatus[0].phyAtk": 100,
+        "basisStatus[0].phyDef": 90,
+        "basisStatus[0].speAtk": 60,
+        "basisStatus[0].speDef": 70,
+        "basisStatus[0].nimbleness": 80,
+        "waza.dataId": ["Zap Test"],
+        "height": 17,
+        "weight": 333,
+        "text": { "name": "Zorblat", "typeName": "Static Test", "doc": "A made-up Pokemon that lives in an example mod." }
+      }
+    }
+  }
+}

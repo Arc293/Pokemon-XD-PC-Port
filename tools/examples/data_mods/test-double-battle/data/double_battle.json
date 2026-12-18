@@ -1,0 +1,15 @@
+{
+  "_note": "Battle #222 is a single battle: Eevee against one Sunkern. This file adds a copy of it that is a double battle. The new battle's number is 442 (the first new row after the game's 442).",
+  "add": {
+    "trainer_pokemon": {
+      "dbl_sunkern": { "copy": 25 },
+      "dbl_hoppip":  { "copy": 25, "pokemonID": "Hoppip", "wazaID": ["Tackle", "Splash", 0, 0] }
+    },
+    "trainers": {
+      "dbl_trainer": { "copy": 15, "pokemonDataID": ["dbl_sunkern", "dbl_hoppip"] }
+    },
+    "battles": {
+      "dbl_battle": { "copy": 222, "pokemon": 2, "trainerId": [null, "dbl_trainer"] }
+    }
+  }
+}

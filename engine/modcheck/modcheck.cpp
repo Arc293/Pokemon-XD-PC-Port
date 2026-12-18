@@ -103,7 +103,7 @@ void WalkTree(const fs::path& root, Tree& tree, Report& report, const SafetyLimi
 
 void CheckManifest(const Options& o, Report& report, const std::string& text) {
   static const std::vector<std::string> kKnown = {"id", "name", "version", "author", "description", "game", "requires", "conflicts",
-                                                  "after", "before", "works_with", "recommends", "only_with", "needs_assets", "recommends_assets", "links", "author_key", "label_namespace", "priority", "needs_port", "applies", "scripts", "script_api", "format", "updates",
+                                                  "after", "before", "works_with", "recommends", "only_with", "needs_assets", "recommends_assets", "needs_rules", "links", "author_key", "label_namespace", "priority", "needs_port", "applies", "scripts", "script_api", "format", "updates",
                                                   "homepage", "license", "tags", "choices", "modes", "also_in_story", "make"};
   const std::string file = "mod.json";
   const size_t before = report.Count(Severity::Problem);
@@ -226,6 +226,14 @@ void CheckManifest(const Options& o, Report& report, const std::string& text) {
         }
       }
     }
+  }
+  {
+    std::vector<std::pair<std::string, int>> rules;
+    list_field("needs_rules", rules);
+    for (const auto& [id, line] : rules) {
+      if (em::NormalizeRuleSetId(id).empty()) report.Problem("manifest-rules", file, line, Fmt("\"needs_rules\" has \"%s\", which isn't a rule set this port knows (use: xd, gen4, gen5, gen6, gen7)", id.c_str()));
+    }
+    if (!rules.empty()) report.Note("rules-needed", file, rules.front().second, "the New Game screen warns when the chosen rule set is not one of the \"needs_rules\" (a warning only; the mod is still used)");
   }
   if (const auto it = root.fields.find("links"); it != root.fields.end() && it->second.kind != Value::Kind::Null) {
     if (it->second.kind != Value::Kind::Object) {

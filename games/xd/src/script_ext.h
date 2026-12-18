@@ -50,6 +50,9 @@ void DrawPage();
 bool PageUp();
 void DrawHud(bool gameWindowUp);
 
+struct ModeAction { std::string mod, id, label, run, title, info; };
+const std::vector<ModeAction>& ModeActions();
+void RunModeAction(int row);
 bool HasMenuEntries();
 size_t MenuEntryCount();
 const char* MenuEntryLabel(size_t i);

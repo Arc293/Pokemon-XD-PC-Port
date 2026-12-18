@@ -1,0 +1,14 @@
+{
+  "_note": "The opening Battle Sim is Battle CD 0 (deckdata_virtual #0): your team is the trainer Opening01_p (virtual_trainers #1), the foe's is Opening01_e (#2). unk0..unk3 = [0, 0, N, 0]: N is how many Pokemon each side sends out (1 or 2).",
+  "deckdata_virtual": { "#0": { "unk0..unk3": [0, 0, 2, 0] } },
+  "add": {
+    "virtual_pokemon": {
+      "sim_swampert": { "copy": 1, "pokemonID": "Swampert", "level": 50, "wazaID": ["Surf", "Ice Beam", "Earthquake", "Protect"] },
+      "sim_aggron":   { "copy": 2, "pokemonID": "Aggron", "level": 50, "wazaID": ["Iron Tail", "Earthquake", "Rock Slide", "Protect"] }
+    }
+  },
+  "virtual_trainers": {
+    "#1": { "pokemonDataID": [1, "sim_swampert", 0, 0, 0, 0] },
+    "#2": { "pokemonDataID": [2, "sim_aggron", 0, 0, 0, 0] }
+  }
+}

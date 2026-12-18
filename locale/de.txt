@@ -1278,12 +1278,6 @@
 = While a move's (or an ability's) animation plays in battle, the game runs at the Fast-forward speed by itself, then carries on at normal speed. The animations are all still there, only shorter; the battle plays out the same.
 > Während im Kampf die Animation einer Attacke (oder Fähigkeit) läuft, läuft das Spiel von selbst im Vorspul-Tempo und danach wieder normal. Die Animationen sind alle noch da, nur kürzer; der Kampf verläuft gleich.
 
-= Speed up the opening
-> Intro beschleunigen
-
-= Hold START for a second during the opening cutscene on the ship (right after the name entry) and the scene plays at the Fast-forward speed until you let go. The scene is not cut: every part of it still happens, in the same order, only sooner, so the story and your save are the same as if you had watched it all.
-> Halte START eine Sekunde lang während der Intro-Sequenz auf dem Schiff (direkt nach der Namenseingabe), und die Szene läuft im Vorspultempo, bis du loslässt. Die Szene wird nicht übersprungen: Alles darin geschieht weiterhin in derselben Reihenfolge, nur schneller, sodass Geschichte und Spielstand dieselben sind, als hättest du alles angesehen.
-
 = Physical/special split
 > Physisch/Speziell-Trennung
 
@@ -11817,9 +11811,6 @@
 = Press the new button for %s. Waiting keeps the old one.
 > Neuen Knopf für %s drücken. Warten behält den alten.
 
-= Hold START to speed through this scene
-> START halten, um diese Szene zu beschleunigen
-
 = LEGENDARY AND MYTHICAL
 > LEGENDÄRE UND MYTHISCHE
 
@@ -13437,3 +13428,42 @@
 
 = accuracy
 > Genauigkeit
+
+= Slow-motion key
+> Zeitlupen-Taste
+
+= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
+> Solange die Zeitlupen-Taste gehalten wird (stelle sie auf der Seite Steuerung ein), läuft das ganze Spiel langsamer (Zeitlupen-Tempo) und sein Ton wird verlangsamt abgespielt, in der eigenen Tonhöhe gedehnt. Das Spiel selbst verläuft ganz gleich, nur langsamer. Nicht in Online-Kämpfen und nicht, während eine Wiederholung läuft; die Vorspul-Taste hat Vorrang, wenn beide gehalten werden.
+
+= Slow-motion key works
+> Zeitlupen-Taste funktioniert
+
+= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
+> Halten: langsam, solange die Taste gehalten wird. Umschalten: ein Druck schaltet die Zeitlupe ein, der nächste aus.
+
+= Slow-motion speed
+> Zeitlupen-Tempo
+
+= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
+> Wie langsam das Spiel in Zeitlupe läuft: ein Viertel, die Hälfte oder drei Viertel des normalen Tempos.
+
+= Slow motion
+> Zeitlupe
+
+= Free camera without pause
+> Freie Kamera ohne Pause
+
+= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
+> Bei eingeschaltetem Fotomodus schaltet die Fototaste (zunächst F8) eine freie Kamera ein, während das Spiel weiterläuft, statt es anzuhalten; dieselbe Taste oder Esc beendet sie. Schau dich mit der Maus um (rechte Taste halten) und bewege dich mit W, A, S, D, Q und E; spiele währenddessen mit einem Controller. Nur das Bild auf deinem Bildschirm ändert sich: Das Spiel bemerkt die Kamera nicht. Nicht verfügbar in Online-Kämpfen oder während eine Wiederholung läuft.
+
+= Free camera
+> Freie Kamera
+
+= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
+> Freie Kamera: Rechte Maustaste halten zum Umsehen, W A S D Q E zum Bewegen, %s oder Esc beendet sie
+
+= Full faint animation
+> Volle Ohnmachts-Animation
+
+= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
+> Ein Pokémon, das besiegt wird, spielt seine ganze Ohnmachts-Animation ab, bevor es in seinen Ball zurückgeht, statt mittendrin zurückgerufen zu werden. Der Kampf dauert etwas länger. Nie in Online-Kämpfen oder Kampfwiederholungen (beide Seiten müssen im Gleichschritt bleiben).

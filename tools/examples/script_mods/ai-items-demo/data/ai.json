@@ -1,0 +1,6 @@
+{
+  "_note": "The Colosseum deck's AI row 9 (the opponent of battle 55): switch and item questions every turn (the story trainers' AI rows say 0).",
+  "colosseum_ai": {
+    "#9": { "pokeChgRate": 100, "itemUseRate": 100 }
+  }
+}

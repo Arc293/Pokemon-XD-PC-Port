@@ -295,6 +295,20 @@ void TestAssets() {
   check(!run(", \"recommends_assets\": [\"br_models\"]").Has("manifest-unknown-field"), "assets: the two fields are known fields");
 }
 
+void TestNeedsRules() {
+  const fs::path d = Fresh("rules");
+  const auto run = [&](const std::string& extra) {
+    write_file(d / "mod.json", std::string("{ \"id\": \"u\", \"name\": \"U\", \"author\": \"x\", \"description\": \"x\", \"game\": \"GXXE01\"") + extra + " }");
+    write_file(d / "data/a.json", "{ \"text\": { \"#1\": \"x\" } }");
+    return Check(d, nullptr);
+  };
+  const mc::Report ok = run(", \"needs_rules\": [\"gen4\"]");
+  check(ok.manifestOk && ok.Has("rules-needed") && !ok.Has("manifest-rules") && !ok.Has("manifest-unknown-field") && ok.manifest.needsRules.size() == 1,
+        "needs_rules: a known id is a known field, noted as a warning-only tag");
+  const mc::Report bad = run(", \"needs_rules\": [\"gen9\"]");
+  check(bad.Has("manifest-rules") && bad.manifestOk, "needs_rules: an unknown id is a problem in the checker (manifest-rules) but the manifest still reads");
+}
+
 void SetPortVersionEnv(const char* v) {
 #ifdef _WIN32
   _putenv_s("XD_PORT_VERSION_FOR_MODS", v);
@@ -872,6 +886,7 @@ int main() {
   TestGoodFixtures(rules);
   TestBadManifest(rules);
   TestAssets();
+  TestNeedsRules();
   TestNeedsPort();
   TestUpdates();
   TestBadData(rules);

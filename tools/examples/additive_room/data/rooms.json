@@ -1,0 +1,11 @@
+{
+  "_note": "A room of the mod (a copy of an Agate house, so its exit leads back to Agate Village) and a person row of its own for the host.",
+  "add": {
+    "floors": {
+      "small_room": { "copy": "M3_houseA_1F" }
+    },
+    "peopleInfoData": {
+      "host": { "copy": 205, "model": "models/host.pkx" }
+    }
+  }
+}

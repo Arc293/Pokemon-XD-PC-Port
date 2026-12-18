@@ -1,0 +1,11 @@
+{
+  "id": "battle-log",
+  "name": "Battle log",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the notification hooks: writes a line to the log for every move used, turn start, turn end and the end of the battle. Changes nothing in the game.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

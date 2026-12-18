@@ -1,0 +1,808 @@
+dex	name	biomes	tier	source
+1	Bulbasaur	meadow	rare	starter; FRLG habitat: grassland
+2	Ivysaur	meadow	rare	starter evolution; FRLG habitat: grassland
+3	Venusaur	meadow	rare	starter evolution; FRLG habitat: grassland
+4	Charmander	volcano,rocks	rare	starter; FRLG habitat: mountain
+5	Charmeleon	volcano,rocks	rare	starter evolution; FRLG habitat: mountain
+6	Charizard	volcano,rocks	rare	starter evolution; FRLG habitat: mountain
+7	Squirtle	lake	rare	starter; FRLG habitat: waters-edge
+8	Wartortle	lake	rare	starter evolution; FRLG habitat: waters-edge
+9	Blastoise	lake,sea	rare	starter evolution; FRLG habitat: waters-edge
+10	Caterpie	forest	common	FRLG habitat: forest; Viridian Forest
+11	Metapod	forest	common	FRLG habitat: forest; Viridian Forest
+12	Butterfree	forest,meadow	uncommon	FRLG habitat: forest; SM: Melemele Meadow
+13	Weedle	forest	common	FRLG habitat: forest; Viridian Forest
+14	Kakuna	forest	common	FRLG habitat: forest; Viridian Forest
+15	Beedrill	forest	uncommon	FRLG habitat: forest; HGSS: Ilex Forest
+16	Pidgey	meadow,forest	common	FRLG habitat: forest; Kanto Route 1-2 grass
+17	Pidgeotto	meadow,forest	uncommon	FRLG habitat: forest; Kanto Routes 13-15
+18	Pidgeot	meadow,forest	rare	FRLG habitat: forest; USUM: Route 10 (SOS)
+19	Rattata	meadow,ruins	common	FRLG habitat: grassland; Kanto Route 1
+20	Raticate	meadow,ruins	uncommon	FRLG habitat: grassland; Kanto Route 16
+21	Spearow	meadow,rocks	common	FRLG habitat: rough-terrain; Kanto Route 3
+22	Fearow	meadow,rocks	uncommon	FRLG habitat: rough-terrain; Kanto Route 17
+23	Ekans	meadow	common	FRLG habitat: grassland; Kanto Route 4
+24	Arbok	meadow	uncommon	FRLG habitat: grassland; Route 23
+25	Pikachu	forest	uncommon	FRLG habitat: forest; Viridian Forest, Power Plant
+26	Raichu	forest	rare	FRLG habitat: forest; RB: Power Plant
+27	Sandshrew	desert,rocks	common	FRLG habitat: rough-terrain; RSE: Route 111 desert
+28	Sandslash	desert,rocks	uncommon	FRLG habitat: rough-terrain; DPPt: Route 228
+29	Nidoran♀	meadow	common	FRLG habitat: grassland; Safari Zone
+30	Nidorina	meadow	uncommon	FRLG habitat: grassland; Safari Zone
+31	Nidoqueen	meadow	rare	FRLG habitat: grassland; no wild encounter; evolution of Nidorina
+32	Nidoran♂	meadow	common	FRLG habitat: grassland; Safari Zone
+33	Nidorino	meadow	uncommon	FRLG habitat: grassland; Safari Zone
+34	Nidoking	meadow	rare	FRLG habitat: grassland; no wild encounter; evolution of Nidorino
+35	Clefairy	shrine,cave	uncommon	FRLG habitat: mountain; Mt. Moon (moonlit cave)
+36	Clefable	shrine,cave	rare	FRLG habitat: mountain; BW: Giant Chasm
+37	Vulpix	meadow,shrine	uncommon	FRLG habitat: grassland; RSE: Mt. Pyre summit
+38	Ninetales	meadow,shrine	rare	FRLG habitat: grassland; BW: Abundant Shrine
+39	Jigglypuff	meadow	common	FRLG habitat: grassland; Kanto Route 3
+40	Wigglytuff	meadow	uncommon	FRLG habitat: grassland; B2W2: Route 1-2
+41	Zubat	cave,icecave	common	FRLG habitat: cave; Mt. Moon
+42	Golbat	cave,icecave	common	FRLG habitat: cave; Victory Road
+43	Oddish	meadow,forest	common	FRLG habitat: grassland; Kanto Route 24-25
+44	Gloom	meadow,forest	uncommon	FRLG habitat: grassland; Kanto Routes 12-15
+45	Vileplume	meadow,forest	rare	FRLG habitat: grassland; no wild encounter; evolution of Gloom
+46	Paras	forest,cave	common	FRLG habitat: forest; Mt. Moon, Safari Zone
+47	Parasect	forest,cave	uncommon	FRLG habitat: forest; Safari Zone, Cerulean Cave
+48	Venonat	forest	common	FRLG habitat: forest; Safari Zone, Route 14
+49	Venomoth	forest	uncommon	FRLG habitat: forest; Safari Zone
+50	Diglett	cave	common	FRLG habitat: cave; Diglett's Cave
+51	Dugtrio	cave,desert	uncommon	FRLG habitat: cave; Diglett's Cave; SM: Haina Desert
+52	Meowth	ruins,meadow	common	FRLG habitat: urban; Kanto Routes 5-8
+53	Persian	ruins,meadow	uncommon	FRLG habitat: urban; FRLG: Sevii Islands
+54	Psyduck	lake	common	FRLG habitat: waters-edge; Safari Zone
+55	Golduck	lake	uncommon	FRLG habitat: waters-edge; Seafoam Islands
+56	Mankey	rocks,meadow	common	FRLG habitat: mountain; Kanto Route 22
+57	Primeape	rocks	uncommon	FRLG habitat: mountain; Route 23, Victory Road
+58	Growlithe	meadow	uncommon	FRLG habitat: grassland; Kanto Route 7-8
+59	Arcanine	meadow	rare	FRLG habitat: grassland; no wild encounter; evolution of Growlithe
+60	Poliwag	lake	common	FRLG habitat: waters-edge; Route 22 ponds
+61	Poliwhirl	lake	common	FRLG habitat: waters-edge; Route 22 ponds
+62	Poliwrath	lake	rare	FRLG habitat: waters-edge; BW: Victory Road water
+63	Abra	ruins,shrine	uncommon	FRLG habitat: urban; Kanto Route 24-25
+64	Kadabra	ruins,shrine	uncommon	FRLG habitat: urban; Cerulean Cave
+65	Alakazam	ruins,shrine	rare	FRLG habitat: urban; B2W2: hidden grotto
+66	Machop	rocks,cave	common	FRLG habitat: mountain; Rock Tunnel
+67	Machoke	rocks,cave	uncommon	FRLG habitat: mountain; Victory Road
+68	Machamp	rocks,cave	rare	FRLG habitat: mountain; no wild encounter; evolution of Machoke
+69	Bellsprout	forest,meadow	common	FRLG habitat: forest; Kanto Route 24-25
+70	Weepinbell	forest,meadow	uncommon	FRLG habitat: forest; Kanto Routes 12-15
+71	Victreebel	forest	rare	FRLG habitat: forest; no wild encounter; evolution of Weepinbell
+72	Tentacool	sea	common	FRLG habitat: sea; Sea Routes 19-21
+73	Tentacruel	sea	uncommon	FRLG habitat: sea; Sea Routes 19-21
+74	Geodude	rocks,cave	common	FRLG habitat: mountain; Mt. Moon, Rock Tunnel
+75	Graveler	rocks,cave	uncommon	FRLG habitat: mountain; Victory Road
+76	Golem	rocks	rare	FRLG habitat: mountain; HGSS: Johto Safari Zone
+77	Ponyta	meadow	uncommon	FRLG habitat: grassland; HGSS: Route 26-28
+78	Rapidash	meadow,volcano	rare	FRLG habitat: grassland; FRLG: Mt. Ember, Kindle Road
+79	Slowpoke	lake	common	FRLG habitat: waters-edge; Slowpoke Well
+80	Slowbro	lake,sea	uncommon	FRLG habitat: waters-edge; Seafoam Islands
+81	Magnemite	ruins	common	FRLG habitat: rough-terrain; Power Plant, New Mauville; round 25 (owner): old machines in the ruins / old arena
+82	Magneton	ruins	uncommon	FRLG habitat: rough-terrain; Power Plant; round 25 (owner): old machines in the ruins / old arena
+83	Farfetch'd	meadow,lake	rare	FRLG habitat: grassland; DPPt: Route 221
+84	Doduo	meadow	common	FRLG habitat: grassland; Safari Zone
+85	Dodrio	meadow	uncommon	FRLG habitat: grassland; RSE Safari Zone
+86	Seel	sea,ice	uncommon	FRLG habitat: sea; Seafoam Islands
+87	Dewgong	sea,ice	uncommon	FRLG habitat: sea; Seafoam Islands, Icefall Cave
+88	Grimer	ruins	common	FRLG habitat: urban; Pokemon Mansion, Celadon City
+89	Muk	ruins	uncommon	FRLG habitat: urban; Pokemon Mansion
+90	Shellder	sea	common	FRLG habitat: sea; Vermilion, Cinnabar (fishing)
+91	Cloyster	sea	uncommon	FRLG habitat: sea; BW: Undella Bay
+92	Gastly	shrine	common	FRLG habitat: cave; Pokemon Tower, HGSS: Sprout Tower
+93	Haunter	shrine	uncommon	FRLG habitat: cave; Pokemon Tower
+94	Gengar	shrine	rare	FRLG habitat: cave; DPPt: Old Chateau
+95	Onix	cave,rocks	uncommon	FRLG habitat: cave; Rock Tunnel, Victory Road
+96	Drowzee	meadow,shrine	common	FRLG habitat: grassland; Kanto Route 11
+97	Hypno	meadow,shrine	uncommon	FRLG habitat: grassland; FRLG: Berry Forest
+98	Krabby	lake,sea	common	FRLG habitat: waters-edge; Seafoam Islands, beaches
+99	Kingler	lake,sea	uncommon	FRLG habitat: waters-edge; Sea Route 19
+100	Voltorb	ruins	common	FRLG habitat: urban; Power Plant; round 25 (owner): old machines in the ruins / old arena
+101	Electrode	ruins	uncommon	FRLG habitat: urban; Power Plant; round 25 (owner): old machines in the ruins / old arena
+102	Exeggcute	forest	uncommon	FRLG habitat: forest; Safari Zone
+103	Exeggutor	forest,meadow	rare	FRLG habitat: forest; SM: Exeggutor Island
+104	Cubone	rocks,shrine	uncommon	FRLG habitat: mountain; Rock Tunnel, Pokemon Tower
+105	Marowak	rocks,shrine	uncommon	FRLG habitat: mountain; Rock Tunnel, Victory Road
+106	Hitmonlee	ruins,rocks	rare	FRLG habitat: urban; gift (Saffron Dojo)
+107	Hitmonchan	ruins,rocks	rare	FRLG habitat: urban; gift (Saffron Dojo)
+108	Lickitung	meadow,lake	rare	FRLG habitat: grassland; HGSS: Route 44; DP: Lake Valor
+109	Koffing	ruins	common	FRLG habitat: urban; Pokemon Mansion
+110	Weezing	ruins,volcano	uncommon	FRLG habitat: urban; Pokemon Mansion; DPPt: Stark Mountain
+111	Rhyhorn	rocks,desert	uncommon	FRLG habitat: rough-terrain; Safari Zone
+112	Rhydon	rocks,volcano	uncommon	FRLG habitat: rough-terrain; DPPt: Stark Mountain
+113	Chansey	meadow	rare	FRLG habitat: urban; Safari Zone (very low rate)
+114	Tangela	meadow,forest	uncommon	FRLG habitat: grassland; HGSS: Route 44
+115	Kangaskhan	meadow,rocks	rare	FRLG habitat: grassland; Safari Zone (very low rate)
+116	Horsea	sea	common	FRLG habitat: sea; Sea Routes 19-21
+117	Seadra	sea	uncommon	FRLG habitat: sea; HGSS: Whirl Islands
+118	Goldeen	lake	common	FRLG habitat: waters-edge; Route 25, Safari Zone
+119	Seaking	lake	uncommon	FRLG habitat: waters-edge; Cerulean City
+120	Staryu	sea,lake	common	FRLG habitat: sea; Sea Route 19 (fishing)
+121	Starmie	sea	uncommon	FRLG habitat: sea; BW: Route 13
+122	Mr. Mime	shrine	rare	FRLG habitat: urban; in-game trade; DPPt: Route 218
+123	Scyther	meadow,forest	rare	FRLG habitat: grassland; Safari Zone (very low rate)
+124	Jynx	ice,icecave,shrine	rare	FRLG habitat: urban; HGSS: Ice Path; XY: Frost Cavern
+125	Electabuzz	meadow	rare	FRLG habitat: grassland; Power Plant
+126	Magmar	volcano	rare	FRLG habitat: mountain; FRLG: Mt. Ember; SM: Wela Volcano
+127	Pinsir	forest,meadow	rare	FRLG habitat: forest; Safari Zone (very low rate)
+128	Tauros	meadow	rare	FRLG habitat: grassland; Safari Zone (very low rate)
+129	Magikarp	lake,sea	common	FRLG habitat: waters-edge; fishing everywhere
+130	Gyarados	lake,sea	uncommon	FRLG habitat: waters-edge; HGSS: Lake of Rage
+131	Lapras	sea	rare	FRLG habitat: sea; gift (Silph Co.); HGSS: Union Cave (Fridays)
+132	Ditto	cave	rare	FRLG habitat: urban; Pokemon Mansion, Cerulean Cave
+133	Eevee	meadow	rare	FRLG habitat: urban; gift (Celadon City)
+134	Vaporeon	lake	rare	FRLG habitat: urban; no wild encounter; evolution of Eevee
+135	Jolteon	meadow	rare	FRLG habitat: urban; no wild encounter; evolution of Eevee
+136	Flareon	volcano,meadow	rare	FRLG habitat: urban; no wild encounter; evolution of Eevee
+137	Porygon	ruins	rare	FRLG habitat: urban; Game Corner prize; round 25 (owner): old machines in the ruins / old arena
+138	Omanyte	sea	rare	fossil; FRLG habitat: sea
+139	Omastar	sea	rare	fossil evolution; FRLG habitat: sea
+140	Kabuto	sea	rare	fossil; FRLG habitat: sea
+141	Kabutops	sea	rare	fossil evolution; FRLG habitat: sea
+142	Aerodactyl	rocks	rare	fossil; FRLG habitat: mountain
+143	Snorlax	meadow,forest	rare	FRLG habitat: mountain; Route 12/16 (sleeping, special)
+144	Articuno		never	legendary
+145	Zapdos		never	legendary
+146	Moltres		never	legendary
+147	Dratini	lake	rare	FRLG habitat: waters-edge; Safari Zone fishing, HGSS Dragon's Den
+148	Dragonair	lake	rare	FRLG habitat: waters-edge; Safari Zone fishing
+149	Dragonite	lake,sea	rare	FRLG habitat: waters-edge; B2W2: Route 18 (rustling)
+150	Mewtwo		never	legendary
+151	Mew		never	mythical
+152	Chikorita	meadow	rare	starter; FRLG habitat: grassland
+153	Bayleef	meadow	rare	starter evolution; FRLG habitat: grassland
+154	Meganium	meadow	rare	starter evolution; FRLG habitat: grassland
+155	Cyndaquil	meadow,volcano	rare	starter; FRLG habitat: grassland
+156	Quilava	meadow,volcano	rare	starter evolution; FRLG habitat: grassland
+157	Typhlosion	meadow,volcano	rare	starter evolution; FRLG habitat: grassland
+158	Totodile	lake	rare	starter; FRLG habitat: waters-edge
+159	Croconaw	lake	rare	starter evolution; FRLG habitat: waters-edge
+160	Feraligatr	lake	rare	starter evolution; FRLG habitat: waters-edge
+161	Sentret	meadow	common	FRLG habitat: grassland; HGSS: Route 29
+162	Furret	meadow	uncommon	FRLG habitat: grassland; HGSS: Route 1
+163	Hoothoot	forest	common	FRLG habitat: forest; HGSS: Route 29-31 (night)
+164	Noctowl	forest	uncommon	FRLG habitat: forest; HGSS: Route 2 (night)
+165	Ledyba	forest,meadow	common	FRLG habitat: forest; HGSS: Route 30 (morning)
+166	Ledian	forest,meadow	uncommon	FRLG habitat: forest; SM: Ula'ula Meadow
+167	Spinarak	forest	common	FRLG habitat: forest; HGSS: Route 30 (night)
+168	Ariados	forest	uncommon	FRLG habitat: forest; HGSS: Route 2
+169	Crobat	cave	rare	FRLG habitat: cave; SM: Resolution Cave
+170	Chinchou	sea	common	FRLG habitat: sea; HGSS: Sea Route 41 (fishing)
+171	Lanturn	sea	uncommon	FRLG habitat: sea; HGSS: Sea Route 41
+172	Pichu	forest,meadow	uncommon	FRLG habitat: forest; DPPt: Trophy Garden
+173	Cleffa	shrine,cave	uncommon	FRLG habitat: mountain; DPPt: Mt. Coronet
+174	Igglybuff	meadow	uncommon	FRLG habitat: grassland; SM: Route 4
+175	Togepi	forest,shrine	rare	FRLG habitat: forest; gift egg (HGSS)
+176	Togetic	forest,shrine	rare	FRLG habitat: forest; no wild encounter; evolution of Togepi
+177	Natu	ruins,shrine	uncommon	FRLG habitat: forest; HGSS: Ruins of Alph; FRLG: Ruin Valley
+178	Xatu	ruins,shrine	uncommon	FRLG habitat: forest; RSE Safari Zone
+179	Mareep	meadow	common	FRLG habitat: grassland; HGSS: Route 32; DPPt: Valley Windworks
+180	Flaaffy	meadow	uncommon	FRLG habitat: grassland; HGSS: Route 42-43
+181	Ampharos	meadow	rare	FRLG habitat: grassland; no wild encounter; evolution of Flaaffy
+182	Bellossom	meadow	rare	FRLG habitat: grassland; no wild encounter; evolution of Gloom
+183	Marill	lake	common	FRLG habitat: waters-edge; RSE: Route 102, 117
+184	Azumarill	lake	uncommon	FRLG habitat: waters-edge; B2W2: Route 22
+185	Sudowoodo	forest,rocks	uncommon	FRLG habitat: forest; HGSS: Route 36 (blocking tree)
+186	Politoed	lake	rare	FRLG habitat: waters-edge; BW: Route 6 puddles
+187	Hoppip	meadow	common	FRLG habitat: grassland; HGSS: Route 32-33
+188	Skiploom	meadow	uncommon	FRLG habitat: grassland; HGSS: Route 14
+189	Jumpluff	meadow	rare	FRLG habitat: grassland; HGSS: Johto Safari Zone
+190	Aipom	forest	uncommon	FRLG habitat: forest; HGSS: headbutt trees; DPPt: honey trees
+191	Sunkern	meadow	common	FRLG habitat: grassland; HGSS: National Park
+192	Sunflora	meadow	uncommon	FRLG habitat: grassland; BW: Route 12
+193	Yanma	forest,lake	uncommon	FRLG habitat: forest; DPPt: Great Marsh
+194	Wooper	lake	common	FRLG habitat: waters-edge; HGSS: Route 32; DPPt: Great Marsh
+195	Quagsire	lake	uncommon	FRLG habitat: waters-edge; HGSS: Ruins of Alph water
+196	Espeon	shrine,meadow	rare	FRLG habitat: urban; SM: Route 4 (SOS); evolution of Eevee
+197	Umbreon	forest,shrine	rare	FRLG habitat: urban; SM: Route 4 (SOS); evolution of Eevee
+198	Murkrow	forest,shrine	uncommon	FRLG habitat: forest; DP: Eterna Forest, Lost Tower (night)
+199	Slowking	lake,shrine	rare	FRLG habitat: waters-edge; BW: Abundant Shrine
+200	Misdreavus	shrine,cave	uncommon	FRLG habitat: cave; HGSS: Mt. Silver; DP: Eterna Forest
+201	Unown	ruins	rare	FRLG habitat: rare; Ruins of Alph, Solaceon Ruins, Tanoby Chambers
+202	Wobbuffet	cave,lake	uncommon	FRLG habitat: cave; HGSS: Dark Cave; DPPt: lakes
+203	Girafarig	meadow	uncommon	FRLG habitat: grassland; RSE Safari Zone; DPPt: Valor Lakefront
+204	Pineco	forest	common	FRLG habitat: forest; HGSS: headbutt trees
+205	Forretress	forest	uncommon	FRLG habitat: forest; ORAS: Mirage Forest
+206	Dunsparce	cave	uncommon	FRLG habitat: cave; HGSS: Dark Cave
+207	Gligar	rocks	uncommon	FRLG habitat: mountain; HGSS: Route 45
+208	Steelix	cave,rocks	rare	FRLG habitat: cave; DPPt: Iron Island
+209	Snubbull	meadow	uncommon	FRLG habitat: urban; HGSS: Route 38
+210	Granbull	meadow	uncommon	FRLG habitat: urban; SM: Poni Wilds
+211	Qwilfish	sea	uncommon	FRLG habitat: sea; HGSS: Route 32 (fishing)
+212	Scizor	meadow,forest	rare	FRLG habitat: grassland; no wild encounter; evolution of Scyther
+213	Shuckle	rocks,sea	uncommon	FRLG habitat: mountain; HGSS: Cianwood rocks
+214	Heracross	forest	uncommon	FRLG habitat: forest; HGSS: headbutt trees; RSE Safari Zone
+215	Sneasel	ice,icecave,forest	uncommon	FRLG habitat: forest; DPPt: Route 216-217, Lake Acuity
+216	Teddiursa	forest,rocks	uncommon	FRLG habitat: mountain; DPPt: Route 211; HGSS: Route 45
+217	Ursaring	forest,rocks	uncommon	FRLG habitat: mountain; HGSS: Mt. Silver; DPPt: Route 216
+218	Slugma	volcano	common	FRLG habitat: mountain; FRLG: Mt. Ember; RSE: Fiery Path
+219	Magcargo	volcano	uncommon	FRLG habitat: mountain; DPPt: Stark Mountain
+220	Swinub	ice,icecave	common	FRLG habitat: cave; HGSS: Ice Path; DPPt: Route 217
+221	Piloswine	ice,icecave	uncommon	FRLG habitat: cave; XY: Frost Cavern
+222	Corsola	sea	uncommon	FRLG habitat: sea; HGSS: Sea Route 40 (fishing)
+223	Remoraid	sea	common	FRLG habitat: sea; DPPt: Route 213 (fishing)
+224	Octillery	sea	uncommon	FRLG habitat: sea; DPPt: Route 213
+225	Delibird	ice,icecave	uncommon	FRLG habitat: mountain; HGSS: Ice Path; FRLG: Icefall Cave
+226	Mantine	sea	rare	FRLG habitat: sea; HGSS: Sea Route 41
+227	Skarmory	rocks	rare	FRLG habitat: rough-terrain; RSE: Route 113; DPPt: Stark Mountain
+228	Houndour	volcano,rocks	uncommon	FRLG habitat: rough-terrain; HGSS: Route 7 (night)
+229	Houndoom	volcano,rocks	uncommon	FRLG habitat: rough-terrain; DP: Route 214
+230	Kingdra	sea	rare	FRLG habitat: sea; B2W2: Route 17-18
+231	Phanpy	rocks,desert	uncommon	FRLG habitat: rough-terrain; HGSS: Route 45; FRLG: Sevault Canyon
+232	Donphan	rocks,desert	uncommon	FRLG habitat: rough-terrain; HGSS: Victory Road
+233	Porygon2	ruins	rare	FRLG habitat: urban; no wild encounter; evolution of Porygon; round 25 (owner): old machines in the ruins / old arena
+234	Stantler	forest,meadow	uncommon	FRLG habitat: forest; HGSS: Route 37
+235	Smeargle	ruins	uncommon	FRLG habitat: urban; HGSS: Ruins of Alph
+236	Tyrogue	ruins,rocks	uncommon	FRLG habitat: urban; HGSS: Mt. Mortar (gift); DPPt: Route 211
+237	Hitmontop	ruins,rocks	rare	FRLG habitat: urban; no wild encounter; evolution of Tyrogue
+238	Smoochum	ice,icecave,shrine	rare	FRLG habitat: urban; Pt: Snowpoint Temple; XY: Frost Cavern
+239	Elekid	meadow	rare	FRLG habitat: grassland; DP: Valley Windworks; SM: Blush Mountain
+240	Magby	volcano	rare	FRLG habitat: mountain; SM: Wela Volcano; DP: Stark Mountain
+241	Miltank	meadow	uncommon	FRLG habitat: grassland; HGSS: Route 38-39; SM: Paniola Ranch
+242	Blissey	meadow	rare	FRLG habitat: urban; USUM: Poni Plains (SOS)
+243	Raikou		never	legendary
+244	Entei		never	legendary
+245	Suicune		never	legendary
+246	Larvitar	rocks	rare	FRLG habitat: mountain; HGSS: Mt. Silver; FRLG: Sevault Canyon
+247	Pupitar	rocks	rare	FRLG habitat: mountain; XY: Terminus Cave
+248	Tyranitar	rocks	rare	FRLG habitat: mountain; BW: Route 15
+249	Lugia		never	legendary
+250	Ho-Oh		never	legendary
+251	Celebi		never	mythical
+252	Treecko	forest	rare	starter; FRLG habitat: forest
+253	Grovyle	forest	rare	starter evolution; FRLG habitat: forest
+254	Sceptile	forest	rare	starter evolution; FRLG habitat: forest
+255	Torchic	meadow,volcano	rare	starter; FRLG habitat: grassland
+256	Combusken	meadow,volcano	rare	starter evolution; FRLG habitat: grassland
+257	Blaziken	meadow,volcano	rare	starter evolution; FRLG habitat: grassland
+258	Mudkip	lake	rare	starter; FRLG habitat: waters-edge
+259	Marshtomp	lake	rare	starter evolution; FRLG habitat: waters-edge
+260	Swampert	lake	rare	starter evolution; FRLG habitat: waters-edge
+261	Poochyena	meadow	common	FRLG habitat: grassland; RSE: Route 101-103
+262	Mightyena	meadow,forest	uncommon	FRLG habitat: grassland; RSE: Route 120-121
+263	Zigzagoon	meadow	common	FRLG habitat: grassland; RSE: Route 101-103
+264	Linoone	meadow	uncommon	FRLG habitat: grassland; RSE: Route 118-119
+265	Wurmple	forest	common	FRLG habitat: forest; RSE: Petalburg Woods
+266	Silcoon	forest	common	FRLG habitat: forest; RSE: Petalburg Woods
+267	Beautifly	forest,meadow	uncommon	FRLG habitat: forest; DPPt: Eterna Forest
+268	Cascoon	forest	common	FRLG habitat: forest; RSE: Petalburg Woods
+269	Dustox	forest	uncommon	FRLG habitat: forest; DPPt: Eterna Forest
+270	Lotad	lake	common	FRLG habitat: waters-edge; RSE: Route 102, 114
+271	Lombre	lake,forest	uncommon	FRLG habitat: waters-edge; RSE: Route 114
+272	Ludicolo	lake	rare	FRLG habitat: waters-edge; no wild encounter; evolution of Lombre
+273	Seedot	forest,meadow	common	FRLG habitat: forest; RSE: Route 102; DPPt: Eterna Forest
+274	Nuzleaf	forest	uncommon	FRLG habitat: forest; RSE: Route 114
+275	Shiftry	forest	rare	FRLG habitat: forest; B2W2: Nature Sanctuary
+276	Taillow	meadow	common	FRLG habitat: grassland; RSE: Route 104
+277	Swellow	meadow	uncommon	FRLG habitat: grassland; RSE: Route 115
+278	Wingull	sea,lake	common	FRLG habitat: sea; RSE: Routes 103-110
+279	Pelipper	sea,lake	uncommon	FRLG habitat: sea; RSE: Routes 103-110
+280	Ralts	meadow,shrine	uncommon	FRLG habitat: urban; RSE: Route 102 (low rate)
+281	Kirlia	meadow,shrine	uncommon	FRLG habitat: urban; DP: Route 203-204
+282	Gardevoir	shrine,meadow	rare	FRLG habitat: urban; no wild encounter; evolution of Kirlia
+283	Surskit	lake	common	FRLG habitat: waters-edge; RSE: Route 102 (swarm), SM: Brooklet Hill
+284	Masquerain	lake,forest	uncommon	FRLG habitat: waters-edge; SM: Malie Garden
+285	Shroomish	forest	common	FRLG habitat: forest; RSE: Petalburg Woods
+286	Breloom	forest	uncommon	FRLG habitat: forest; B2W2: Pinwheel Forest
+287	Slakoth	forest	common	FRLG habitat: forest; RSE: Petalburg Woods
+288	Vigoroth	forest	uncommon	FRLG habitat: forest; B2W2: Pinwheel Forest
+289	Slaking	forest	rare	FRLG habitat: forest; B2W2: Pinwheel Forest
+290	Nincada	forest,meadow	common	FRLG habitat: forest; RSE: Route 116
+291	Ninjask	forest	uncommon	FRLG habitat: forest; no wild encounter; evolution of Nincada
+292	Shedinja	shrine,forest	rare	FRLG habitat: forest; no wild encounter; evolution of Nincada
+293	Whismur	cave	common	FRLG habitat: cave; RSE: Rusturf Tunnel
+294	Loudred	cave	uncommon	FRLG habitat: cave; RSE: Victory Road
+295	Exploud	cave	rare	FRLG habitat: cave; no wild encounter; evolution of Loudred
+296	Makuhita	cave,rocks	common	FRLG habitat: mountain; RSE: Granite Cave
+297	Hariyama	cave,rocks	uncommon	FRLG habitat: mountain; RSE: Victory Road
+298	Azurill	lake	uncommon	FRLG habitat: waters-edge; DPPt: Trophy Garden, Great Marsh
+299	Nosepass	cave,rocks	uncommon	FRLG habitat: cave; RSE: Granite Cave
+300	Skitty	forest,meadow	uncommon	FRLG habitat: forest; RSE: Route 116
+301	Delcatty	forest,meadow	uncommon	FRLG habitat: forest; B2W2: Castelia City (hidden)
+302	Sableye	cave	uncommon	FRLG habitat: cave; RSE: Granite Cave; DPPt: Iron Island
+303	Mawile	cave	uncommon	FRLG habitat: cave; RSE: Granite Cave, Victory Road
+304	Aron	cave,rocks	uncommon	FRLG habitat: mountain; RSE: Granite Cave
+305	Lairon	cave,rocks	uncommon	FRLG habitat: mountain; RSE: Victory Road
+306	Aggron	rocks,cave	rare	FRLG habitat: mountain; USUM: Poni Plains (SOS)
+307	Meditite	rocks,shrine	uncommon	FRLG habitat: mountain; DPPt: Mt. Coronet; RSE: Mt. Pyre
+308	Medicham	rocks,shrine	uncommon	FRLG habitat: mountain; DPPt: Mt. Coronet, Victory Road
+309	Electrike	meadow	common	FRLG habitat: grassland; RSE: Route 110, 118
+310	Manectric	meadow	uncommon	FRLG habitat: grassland; RSE: Route 118
+311	Plusle	meadow	uncommon	FRLG habitat: grassland; RSE: Route 110
+312	Minun	meadow	uncommon	FRLG habitat: grassland; RSE: Route 110
+313	Volbeat	meadow,forest	uncommon	FRLG habitat: forest; RSE: Route 117 (night)
+314	Illumise	meadow,forest	uncommon	FRLG habitat: forest; RSE: Route 117 (night)
+315	Roselia	meadow,forest	uncommon	FRLG habitat: grassland; RSE: Route 117; DPPt: Route 212
+316	Gulpin	meadow	common	FRLG habitat: grassland; RSE: Route 110
+317	Swalot	meadow	uncommon	FRLG habitat: grassland; XY: Friend Safari
+318	Carvanha	sea,lake	common	FRLG habitat: sea; RSE: Route 118-119 (fishing)
+319	Sharpedo	sea	uncommon	FRLG habitat: sea; RSE: Routes 103, 124-126
+320	Wailmer	sea	common	FRLG habitat: sea; RSE: Routes 103-110 (fishing)
+321	Wailord	sea	uncommon	FRLG habitat: sea; RSE: Route 129; BW: Undella Bay
+322	Numel	volcano	common	FRLG habitat: mountain; RSE: Fiery Path, Route 112
+323	Camerupt	volcano	uncommon	FRLG habitat: mountain; DPPt: Stark Mountain
+324	Torkoal	volcano	uncommon	FRLG habitat: mountain; RSE: Fiery Path; SM: Blush Mountain
+325	Spoink	rocks,volcano	common	FRLG habitat: mountain; RSE: Jagged Pass
+326	Grumpig	rocks	uncommon	FRLG habitat: mountain; B2W2: Reversal Mountain
+327	Spinda	volcano,rocks	uncommon	FRLG habitat: mountain; RSE: Route 113 ash
+328	Trapinch	desert	common	FRLG habitat: rough-terrain; RSE: Route 111 desert; SM: Haina Desert
+329	Vibrava	desert	uncommon	FRLG habitat: rough-terrain; DP: Route 228
+330	Flygon	desert	rare	FRLG habitat: rough-terrain; no wild encounter; evolution of Vibrava
+331	Cacnea	desert	common	FRLG habitat: rough-terrain; RSE: Route 111 desert; DPPt: Route 228
+332	Cacturne	desert	uncommon	FRLG habitat: rough-terrain; DPPt: Route 228
+333	Swablu	meadow,forest	common	FRLG habitat: forest; RSE: Route 114-115
+334	Altaria	meadow,rocks	uncommon	FRLG habitat: forest; RSE: Sky Pillar; BW: Route 14
+335	Zangoose	meadow	uncommon	FRLG habitat: grassland; RS: Route 114; DPPt: Route 208
+336	Seviper	meadow,desert	uncommon	FRLG habitat: grassland; E: Route 114; DPPt: Route 208
+337	Lunatone	cave,shrine	rare	FRLG habitat: cave; RS: Meteor Falls; DPPt: Mt. Coronet
+338	Solrock	cave,desert	rare	FRLG habitat: cave; E: Meteor Falls; DPPt: Mt. Coronet
+339	Barboach	lake	common	FRLG habitat: waters-edge; RSE: Meteor Falls; DPPt: Great Marsh (fishing)
+340	Whiscash	lake	uncommon	FRLG habitat: waters-edge; DPPt: Great Marsh
+341	Corphish	lake	common	FRLG habitat: waters-edge; RSE: Route 102, 117 (fishing)
+342	Crawdaunt	lake	uncommon	FRLG habitat: waters-edge; DPPt: Celestic Town
+343	Baltoy	desert,ruins	common	FRLG habitat: rough-terrain; RSE: Route 111 desert; B2W2: Relic Castle
+344	Claydol	desert,ruins	uncommon	FRLG habitat: rough-terrain; BW: Relic Castle; RSE: Sky Pillar
+345	Lileep	sea	rare	fossil; FRLG habitat: sea
+346	Cradily	sea	rare	fossil evolution; FRLG habitat: sea
+347	Anorith	lake,sea	rare	fossil; FRLG habitat: waters-edge
+348	Armaldo	lake,sea	rare	fossil evolution; FRLG habitat: waters-edge
+349	Feebas	lake	rare	FRLG habitat: waters-edge; RSE: Route 119 (six tiles); DPPt: Mt. Coronet
+350	Milotic	lake	rare	FRLG habitat: waters-edge; BW: Route 1 (rippling water)
+351	Castform	meadow	rare	FRLG habitat: grassland; gift (Weather Institute); SM: SOS in weather
+352	Kecleon	forest	uncommon	FRLG habitat: forest; RSE: Route 119-120 (hidden)
+353	Shuppet	shrine,ruins	common	FRLG habitat: urban; RSE: Mt. Pyre
+354	Banette	shrine,ruins	uncommon	FRLG habitat: urban; RSE: Sky Pillar; DPPt: Route 225
+355	Duskull	shrine	common	FRLG habitat: forest; RSE: Mt. Pyre
+356	Dusclops	shrine	uncommon	FRLG habitat: forest; Pt: Turnback Cave; RS: Sky Pillar
+357	Tropius	forest	uncommon	FRLG habitat: forest; RSE: Route 119
+358	Chimecho	shrine,rocks	rare	FRLG habitat: grassland; RSE: Mt. Pyre summit; DPPt: Mt. Coronet
+359	Absol	rocks,ice	rare	FRLG habitat: mountain; RSE: Route 120; SM: Mount Lanakila
+360	Wynaut	cave,shrine	uncommon	FRLG habitat: cave; gift egg (Lavaridge); E: Mirage Island
+361	Snorunt	ice,icecave	common	FRLG habitat: cave; RSE: Shoal Cave; DPPt: Route 216-217
+362	Glalie	ice,icecave	uncommon	FRLG habitat: cave; SM: Mount Lanakila
+363	Spheal	ice,icecave,sea	common	FRLG habitat: sea; RSE: Shoal Cave ice room
+364	Sealeo	ice,icecave,sea	uncommon	FRLG habitat: sea; DPPt: Sea Route 230; BW: Undella Bay
+365	Walrein	ice,icecave,sea	rare	FRLG habitat: sea; BW: Undella Bay
+366	Clamperl	sea	uncommon	FRLG habitat: sea; RSE: Route 124 underwater
+367	Huntail	sea	rare	FRLG habitat: sea; BW: Route 4 (shadows), XY: Route 12; evolution of Clamperl
+368	Gorebyss	sea	rare	FRLG habitat: sea; BW: deep sea; evolution of Clamperl
+369	Relicanth	sea	rare	FRLG habitat: sea; RSE: Route 124/126 underwater
+370	Luvdisc	sea	common	FRLG habitat: sea; RSE: Route 128 (fishing)
+371	Bagon	rocks,cave	rare	FRLG habitat: rough-terrain; RSE: Meteor Falls
+372	Shelgon	rocks,cave	rare	FRLG habitat: rough-terrain; SM: Kala'e Bay (SOS)
+373	Salamence	rocks	rare	FRLG habitat: rough-terrain; SM: Route 3 (SOS)
+374	Beldum	rocks	rare	FRLG habitat: rough-terrain; gift (Mossdeep); DPPt: Route 228 (Poke Radar)
+375	Metang	rocks	rare	FRLG habitat: rough-terrain; BW: Giant Chasm
+376	Metagross	rocks	rare	FRLG habitat: rough-terrain; BW: Giant Chasm
+377	Regirock		never	legendary
+378	Regice		never	legendary
+379	Registeel		never	legendary
+380	Latias		never	legendary
+381	Latios		never	legendary
+382	Kyogre		never	legendary
+383	Groudon		never	legendary
+384	Rayquaza		never	legendary
+385	Jirachi		never	mythical
+386	Deoxys		never	mythical
+387	Turtwig	meadow,forest	rare	starter
+388	Grotle	meadow,forest	rare	starter evolution
+389	Torterra	meadow,forest	rare	starter evolution
+390	Chimchar	rocks,volcano	rare	starter
+391	Monferno	rocks,volcano	rare	starter evolution
+392	Infernape	rocks,volcano	rare	starter evolution
+393	Piplup	lake,sea	rare	starter
+394	Prinplup	lake,sea	rare	starter evolution
+395	Empoleon	sea,lake	rare	starter evolution
+396	Starly	meadow	common	DPPt: Route 201-204
+397	Staravia	meadow,lake	uncommon	DPPt: Route 209, Valor Lakefront
+398	Staraptor	meadow	rare	no wild encounter; evolution of Staravia
+399	Bidoof	lake,meadow	common	DPPt: Lake Verity, Route 201
+400	Bibarel	lake	uncommon	DPPt: Great Marsh, Lake Valor
+401	Kricketot	meadow	common	DPPt: Route 202-204
+402	Kricketune	meadow	uncommon	DPPt: Route 206, Valor Lakefront
+403	Shinx	meadow	common	DPPt: Route 202-204
+404	Luxio	meadow	uncommon	DP: Fuego Ironworks; Pt: Route 222
+405	Luxray	meadow	rare	no wild encounter; evolution of Luxio
+406	Budew	forest,meadow	common	DPPt: Eterna Forest, Route 204
+407	Roserade	meadow,forest	rare	B2W2: Lostlorn Forest (hidden grotto); evolution of Roselia
+408	Cranidos	rocks	rare	fossil (DPPt: Underground)
+409	Rampardos	rocks	rare	fossil evolution
+410	Shieldon	rocks	rare	fossil (DPPt: Underground)
+411	Bastiodon	rocks	rare	fossil evolution
+412	Burmy	forest	common	DPPt: honey trees, Route 205
+413	Wormadam	forest	uncommon	no wild encounter; evolution of Burmy
+414	Mothim	forest,meadow	uncommon	no wild encounter; evolution of Burmy
+415	Combee	meadow,forest	common	DPPt: honey trees; BW: Route 12
+416	Vespiquen	meadow,forest	rare	BW: Route 12, Lostlorn Forest (rustling grass)
+417	Pachirisu	meadow,forest	common	DPPt: Valley Windworks, Route 205
+418	Buizel	lake,sea	common	DPPt: Valley Windworks, Route 205
+419	Floatzel	lake,sea	uncommon	DPPt: Route 218-224 surfing
+420	Cherubi	meadow,forest	common	DPPt: honey trees
+421	Cherrim	meadow,forest	uncommon	BW: Route 12; ORAS: Mirage Forest
+422	Shellos	sea,lake	common	DPPt: Valley Windworks, Route 205 shore
+423	Gastrodon	sea,lake	uncommon	DPPt: Route 218-224; SM: Poni Wilds
+424	Ambipom	forest	rare	USUM: Poni Plains (SOS); evolution of Aipom
+425	Drifloon	shrine,meadow	uncommon	DPPt: Valley Windworks (Fridays); SM: Hau'oli Cemetery
+426	Drifblim	shrine,meadow	uncommon	BW: Route 13-14
+427	Buneary	forest,meadow	uncommon	DPPt: Eterna Forest
+428	Lopunny	forest,meadow	rare	B2W2: Castelia City (hidden grotto)
+429	Mismagius	shrine	rare	BW: Abundant Shrine (hidden grotto); evolution of Misdreavus
+430	Honchkrow	shrine,forest	rare	BW: Abundant Shrine (hidden grotto); evolution of Murkrow
+431	Glameow	meadow	uncommon	DP: Route 218, Route 222
+432	Purugly	meadow	uncommon	DP: Route 222, Route 229
+433	Chingling	shrine,cave	uncommon	DPPt: Mt. Coronet, Route 211
+434	Stunky	meadow,ruins	common	DP: Route 206, Route 214
+435	Skuntank	meadow,ruins	uncommon	DP: Route 221, Route 225
+436	Bronzor	cave,ruins	common	DPPt: Mt. Coronet, Wayward Cave
+437	Bronzong	cave,shrine	uncommon	DPPt: Mt. Coronet; BW: Abundant Shrine
+438	Bonsly	forest,rocks	uncommon	DPPt: Trophy Garden; SM: Lush Jungle
+439	Mime Jr.	shrine	uncommon	DPPt: Trophy Garden; XY: Reflection Cave
+440	Happiny	meadow	uncommon	DPPt: Trophy Garden; SM: Route 4
+441	Chatot	forest,meadow	uncommon	DPPt: Route 222, Eterna City
+442	Spiritomb	shrine	rare	DPPt: Route 209 Hallowed Tower (Odd Keystone)
+443	Gible	cave,desert	rare	DPPt: Wayward Cave; XY: Route 13 (Lumiose Badlands)
+444	Gabite	desert,cave	rare	SM: Haina Desert (SOS); Pt: Victory Road
+445	Garchomp	desert,cave	rare	no wild encounter; evolution of Gabite
+446	Munchlax	forest,meadow	rare	DPPt: honey trees (very low rate)
+447	Riolu	rocks,cave	rare	gift egg (DPPt: Iron Island); SM: Poni Grove
+448	Lucario	rocks,shrine	rare	gift (XY: Tower of Mastery); SM: Poni Grove (SOS)
+449	Hippopotas	desert	uncommon	DPPt: Ruin Maniac Cave; XY: Route 9 (Lumiose Badlands)
+450	Hippowdon	desert	uncommon	DPPt: Route 228
+451	Skorupi	desert,lake	uncommon	DPPt: Great Marsh; XY: Route 14
+452	Drapion	desert,lake	rare	DPPt: Great Marsh
+453	Croagunk	lake	uncommon	DPPt: Great Marsh; B2W2: Moor of Icirrus
+454	Toxicroak	lake	uncommon	DPPt: Great Marsh
+455	Carnivine	lake,forest	uncommon	DPPt: Great Marsh; XY: Route 14 swamp
+456	Finneon	sea,lake	common	DPPt: Route 218-219 (fishing)
+457	Lumineon	sea	uncommon	DPPt: Route 218-219 (fishing)
+458	Mantyke	sea	rare	DPPt: Sea Route 223; BW: Undella Bay
+459	Snover	ice	common	DPPt: Route 216-217, Mt. Coronet summit
+460	Abomasnow	ice	uncommon	DPPt: Mt. Coronet; XY: Route 17
+461	Weavile	ice,icecave,forest	rare	no wild encounter; evolution of Sneasel
+462	Magnezone	ruins	rare	B2W2: P2 Laboratory; evolution of Magneton (Mt. Coronet); round 25 (owner): old machines in the ruins / old arena
+463	Lickilicky	meadow,lake	rare	B2W2: Route 2 hidden grotto; evolution of Lickitung
+464	Rhyperior	rocks,volcano	rare	no wild encounter; evolution of Rhydon
+465	Tangrowth	forest,meadow	rare	BW: Giant Chasm, Route 13 (hidden)
+466	Electivire	meadow	rare	no wild encounter; evolution of Electabuzz
+467	Magmortar	volcano	rare	no wild encounter; evolution of Magmar
+468	Togekiss	shrine,forest	rare	SM: Poni Gauntlet (SOS); evolution of Togetic
+469	Yanmega	forest,lake	rare	B2W2: Pinwheel Forest hidden grotto
+470	Leafeon	forest	rare	no wild encounter; evolution of Eevee (Moss Rock, Eterna Forest)
+471	Glaceon	ice	rare	no wild encounter; evolution of Eevee (Ice Rock, Route 217)
+472	Gliscor	rocks	rare	BW: Route 11, Route 15 (hidden grotto)
+473	Mamoswine	ice,icecave	rare	BW: Giant Chasm (hidden); evolution of Piloswine
+474	Porygon-Z	ruins	rare	no wild encounter; evolution of Porygon2; round 25 (owner): old machines in the ruins / old arena
+475	Gallade	shrine,meadow	rare	no wild encounter; evolution of Kirlia
+476	Probopass	cave,rocks	rare	no wild encounter; evolution of Nosepass (Mt. Coronet)
+477	Dusknoir	shrine	rare	no wild encounter; evolution of Dusclops
+478	Froslass	icecave,ice,shrine	rare	no wild encounter; evolution of Snorunt; USUM: Mount Lanakila
+479	Rotom	shrine	rare	DPPt: Old Chateau; XY: Lost Hotel
+480	Uxie		never	legendary
+481	Mesprit		never	legendary
+482	Azelf		never	legendary
+483	Dialga		never	legendary
+484	Palkia		never	legendary
+485	Heatran		never	legendary
+486	Regigigas		never	legendary
+487	Giratina		never	legendary
+488	Cresselia		never	legendary
+489	Phione		never	mythical
+490	Manaphy		never	mythical
+491	Darkrai		never	mythical
+492	Shaymin		never	mythical
+493	Arceus		never	mythical
+494	Victini		never	mythical
+495	Snivy	forest,meadow	rare	starter
+496	Servine	forest,meadow	rare	starter evolution
+497	Serperior	forest,meadow	rare	starter evolution
+498	Tepig	volcano,meadow	rare	starter
+499	Pignite	volcano,meadow	rare	starter evolution
+500	Emboar	volcano,meadow	rare	starter evolution
+501	Oshawott	lake,sea	rare	starter
+502	Dewott	lake,sea	rare	starter evolution
+503	Samurott	lake,sea	rare	starter evolution
+504	Patrat	meadow,ruins	common	BW: Route 1-3
+505	Watchog	meadow,ruins	uncommon	BW: Route 7, P2 Laboratory
+506	Lillipup	meadow	common	BW: Route 1-3; SM: Route 4-6
+507	Herdier	meadow	uncommon	BW: Route 10, Route 1
+508	Stoutland	meadow,ice	uncommon	BW: Route 10, Cold Storage
+509	Purrloin	ruins,meadow	common	BW: Route 2-3, Dreamyard
+510	Liepard	ruins,meadow	uncommon	BW: Route 5, Route 9
+511	Pansage	forest	uncommon	BW: Pinwheel Forest; XY: Santalune Forest
+512	Simisage	forest	rare	no wild encounter; evolution of Pansage
+513	Pansear	forest,volcano	uncommon	BW: Pinwheel Forest; XY: Santalune Forest
+514	Simisear	forest,volcano	rare	no wild encounter; evolution of Pansear
+515	Panpour	forest,lake	uncommon	BW: Pinwheel Forest; XY: Santalune Forest
+516	Simipour	forest,lake	rare	no wild encounter; evolution of Panpour
+517	Munna	ruins,shrine	uncommon	BW: Dreamyard
+518	Musharna	ruins,shrine	uncommon	BW: Dreamyard
+519	Pidove	meadow	common	BW: Route 3, Pinwheel Forest
+520	Tranquill	meadow,forest	uncommon	BW: Route 6-7, Route 12
+521	Unfezant	meadow,forest	uncommon	BW: Route 6-7, Dragonspiral Tower
+522	Blitzle	meadow	common	BW: Route 3
+523	Zebstrika	meadow	uncommon	BW: Route 7
+524	Roggenrola	cave	common	BW: Wellspring Cave; XY: Reflection Cave
+525	Boldore	cave	uncommon	BW: Chargestone Cave, Twist Mountain
+526	Gigalith	cave,rocks	rare	B2W2: Route 7 (hidden grotto); evolution of Boldore
+527	Woobat	cave,icecave	common	BW: Wellspring Cave, Twist Mountain
+528	Swoobat	cave,icecave	uncommon	no wild encounter; evolution of Woobat
+529	Drilbur	cave	uncommon	BW: Chargestone Cave, Wellspring Cave (dust clouds)
+530	Excadrill	cave	uncommon	BW: Victory Road, Giant Chasm (dust clouds)
+531	Audino	meadow,forest	uncommon	BW: rustling grass everywhere (Route 6, Pinwheel Forest)
+532	Timburr	ruins,rocks	common	BW: Pinwheel Forest, Cold Storage
+533	Gurdurr	ruins,rocks	uncommon	BW: Twist Mountain; B2W2: Relic Passage
+534	Conkeldurr	ruins,rocks	rare	SM: Poni Plains (SOS); evolution of Gurdurr
+535	Tympole	lake	common	BW: Pinwheel Forest puddles
+536	Palpitoad	lake	uncommon	BW: Moor of Icirrus, Route 8
+537	Seismitoad	lake	uncommon	BW: Moor of Icirrus
+538	Throh	forest,meadow	uncommon	BW: Pinwheel Forest (rustling), Route 15
+539	Sawk	forest,meadow	uncommon	BW: Pinwheel Forest (rustling), Route 15
+540	Sewaddle	forest	common	BW: Pinwheel Forest
+541	Swadloon	forest	uncommon	BW: Pinwheel Forest, Lostlorn Forest
+542	Leavanny	forest	uncommon	BW: Route 6, Lostlorn Forest
+543	Venipede	forest	common	BW: Pinwheel Forest, Lostlorn Forest
+544	Whirlipede	forest	uncommon	BW: Pinwheel Forest
+545	Scolipede	forest	rare	B2W2: Pinwheel Forest (rustling)
+546	Cottonee	meadow,forest	common	BW: Pinwheel Forest; SM: Melemele Meadow
+547	Whimsicott	meadow,forest	uncommon	BW: Abundant Shrine, Lostlorn Forest
+548	Petilil	meadow,forest	common	BW: Pinwheel Forest; SM: Melemele Meadow
+549	Lilligant	meadow,forest	uncommon	BW: Abundant Shrine, Lostlorn Forest
+550	Basculin	lake	common	BW: Striaton City, Route 1 (surfing/fishing)
+551	Sandile	desert	common	BW: Desert Resort, Relic Castle; SM: Haina Desert
+552	Krokorok	desert	uncommon	BW: Relic Castle; USUM: Haina Desert
+553	Krookodile	desert	rare	no wild encounter; evolution of Krokorok
+554	Darumaka	desert,volcano	uncommon	BW: Desert Resort, Route 4
+555	Darmanitan	desert,volcano	rare	ORAS: Mirage spots; evolution of Darumaka
+556	Maractus	desert	uncommon	BW: Desert Resort
+557	Dwebble	desert,rocks	common	BW: Desert Resort; XY: Route 8 rocks
+558	Crustle	desert,sea	uncommon	BW: Route 18; B2W2: Seaside Cave
+559	Scraggy	desert,ruins	common	BW: Desert Resort, Route 4
+560	Scrafty	desert,ruins	uncommon	B2W2: P2 Laboratory, Route 18
+561	Sigilyph	desert,ruins	uncommon	BW: Desert Resort (ruins)
+562	Yamask	ruins,desert	common	BW: Relic Castle
+563	Cofagrigus	ruins,desert	uncommon	BW: Relic Castle
+564	Tirtouga	sea	rare	fossil
+565	Carracosta	sea	rare	fossil evolution
+566	Archen	rocks	rare	fossil
+567	Archeops	rocks	rare	fossil evolution
+568	Trubbish	ruins	common	BW: Route 5, Route 16; XY: Lost Hotel
+569	Garbodor	ruins	uncommon	BW: Route 9; XY: Lost Hotel
+570	Zorua	ruins,forest	rare	gift (BW: Castelia City); USUM: Route 1 (SOS)
+571	Zoroark	forest,ruins	rare	BW: Lostlorn Forest; XY: Pokemon Village
+572	Minccino	meadow	common	BW: Route 5, Route 16
+573	Cinccino	meadow	uncommon	BW: Route 9, Route 16
+574	Gothita	ruins,shrine	uncommon	BW: Route 5, Route 16 (White)
+575	Gothorita	ruins,shrine	uncommon	BW: Route 9; B2W2: Strange House
+576	Gothitelle	ruins,shrine	rare	BW: Route 9 (rustling grass)
+577	Solosis	ruins,shrine	uncommon	BW: Route 5, Route 16 (Black)
+578	Duosion	ruins,shrine	uncommon	BW: Route 9; B2W2: Strange House
+579	Reuniclus	ruins,shrine	rare	BW: Route 9 (rustling grass)
+580	Ducklett	lake,sea	common	BW: Driftveil Drawbridge shadows; XY: Route 7
+581	Swanna	lake,sea	uncommon	BW: Marvelous Bridge
+582	Vanillite	ice,icecave	common	BW: Cold Storage (winter), Dragonspiral Tower; XY: Frost Cavern
+583	Vanillish	ice	uncommon	BW: Dragonspiral Tower; SM: Mount Lanakila
+584	Vanilluxe	ice	rare	B2W2: Giant Chasm; USUM: Mount Lanakila
+585	Deerling	meadow,forest	common	BW: Route 6-7
+586	Sawsbuck	meadow,forest	uncommon	BW: Dragonspiral Tower outside
+587	Emolga	forest,meadow	common	BW: Route 5-7 (trees, grass)
+588	Karrablast	forest	uncommon	BW: Route 6, Route 11
+589	Escavalier	forest	rare	no wild encounter; evolution of Karrablast (trade)
+590	Foongus	forest,meadow	common	BW: Route 6-7 (fake items)
+591	Amoonguss	forest,meadow	uncommon	BW: Route 10-11
+592	Frillish	sea	common	BW: Route 4, Route 17-18 (surfing)
+593	Jellicent	sea	uncommon	BW: Route 17-18
+594	Alomomola	sea	uncommon	BW: Route 17-18 (rippling water)
+595	Joltik	cave	common	BW: Chargestone Cave
+596	Galvantula	cave	uncommon	XY: Friend Safari; evolution of Joltik (Chargestone Cave)
+597	Ferroseed	cave	common	BW: Chargestone Cave; XY: Glittering Cave
+598	Ferrothorn	cave,forest	uncommon	no wild encounter; evolution of Ferroseed
+599	Klink	cave	uncommon	BW: Chargestone Cave, P2 Laboratory
+600	Klang	cave	uncommon	B2W2: P2 Laboratory
+601	Klinklang	cave	rare	B2W2: P2 Laboratory (rustling)
+602	Tynamo	cave,sea	uncommon	BW: Chargestone Cave; B2W2: Seaside Cave
+603	Eelektrik	cave,sea	uncommon	B2W2: Seaside Cave
+604	Eelektross	cave,sea	rare	SM: Poni Grove (SOS); evolution of Eelektrik
+605	Elgyem	shrine,ruins	uncommon	BW: Celestial Tower; USUM: Mount Hokulani
+606	Beheeyem	shrine,ruins	uncommon	BW: Route 14 (rustling)
+607	Litwick	shrine	common	BW: Celestial Tower; SM: Hau'oli Cemetery; XY: Lost Hotel
+608	Lampent	shrine	uncommon	XY: Friend Safari; evolution of Litwick
+609	Chandelure	shrine	rare	no wild encounter; evolution of Lampent
+610	Axew	cave	rare	BW: Mistralton Cave; SM: Mount Hokulani
+611	Fraxure	cave	rare	BW: Victory Road
+612	Haxorus	cave	rare	B2W2: Nature Sanctuary
+613	Cubchoo	ice,icecave	common	BW: Twist Mountain (winter), Route 7; XY: Frost Cavern
+614	Beartic	ice,icecave	uncommon	BW: Dragonspiral Tower; XY: Frost Cavern
+615	Cryogonal	icecave	rare	BW: Twist Mountain; XY: Frost Cavern
+616	Shelmet	lake,forest	common	BW: Moor of Icirrus, Route 8
+617	Accelgor	lake,forest	rare	no wild encounter; evolution of Shelmet (trade)
+618	Stunfisk	lake	uncommon	BW: Moor of Icirrus puddles; XY: Route 14 swamp
+619	Mienfoo	rocks,meadow	common	BW: Route 14, Dragonspiral Tower
+620	Mienshao	rocks,meadow	uncommon	BW: Route 14
+621	Druddigon	cave,rocks	rare	BW: Dragonspiral Tower; XY: Victory Road
+622	Golett	ruins,shrine	uncommon	BW: Dragonspiral Tower; USUM: Haina Desert ruins
+623	Golurk	ruins,shrine	uncommon	B2W2: Dragonspiral Tower, Victory Road
+624	Pawniard	ruins,rocks	uncommon	BW: Route 9; XY: Lost Hotel
+625	Bisharp	ruins,rocks	rare	BW: Route 11 (rustling)
+626	Bouffalant	meadow	uncommon	BW: Route 10; B2W2: Route 23
+627	Rufflet	rocks,meadow	uncommon	BW: Route 10, Village Bridge; SM: Route 3 (cliffs)
+628	Braviary	rocks,meadow	rare	BW: Route 11; SM: Poni Plains
+629	Vullaby	rocks,desert	uncommon	BW: Route 10, Village Bridge; SM: Route 3
+630	Mandibuzz	rocks,desert	rare	BW: Route 11; SM: Poni Plains
+631	Heatmor	cave,volcano	uncommon	BW: Victory Road; B2W2: Twist Mountain
+632	Durant	cave	uncommon	BW: Victory Road; B2W2: Clay Tunnel
+633	Deino	cave	rare	BW: Victory Road; SM: Ten Carat Hill
+634	Zweilous	cave	rare	B2W2: Victory Road
+635	Hydreigon	cave,rocks	rare	XY: Victory Road
+636	Larvesta	forest,desert	rare	gift egg (BW: Route 18); USUM: Lush Jungle (SOS)
+637	Volcarona	desert,ruins	rare	BW: Relic Castle (one-time)
+638	Cobalion		never	legendary
+639	Terrakion		never	legendary
+640	Virizion		never	legendary
+641	Tornadus		never	legendary
+642	Thundurus		never	legendary
+643	Reshiram		never	legendary
+644	Zekrom		never	legendary
+645	Landorus		never	legendary
+646	Kyurem		never	legendary
+647	Keldeo		never	mythical
+648	Meloetta		never	mythical
+649	Genesect		never	mythical
+650	Chespin	forest	rare	starter
+651	Quilladin	forest	rare	starter evolution
+652	Chesnaught	forest	rare	starter evolution
+653	Fennekin	forest,volcano	rare	starter
+654	Braixen	forest,volcano	rare	starter evolution
+655	Delphox	forest,shrine	rare	starter evolution
+656	Froakie	lake	rare	starter
+657	Frogadier	lake	rare	starter evolution
+658	Greninja	lake,forest	rare	starter evolution
+659	Bunnelby	meadow	common	XY: Route 2-5
+660	Diggersby	meadow	uncommon	XY: Route 22
+661	Fletchling	meadow,forest	common	XY: Route 2-3, Santalune Forest
+662	Fletchinder	meadow,volcano	uncommon	SM: Route 8, Wela Volcano Park
+663	Talonflame	meadow,volcano	rare	SM: Poni Gauntlet (SOS); evolution of Fletchinder
+664	Scatterbug	meadow,forest	common	XY: Route 2, Santalune Forest
+665	Spewpa	meadow,forest	common	XY: Route 2 (via Scatterbug)
+666	Vivillon	meadow	uncommon	XY: Friend Safari; evolution of Spewpa
+667	Litleo	meadow	uncommon	XY: Route 22
+668	Pyroar	meadow	uncommon	XY: Friend Safari; USUM: Poni Plains (SOS)
+669	Flabébé	meadow	common	XY: Route 4, Route 7 flowers; USUM: Melemele Meadow
+670	Floette	meadow	uncommon	USUM: Ula'ula Meadow, Poni Meadow
+671	Florges	meadow,shrine	rare	no wild encounter; evolution of Floette
+672	Skiddo	meadow,rocks	uncommon	XY: Route 5
+673	Gogoat	meadow,rocks	uncommon	XY: Friend Safari; evolution of Skiddo
+674	Pancham	forest,meadow	uncommon	XY: Route 5; SM: Route 10-11
+675	Pangoro	forest,meadow	uncommon	SM: Route 10-11 (SOS)
+676	Furfrou	meadow	uncommon	XY: Route 5; USUM: Hau'oli City
+677	Espurr	ruins	uncommon	XY: Route 6
+678	Meowstic	ruins,shrine	uncommon	no wild encounter; evolution of Espurr
+679	Honedge	shrine,ruins	uncommon	XY: Route 6 (Parfum Palace avenue); SM: Akala Outskirts
+680	Doublade	shrine,ruins	uncommon	no wild encounter; evolution of Honedge
+681	Aegislash	shrine,ruins	rare	no wild encounter; evolution of Doublade
+682	Spritzee	meadow,shrine	uncommon	XY: Route 7 (Y version)
+683	Aromatisse	meadow,shrine	uncommon	no wild encounter; evolution of Spritzee
+684	Swirlix	meadow,shrine	uncommon	XY: Route 7 (X version)
+685	Slurpuff	meadow,shrine	uncommon	no wild encounter; evolution of Swirlix
+686	Inkay	sea	uncommon	XY: Route 8, Azure Bay; USUM: Poni Wilds
+687	Malamar	sea	uncommon	no wild encounter; evolution of Inkay
+688	Binacle	sea	common	XY: Route 8, Route 12 rocks, Azure Bay
+689	Barbaracle	sea	uncommon	XY: Friend Safari; evolution of Binacle
+690	Skrelp	sea	uncommon	XY: Route 8, Cyllage City (fishing, Y)
+691	Dragalge	sea	uncommon	XY: Route 8; USUM: Poni Breaker Coast
+692	Clauncher	sea	uncommon	XY: Route 8, Cyllage City (fishing, X)
+693	Clawitzer	sea	uncommon	XY: Route 8; USUM: Poni Breaker Coast
+694	Helioptile	desert	common	XY: Route 9 (Glittering Cave approach)
+695	Heliolisk	desert	uncommon	USUM: Ultra Space Wilds; evolution of Helioptile
+696	Tyrunt	rocks	rare	fossil (XY: Glittering Cave)
+697	Tyrantrum	rocks	rare	fossil evolution
+698	Amaura	ice	rare	fossil (XY: Glittering Cave)
+699	Aurorus	ice	rare	fossil evolution
+700	Sylveon	shrine,meadow	rare	no wild encounter; evolution of Eevee
+701	Hawlucha	rocks,forest	uncommon	XY: Route 10 trees; USUM: Route 2-3
+702	Dedenne	forest	uncommon	XY: Route 11; USUM: Blush Mountain
+703	Carbink	cave,shrine	rare	XY: Reflection Cave; SM: Ten Carat Hill
+704	Goomy	lake,forest	rare	XY: Route 14 swamp; SM: Lush Jungle
+705	Sliggoo	lake,forest	rare	XY: Route 19; SM: Exeggutor Island (SOS)
+706	Goodra	lake	rare	no wild encounter; evolution of Sliggoo
+707	Klefki	ruins	uncommon	XY: Lost Hotel, Route 15-16; SM: Royal Avenue
+708	Phantump	shrine,forest	uncommon	XY: Route 16; SM: Memorial Hill
+709	Trevenant	shrine,forest	uncommon	XY: Route 20 (Winding Woods)
+710	Pumpkaboo	shrine,forest	uncommon	XY: Route 16 (pumpkin patch)
+711	Gourgeist	shrine,forest	uncommon	no wild encounter; evolution of Pumpkaboo
+712	Bergmite	icecave,ice	common	XY: Frost Cavern
+713	Avalugg	icecave,ice	uncommon	no wild encounter; evolution of Bergmite
+714	Noibat	cave	uncommon	XY: Terminus Cave; USUM: Verdant Cavern
+715	Noivern	cave	rare	USUM: Resolution Cave
+716	Xerneas		never	legendary
+717	Yveltal		never	legendary
+718	Zygarde		never	legendary
+719	Diancie		never	mythical
+720	Hoopa		never	mythical
+721	Volcanion		never	mythical
+722	Rowlet	forest	rare	starter
+723	Dartrix	forest	rare	starter evolution
+724	Decidueye	forest,shrine	rare	starter evolution
+725	Litten	volcano	rare	starter
+726	Torracat	volcano	rare	starter evolution
+727	Incineroar	volcano	rare	starter evolution
+728	Popplio	sea,lake	rare	starter
+729	Brionne	sea,lake	rare	starter evolution
+730	Primarina	sea,lake	rare	starter evolution
+731	Pikipek	forest	common	SM: Route 1, Route 4-6
+732	Trumbeak	forest	uncommon	SM: Route 8, Lush Jungle
+733	Toucannon	forest	uncommon	USUM: Poni Grove, Route 11
+734	Yungoos	meadow,ruins	common	SM: Route 1-2 (day)
+735	Gumshoos	meadow,ruins	uncommon	SM: Route 10, Route 15-17 (day)
+736	Grubbin	forest,meadow	common	SM: Route 1, Route 4-6
+737	Charjabug	meadow	uncommon	SM: Blush Mountain (power plant)
+738	Vikavolt	forest	rare	USUM: Blush Mountain (SOS)
+739	Crabrawler	lake,sea	common	SM: berry piles, Route 2-5
+740	Crabominable	ice	uncommon	no wild encounter; evolution of Crabrawler (Mount Lanakila)
+741	Oricorio	meadow	uncommon	SM: Melemele Meadow, Ula'ula Meadow, Poni Meadow
+742	Cutiefly	meadow	common	SM: Melemele Meadow, Route 2-3
+743	Ribombee	meadow	uncommon	SM: Ula'ula Meadow, Poni Meadow
+744	Rockruff	rocks,cave	uncommon	SM: Ten Carat Hill
+745	Lycanroc	rocks	uncommon	SM: Vast Poni Canyon
+746	Wishiwashi	sea,lake	common	SM: Route 7-9 (fishing), Brooklet Hill
+747	Mareanie	sea	common	SM: Route 9, Melemele Sea
+748	Toxapex	sea	uncommon	no wild encounter; evolution of Mareanie
+749	Mudbray	meadow	common	SM: Paniola Ranch, Route 4-6
+750	Mudsdale	meadow	uncommon	SM: Poni Plains; USUM: Route 12
+751	Dewpider	lake	common	SM: Brooklet Hill
+752	Araquanid	lake	uncommon	SM: Malie Garden (SOS)
+753	Fomantis	forest,meadow	common	SM: Route 5, Lush Jungle
+754	Lurantis	forest	uncommon	USUM: Heahea Beach (SOS); evolution of Fomantis
+755	Morelull	forest,shrine	common	SM: Brooklet Hill, Lush Jungle (night)
+756	Shiinotic	forest,shrine	uncommon	USUM: Route 11
+757	Salandit	volcano	uncommon	SM: Wela Volcano Park, Route 8
+758	Salazzle	volcano	rare	USUM: Wela Volcano Park (SOS)
+759	Stufful	forest,meadow	uncommon	SM: Akala Outskirts, Route 8
+760	Bewear	forest,meadow	rare	SM: Poni Gauntlet
+761	Bounsweet	forest	common	SM: Route 5, Lush Jungle
+762	Steenee	forest	uncommon	USUM: Lush Jungle
+763	Tsareena	forest	rare	no wild encounter; evolution of Steenee
+764	Comfey	forest,shrine	uncommon	SM: Lush Jungle
+765	Oranguru	forest,shrine	uncommon	SM: Lush Jungle (Moon)
+766	Passimian	forest	uncommon	SM: Lush Jungle (Sun)
+767	Wimpod	sea,cave	uncommon	SM: Route 8, Poni Breaker Coast
+768	Golisopod	sea,cave	rare	no wild encounter; evolution of Wimpod
+769	Sandygast	desert,sea	uncommon	SM: Hano Beach sand
+770	Palossand	desert,sea	uncommon	no wild encounter; evolution of Sandygast
+771	Pyukumuku	sea	uncommon	SM: Route 7, Hano Beach
+772	Type: Null		never	Type: Null (gift, special)
+773	Silvally		never	evolution of Type: Null
+774	Minior	rocks,shrine	uncommon	SM: Mount Hokulani
+775	Komala	forest	uncommon	SM: Route 11
+776	Turtonator	volcano	rare	SM: Blush Mountain (Sun)
+777	Togedemaru	rocks	uncommon	SM: Blush Mountain power plant
+778	Mimikyu	ruins,shrine	rare	SM: Thrifty Megamart (abandoned site)
+779	Bruxish	sea,lake	uncommon	SM: Route 13-15 (fishing)
+780	Drampa	rocks,ice	rare	SM: Mount Lanakila
+781	Dhelmise	sea	rare	SM: Seafolk Village (fishing, low rate)
+782	Jangmo-o	rocks	rare	SM: Vast Poni Canyon
+783	Hakamo-o	rocks	rare	SM: Vast Poni Canyon
+784	Kommo-o	rocks	rare	SM: Vast Poni Canyon (SOS)
+785	Tapu Koko		never	legendary (Tapu)
+786	Tapu Lele		never	legendary (Tapu)
+787	Tapu Bulu		never	legendary (Tapu)
+788	Tapu Fini		never	legendary (Tapu)
+789	Cosmog		never	legendary
+790	Cosmoem		never	legendary
+791	Solgaleo		never	legendary
+792	Lunala		never	legendary
+793	Nihilego		never	Ultra Beast
+794	Buzzwole		never	Ultra Beast
+795	Pheromosa		never	Ultra Beast
+796	Xurkitree		never	Ultra Beast
+797	Celesteela		never	Ultra Beast
+798	Kartana		never	Ultra Beast
+799	Guzzlord		never	Ultra Beast
+800	Necrozma		never	legendary
+801	Magearna		never	mythical
+802	Marshadow		never	mythical
+803	Poipole		never	Ultra Beast
+804	Naganadel		never	Ultra Beast
+805	Stakataka		never	Ultra Beast
+806	Blacephalon		never	Ultra Beast
+807	Zeraora		never	mythical

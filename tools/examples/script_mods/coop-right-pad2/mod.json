@@ -1,0 +1,11 @@
+{
+  "id": "coop-right-pad2",
+  "name": "Co-op: the right Pokemon answers to controller 2",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the battle.controller hook (0.9.0 co-op start): in a double battle the right-hand Pokemon's command is chosen with controller 2, the left one with controller 1.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

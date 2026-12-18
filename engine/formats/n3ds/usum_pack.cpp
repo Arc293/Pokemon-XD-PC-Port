@@ -203,6 +203,7 @@ RowOut build_row(Ctx& c, int nat, int standin, int rec, int pkx_row, std::vector
   while (wl.size() < 20) { wl.push_back(0); wd.push_back(0); }
   row.set("waza.level", jints(wl));
   row.set("waza.dataId", jints(wd));
+  row.set("kowaza", jints({0, 0, 0, 0, 0, 0, 0, 0}));
   row.set("pkxDataId", Json(pkx_row));
   r.row = row;
   Json rep = Json::object();

@@ -1,0 +1,11 @@
+{
+  "id": "additive-room-example",
+  "name": "Additive Room Example",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example: adds a door and a host with a look of their own to Agate Village and a small room behind the door, without changing anything of the town. Can be switched on in a game that is going.",
+  "game": "GXXE01",
+  "label_namespace": "example.additive",
+  "applies": "place",
+  "scripts": true
+}

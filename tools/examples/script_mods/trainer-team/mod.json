@@ -1,0 +1,11 @@
+{
+  "id": "trainer-team",
+  "name": "A trainer's team made by a script",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of set_trainer_team: in battle 225 the opponent fights with three Pokemon the script describes (species, level, held item, moves, nature, ability, IVs / EVs) instead of the ones in the game's data. XD only.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

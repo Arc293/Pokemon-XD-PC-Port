@@ -1,0 +1,11 @@
+{
+  "id": "script-power",
+  "name": "Script power demo",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the saved numbers, a currency, pages, a pick, a shop, a field-menu entry, saving from a script, numbers in messages and rules / table changes for one battle. Everything is driven by story functions (the dev menu's lua action) so a test can run it.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

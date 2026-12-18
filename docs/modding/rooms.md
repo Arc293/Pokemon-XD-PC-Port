@@ -99,6 +99,7 @@ any other way is refused the same way: it never reaches the game's loading code.
   PNG pictures only (docs/modding/room-format.md "Your own models"). Collision from the model's mesh (`"collide": "mesh"`) works for your own models only, not for a piece of the game.
 - Animated pieces (doors, flickering lights) of the game are not copied as animated. Your own models can have **flowing water**: `"scroll"` on the piece
   slides one material's picture for ever (room-format.md "Moving water", needs 0.9.13; example `tools/examples/room_scroll`).
+- **Memory.** The game keeps everything of a room (the room, every person and their models, music, effects) in one fixed memory area of about 18 MB, like the GameCube. There is no fixed number of people: what counts is how big their models are (Ultra Sun / Ultra Moon models are bigger than the disc's own). Fifteen or more people with big models can fill it. The port then still works (saving, loading and walking go on; it logs `[heap] the game's heap 3 has no free block ...` and uses the PC's memory for those pieces), but a room that fills the area is close to what the game can hold, so plan for fewer, or lighter, people. (Before 0.9.14 a save in such a room could crash.)
 - A `shape` builds flat floors with straight walls of one height (lower on the camera's side if you like); no stairs or second floors yet (a ramp of your own glTF model can be walked up). All walls of a room share one set of bands.
 
 ## Changing a room of the game

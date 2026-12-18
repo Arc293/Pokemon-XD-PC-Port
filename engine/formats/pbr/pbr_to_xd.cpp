@@ -524,6 +524,17 @@ bool keep_motions = std::getenv("PBR_KEEP_MOTIONS") == nullptr || std::getenv("P
 void set_keep_motions(bool on) { keep_motions = on; }
 bool keep_motions_on() { return keep_motions; }
 
+double flat_piece_lift(const std::vector<sdr::Material>& materials) {
+  std::map<int, int> grey;
+  for (const auto& pm0 : materials) {
+    if (pm0.layers.empty() || !pm0.layers[0].uv || pm0.layers[0].texture < 0) continue;
+    if (pm0.diffuse[0] == pm0.diffuse[1] && pm0.diffuse[1] == pm0.diffuse[2]) grey[pm0.diffuse[0]]++;
+  }
+  int best = 0, best_n = 0;
+  for (auto& kv : grey) if (kv.second > best_n || (kv.second == best_n && kv.first > best)) { best = kv.first; best_n = kv.second; }
+  return (best >= 128 && best < 255) ? std::min(1.5, 255.0 / (double)best) : 1.0;
+}
+
 namespace {
 
 std::optional<ConvertOut> convert_pass(const sdr::Sdr& sdr, const Pkx& xd_pkx, const Model& xd_model, double step, const Logger& log,
@@ -684,6 +695,7 @@ std::optional<ConvertOut> convert_pass(const sdr::Sdr& sdr, const Pkx& xd_pkx, c
   std::map<std::string, int> dimmed_cache;
   std::map<int, int> mattes;
   const std::vector<uint8_t> pe_glow = {0x19, 0x00, 0x00, 0x00, 0x01, 0x04, 0x01, 0x05, 0x03, 0x07, 0x00, 0x07};
+  const double flat_lift = flat_piece_lift(sdr.materials);
   for (size_t mi = 0; mi < sdr.materials.size(); mi++) {
     const auto& pm = sdr.materials[mi];
     Material ma;
@@ -918,6 +930,8 @@ std::optional<ConvertOut> convert_pass(const sdr::Sdr& sdr, const Pkx& xd_pkx, c
       ma.rendermode = 0x2005;
       ma.ambient = {(double)pm.ambient[0], (double)pm.ambient[1], (double)pm.ambient[2], (double)pm.ambient[3]};
       ma.diffuse = {(double)pm.diffuse[0], (double)pm.diffuse[1], (double)pm.diffuse[2], (double)pm.diffuse[3]};
+      if (flat_lift > 1.0)
+        for (int k = 0; k < 3; k++) ma.diffuse[k] = (double)std::min<long long>(255, pyround_i((double)pm.diffuse[k] * flat_lift));
       int lo = std::min({(int)pm.ambient[0], (int)pm.ambient[1], (int)pm.ambient[2]}), hi = std::max({(int)pm.ambient[0], (int)pm.ambient[1], (int)pm.ambient[2]});
       if (pm.diffuse[0] == 0 && pm.diffuse[1] == 0 && pm.diffuse[2] == 0 && hi - lo >= 64) {
         ma.diffuse = {(double)pm.ambient[0], (double)pm.ambient[1], (double)pm.ambient[2], (double)pm.diffuse[3]};

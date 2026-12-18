@@ -66,6 +66,8 @@ Do include: `mod.json`, your `data/*.json`, your `scripts/*.luau`, your own new 
 
    - `needs_port`: the oldest version of the port your mod works with. An older port refuses the mod with a plain sentence ("This
      mod needs Pokemon XD PC 0.9.0 or newer"). Use it when you use something new (a make script, New Game choices, a new hook).
+   - `needs_rules`: the rule set(s) your mod is made for, e.g. `"needs_rules": ["gen4"]` (`xd`, `gen4`, `gen5`, `gen6`, `gen7`). If a player
+     switches the mod on and picks different rules at New Game, the screen shows a plain warning. It never blocks anything.
    - `homepage`, `license`, `tags`: shown to players; the checker only checks they are text.
 
    - Choose `applies` honestly: `any_time` (only looks and sound), `restart`, `place` (a mod that ONLY adds a place: new rooms with their
@@ -348,6 +350,7 @@ More optional `mod.json` fields (all work with `requires`, `conflicts`, `after`,
 | `"only_with": ["a", "b"]` | A compatibility patch: used only when **all** of these are on. Otherwise it is skipped quietly. It also goes after them. |
 | `"links": {"x": "https://.../x.update.json"}` | Where a missing mod named above can be downloaded (through the same asking and checks as an update). |
 | `"needs_assets": ["gen57_pack"]`, `"recommends_assets": ["usum_models"]` | The player's own extra assets the mod needs, or only works best with. See "Mods that need the player's own assets" below. |
+| `"needs_rules": ["gen4"]` | The rule set(s) the mod is made for: `xd` (the original game), `gen4`, `gen5`, `gen6`, `gen7`. When a player switches the mod on at New Game and picks another rule set, the screen shows a plain warning line ("The mod ... is made for the Gen 4 rules, but this playthrough uses the XD original rules. It may not work as it should."). It is **only a warning**: nothing is blocked and the mod is still used. Leave it out if the mod works with any rules. |
 
 When a player turns a mod on, the launcher turns on its requirements too, **puts the whole list in a working order** (a topological
 sort: requirements and `after` first, `before` honoured, `only_with` patches after what they patch, then `priority`, then the

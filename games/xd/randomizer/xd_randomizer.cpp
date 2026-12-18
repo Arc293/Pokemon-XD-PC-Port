@@ -2834,10 +2834,12 @@ bool GenerateMoreShadows(const em::DataCatalog& catalog, const em::EntryReader& 
   std::vector<std::string> names(trainerCount);
   for (uint32_t i = 0; i < trainerCount; i++) names[i] = t.Name("story_trainer", i);
   std::set<uint32_t> fought;
+  std::map<uint32_t, std::string> foughtIn;
   for (uint32_t b = 0; b < t.Count("fight_encount_data"); b++) {
     for (uint32_t side = 0; side < 4; side++) {
       const uint32_t id = t.Get("fight_encount_data", b, "trainerId", side);
       if (t.Get("fight_encount_data", b, "deckGroup", side) == 1 && id > 0 && id < trainerCount && t.Get("fight_encount_data", b, "fightKind") == 2) fought.insert(id);
+      if (t.Get("fight_encount_data", b, "deckGroup", side) == 1 && id > 0 && id < trainerCount) foughtIn[id] += " " + std::to_string(b) + "/k" + std::to_string(t.Get("fight_encount_data", b, "fightKind"));
     }
   }
   std::map<uint32_t, int> entryUses;
@@ -2871,7 +2873,7 @@ bool GenerateMoreShadows(const em::DataCatalog& catalog, const em::EntryReader& 
     return lv;
   };
   auto say = [&](uint32_t tr, const char* reason) {
-    if (why) std::fprintf(stderr, "[more shadows why] %-14s best level %2u: %s\n", names[tr].c_str(), bestOf(tr), reason);
+    if (why) std::fprintf(stderr, "[more shadows why] %-14s best level %2u: %s (battles:%s)\n", names[tr].c_str(), bestOf(tr), reason, foughtIn[tr].c_str());
   };
   for (uint32_t tr = 1; tr < trainerCount; tr++) {
     const std::string& nm = names[tr];

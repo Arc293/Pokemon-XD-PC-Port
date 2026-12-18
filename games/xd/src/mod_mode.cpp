@@ -1,3 +1,4 @@
+#include "mod_sound.h"
 #include "xd_mod_mode.h"
 
 #include "xd_playthrough.h"
@@ -170,6 +171,7 @@ bool Leave() {
   if (Active().empty()) return false;
   std::fprintf(stderr, "[mode] leaving the mode \"%s\": starting again on the player's own save\n", Active().c_str());
   SetEnv("XD_MOD_MODE", nullptr);
+  xd::modsound::StopAll("the mode was left");
   xd::picker::SetForRestart(xd::picker::Intent::Title);
   xd::pt::RestartNow("leaving a mod's mode");
   return true;

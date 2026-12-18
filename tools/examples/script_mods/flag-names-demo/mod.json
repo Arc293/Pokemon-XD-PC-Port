@@ -1,0 +1,11 @@
+{
+  "id": "flag-names-demo",
+  "name": "Flag names demo",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the names of the game's own story flags, including the auto-made ones (they are guesses: read their meaning with xd_data_mods <disc> --names flag_auto). Writes lines to the log and changes nothing.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

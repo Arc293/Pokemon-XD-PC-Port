@@ -204,6 +204,11 @@ std::string RulesLine() {
   std::string t = std::string(Enhanced() ? Tr("Enhanced") : Tr("Faithful")) + " - " + rp::RuleSetValue();
   return t;
 }
+std::string RulesWarning() { return xd::pt::NeedsRulesWarning(s.defaults.mods, s.choice.ruleSet); }
+std::string ModRulesWarning(int mi) {
+  const std::vector<xd::pt::ModChoice> one(1, s.defaults.mods[static_cast<size_t>(mi)]);
+  return xd::pt::NeedsRulesWarning(one, s.choice.ruleSet);
+}
 std::string PokemonLine() { return rp::PokemonValue() + " - " + StarterShort(); }
 std::string ChallengesLine() {
   std::vector<std::string> on;
@@ -363,12 +368,15 @@ std::vector<NR> RowsOf(int page) {
     };
     v.push_back(from);
     v.push_back(Link(Tr("Rules"), RulesLine(), kRules, Tr("How the game plays (Faithful or Enhanced), the battle rules, speed-ups, Exp. Share and PC boxes. A: open.")));
+    v.back().why = RulesWarning();
     v.push_back(Link(Tr("Pokemon"), PokemonLine(), kPokemon, Tr("Which Pokemon exist, your starter, more Shadow Pokemon, shiny odds and the randomizer. A: open.")));
     v.push_back(Link(Tr("Challenges"), ChallengesLine(), kChallenges, Tr("Nuzlocke rules, level caps and no items in battle. A: open.")));
     v.push_back(Link(Tr("Looks"), LooksLine(), kLooks, Tr("How the Pokemon look: the game's own models or the ones you made. Looks only, never a battle. A: open.")));
     v.push_back(Link(Tr("Extras"), ExtrasLine(), kExtras, Tr("The speedrun timer and the mods kept with this playthrough. A: open.")));
+    v.back().why = RulesWarning();
     NR start;
     start.label = Tr("START");
+    start.why = RulesWarning();
     start.start = true;
     start.desc = PresetShown() + ": " + Shown(engine::playthrough::DisplayLabel(Chosen())) + ". " + Tr("A: see your playthrough, then begin.");
     v.push_back(start);
@@ -384,6 +392,7 @@ std::vector<NR> RowsOf(int page) {
       n.desc = std::string(rp::tx::RuleSetInfo(s.choice.ruleSet)) +
                (rp::tx::RuleSetExpShare(s.choice.ruleSet)[0] != '\0' ? std::string(" ") + rp::tx::RuleSetExpShare(s.choice.ruleSet) : std::string()) +
                (s.choice.ruleSet == "gen5" || s.choice.ruleSet == "gen6" || s.choice.ruleSet == "gen7" ? std::string(" ") + Tr("The Pokemon also learn their moves by level as in that generation.") : std::string());
+      n.why = RulesWarning();
       if (xgRules) {
         n.grey = true, n.why = rp::Gen4Why();
       } else {
@@ -748,6 +757,7 @@ std::vector<NR> RowsOf(int page) {
       NR n = FromS({Kind::Mod, nullptr, mi});
       n.label = s.defaults.mods[static_cast<size_t>(mi)].name;
       if (const char* xg = xd::xg::Off(xd::xg::Feature::Mods)) n.grey = true, n.why = Tr(xg), n.act = nullptr;
+      else n.why = ModRulesWarning(mi);
       v.push_back(n);
       if (!s.defaults.mods[static_cast<size_t>(mi)].on) continue;
       for (int c = 0; c < static_cast<int>(s.defaults.mods[static_cast<size_t>(mi)].choices.size()); c++) {
@@ -1131,6 +1141,11 @@ void FillSummary() {
   Button(L.change, L.changeCursor, L.changeText, kSChange, Tr("CHANGE"), 336, g.summaryOnChange);
   std::string notes;
   if (s.starterChoose != 0 && StarterBlockedWhy().empty()) notes += Tr("Choosing your starter marks this playthrough \"cheats used\".");
+  if (const std::string rulesWarning = RulesWarning(); !rulesWarning.empty()) {
+    notes += (notes.empty() ? "" : " ") + rulesWarning;
+    static std::string sLogged;
+    if (sLogged != rulesWarning) sLogged = rulesWarning, std::fprintf(stderr, "[new game page] mod rules warning: %s\n", rulesWarning.c_str());
+  }
   if (xd::pt::NeedsRestart(setup)) notes += (notes.empty() ? "" : " ") + std::string(Tr("The game starts again once for this setup: then choose NEW GAME again."));
   FillDesc(notes, Shown(engine::playthrough::DisplayLabel(setup)) + (s.defaults.restarted ? ". " + RowInfo({Kind::Start}) : std::string()));
 }

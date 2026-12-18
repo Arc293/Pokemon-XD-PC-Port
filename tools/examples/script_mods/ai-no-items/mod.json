@@ -1,0 +1,11 @@
+{
+  "id": "ai-no-items",
+  "name": "The AI never uses items or switches",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the trainer AI's two yes/no questions (battle.ai_item, battle.ai_switch): this mod vetoes both, so trainers only attack. Logs each question.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

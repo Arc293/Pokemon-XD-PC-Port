@@ -1,0 +1,9 @@
+{
+  "replace_people": true,
+  "people": [
+    { "name": "desk_clerk", "model": 80, "x": 0, "y": 0, "z": -28.1, "angle": 0, "solid": true, "talk": "desk_clerk_talk", "behavior": "stand", "talk_through_walls": true, "talk_start": 1, "look_at_hero": true, "blend": false, "motion": 10 },
+    { "name": "prize_clerk", "model": 123, "x": -61, "y": 0, "z": -26.1, "angle": 0, "solid": true, "talk": "prize_clerk_talk", "behavior": "stand", "talk_through_walls": true },
+    { "name": "hooh_man", "model": 87, "x": 52, "y": 0, "z": -6, "angle": 0, "solid": true, "talk": "hooh_man_talk", "behavior": "stand", "look_at_hero": true }
+  ],
+  "music": { "like": "D2_pc_1F" }
+}

@@ -1,0 +1,9 @@
+{
+  "format": "xd-room", "version": 1,
+  "name": "creek_room",
+  "comment": "A creek across the room. parts/creek.glb has four materials: water (a picture of waves), pool (the same picture, still), bank (a picture of pebbles) and grass (a flat colour). Only the water flows: scroll gives the speed in picture widths a second, [across, along].",
+  "base": "M3_houseA_1F",
+  "pieces": [
+    { "gltf": "parts/creek.glb", "at": [0, 0.3, 12], "scroll": { "water": [0, 0.5] } }
+  ]
+}

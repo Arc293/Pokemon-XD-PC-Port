@@ -1,0 +1,24 @@
+{
+  "replace_people": true,
+  "people": [
+    { "name": "referee", "model": 152, "x": -35, "y": 0, "z": -4, "angle": 90, "solid": true, "talk": "referee_talk", "behavior": "stand" },
+    { "name": "foe_1", "model": 85, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_1_talk", "behavior": "stand" },
+    { "name": "foe_2", "model": 21, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_2_talk", "behavior": "stand" },
+    { "name": "foe_3", "model": 161, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_3_talk", "behavior": "stand" },
+    { "name": "foe_4", "model": 163, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_4_talk", "behavior": "stand" },
+    { "name": "foe_5", "model": 206, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_5_talk", "behavior": "stand" },
+    { "name": "foe_6", "model": 135, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_6_talk", "behavior": "stand" },
+    { "name": "foe_7", "model": 109, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_7_talk", "behavior": "stand" },
+    { "name": "foe_8", "model": 129, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_8_talk", "behavior": "stand" },
+    { "name": "foe_9", "model": 11, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_9_talk", "behavior": "stand" },
+    { "name": "foe_10", "model": 13, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_10_talk", "behavior": "stand" },
+    { "name": "foe_11", "model": 5, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_11_talk", "behavior": "stand" },
+    { "name": "foe_12", "model": 180, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_12_talk", "behavior": "stand" },
+    { "name": "foe_13", "model": 54, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_13_talk", "behavior": "stand" },
+    { "name": "foe_14", "model": 81, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_14_talk", "behavior": "stand" },
+    { "name": "foe_15", "model": 83, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_15_talk", "behavior": "stand" },
+    { "name": "foe_16", "model": 173, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_16_talk", "behavior": "stand" },
+    { "name": "foe_17", "model": 98, "x": 0, "y": 0, "z": -36, "angle": 0, "solid": true, "visible": false, "talk": "foe_17_talk", "behavior": "stand" }
+  ],
+  "music": { "like": "D4_tower_1F_1" }
+}

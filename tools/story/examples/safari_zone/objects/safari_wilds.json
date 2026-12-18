@@ -1,0 +1,27 @@
+{
+ "replace_people": true,
+ "people": [],
+ "zones": [
+  {
+   "name": "back",
+   "area": {
+    "x": 850,
+    "y": 0,
+    "z": 0,
+    "radius": 18
+   }
+  },
+  {
+   "name": "to_icecave",
+   "area": {
+    "x": 650,
+    "y": 0,
+    "z": -690,
+    "radius": 12
+   }
+  }
+ ],
+ "music": {
+  "like": "M3_out"
+ }
+}

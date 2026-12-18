@@ -1,5 +1,6 @@
 #include "i18n.h"
 #include <port_photo.h>
+#include <port_fps.h>
 #include <port_freeze.h>
 #include <port_menu_music.h>
 #include <port_window_shot.h>
@@ -133,6 +134,9 @@ bool sWantShot = false, sWantReset = false, sWantExit = false;
 bool sPadAResumes = false;
 bool sRequested = false;
 bool sActive = false;
+bool sLiveByKey = false;
+bool sLiveKeyAllowed = true;
+bool sLiveStartedByKey = false;
 bool sLive = false;
 bool sLiveShown = false;
 AuroraViewOverride sLiveOverride{};
@@ -176,7 +180,7 @@ void ApplyInput(float dt) {
     roll += (keys[SDL_SCANCODE_Z] ? 1.f : 0.f) - (keys[SDL_SCANCODE_C] ? 1.f : 0.f);
   }
   int count = 0;
-  SDL_JoystickID* ids = SDL_GetGamepads(&count);
+  SDL_JoystickID* ids = sLiveStartedByKey ? nullptr : SDL_GetGamepads(&count);
   for (int i = 0; ids != nullptr && i < count; i++) {
     SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]);
     if (pad == nullptr) continue;
@@ -583,6 +587,7 @@ extern "C" {
 bool PortPhoto_Init(const char* appFolder, uint32_t (*progress)(void)) {
   const engine::settings::Registry& r = engine::settings::Global();
   sEnabled = r.Bool("video.photo_mode").Get();
+  sLiveByKey = sEnabled && r.Bool("video.photo_mode_live").Get();
   sProgress = progress;
   if (!sEnabled) {
     return false;
@@ -602,8 +607,8 @@ bool PortPhoto_Init(const char* appFolder, uint32_t (*progress)(void)) {
   LoadScript(std::getenv("XD_PHOTO_SCRIPT"));
   sStream = AuroraReadbackCreateStream();
   PortFreeze_Capture();
-  std::fprintf(stderr, "[photo] on: %s in the game window pauses the game for photos (%s)\n", sKeyName.c_str(),
-               U8(sFolder).c_str());
+  std::fprintf(stderr, "[photo] on: %s in the game window %s (%s)\n", sKeyName.c_str(),
+               sLiveByKey ? "switches the free camera on and off while the game plays" : "pauses the game for photos", U8(sFolder).c_str());
   return true;
 }
 
@@ -615,6 +620,12 @@ void PortPhoto_HandleEvent(const void* sdlEvent) {
     if (e->key.scancode == sKey) {
       if (sActive) {
         sWantExit = true;
+      } else if (sLiveByKey && sLiveKeyAllowed) {
+        PortPhoto_LiveSet(!sLive);
+        sLiveStartedByKey = sLive;
+        if (sLive) {
+          PortVideo_Notice(Fmt(Tr("Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it"), sKeyName.c_str()).c_str(), 6.0);
+        }
       } else {
         sRequested = !sRequested;
       }
@@ -622,7 +633,10 @@ void PortPhoto_HandleEvent(const void* sdlEvent) {
     }
     if (!sActive && !sLive) return;
     switch (e->key.scancode) {
-    case SDL_SCANCODE_ESCAPE: if (sActive) sWantExit = true; break;
+    case SDL_SCANCODE_ESCAPE:
+      if (sActive) sWantExit = true;
+      else if (sLiveStartedByKey) PortPhoto_LiveSet(false);
+      break;
     case SDL_SCANCODE_P: if (sActive) sWantShot = true; break;
     case SDL_SCANCODE_R: sWantReset = true; break;
     case SDL_SCANCODE_H: if (sActive) sOverlay = !sOverlay; else sHide2D = !sHide2D; break;
@@ -632,6 +646,7 @@ void PortPhoto_HandleEvent(const void* sdlEvent) {
   }
   if (!sActive && !sLive) return;
   if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+    if (sLiveStartedByKey && !sActive) return;
     if (e->gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) (sPadAResumes && sActive ? sWantExit : sWantShot) = true;
     if (e->gbutton.button == SDL_GAMEPAD_BUTTON_NORTH) sWantReset = true;
     if (e->gbutton.button == SDL_GAMEPAD_BUTTON_WEST) sHide2D = !sHide2D;
@@ -687,6 +702,7 @@ void PortPhoto_LiveSet(bool on) {
     if (const char* f = std::getenv("XD_LIVE_CAMERA_FOV")) sCam.fov = static_cast<float>(std::atof(f));
     std::fprintf(stderr, "[photo] free camera on (the game keeps playing)\n");
   } else {
+    sLiveStartedByKey = false;
     SetLooking(false);
     AuroraSetViewOverride(nullptr);
     std::fprintf(stderr, "[photo] free camera off\n");
@@ -694,6 +710,11 @@ void PortPhoto_LiveSet(bool on) {
 }
 
 bool PortPhoto_LiveActive(void) { return sEnabled && sLive && !sActive; }
+
+void PortPhoto_SetLiveKeyAllowed(bool allowed) {
+  sLiveKeyAllowed = allowed;
+  if (!allowed && sLiveStartedByKey) PortPhoto_LiveSet(false);
+}
 
 constexpr size_t kLiveBegun = 256;
 bool PortPhoto_LiveBefore(void) {

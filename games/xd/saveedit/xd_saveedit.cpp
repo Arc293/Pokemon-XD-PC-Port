@@ -798,6 +798,12 @@ std::string Editor::SetBoxName(int box, const std::u16string& name) {
   return "";
 }
 
+bool RenameOwned(uint8_t* rec, xs::ByteOrder o, uint32_t trainer, const std::u16string& before, const std::u16string& after) {
+  if (!rec || xs::Read16(rec, o) == 0 || xs::Read32(rec + kOtId, o) != trainer || xs::ReadString(rec + kOtName, kNameChars, o) != before) return false;
+  PutName(rec + kOtName, kNameChars, after, o);
+  return true;
+}
+
 std::string Editor::SetTrainerName(const std::u16string& name) {
   if (auto why = CheckName(name, MaxTrainerName(options_)); !why.empty()) return why;
   if (work_.trainerName == name) return "";
@@ -808,10 +814,7 @@ std::string Editor::SetTrainerName(const std::u16string& name) {
   const uint32_t id = work_.trainerOtId;
   PutName(work_.slotBytes.data() + h + kHeroName, kNameChars, name, o);
   const auto follow = [&](uint8_t* rec) {
-    if (xs::Read16(rec, o) == 0) return;
-    if (xs::Read32(rec + kOtId, o) != id) return;
-    if (xs::ReadString(rec + kOtName, kNameChars, o) != old) return;
-    PutName(rec + kOtName, kNameChars, name, o);
+    RenameOwned(rec, o, id, old, name);
   };
   for (int i = 0; i < xs::kPartySize; i++) follow(work_.slotBytes.data() + h + kHeroParty + static_cast<size_t>(i) * xs::kPokemonSize);
   if (const size_t b = xs::SectionOffsetInSlot(work_, 3); b != 0) {

@@ -1,0 +1,15 @@
+{
+  "add": {
+    "moves": {
+      "Quill Zap": {
+        "copy": "Tackle",
+        "iryoku": 90,
+        "pp": 15,
+        "animation_attack": "Thunderbolt",
+        "animation_damage": "Flamethrower",
+        "animation_status": "none",
+        "text": { "name": "Quill Zap" }
+      }
+    }
+  }
+}

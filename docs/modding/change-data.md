@@ -258,7 +258,7 @@ uses it, so a mod that wants **one** person to look different adds a **new row**
   starts, under a number nothing uses, and points the new row at it. No row and no file of the game is changed, so everyone else looks as before; with
   the mod off the row and the model simply are not there. Without `model` the new row keeps the model of the row it copies.
 - In `objects/<room>.json` a person says `"model": "host"` (the row's name). A number still means a row of the game.
-- A mod can add up to 32 person rows. They count as adding, so a mod with them can still be a `place` mod ([rooms.md](rooms.md)).
+- A mod can add up to 256 person rows (0.9.14; 32 before). How many people one room can show is limited by memory, not by this number ([rooms.md](rooms.md) "Memory"). They count as adding, so a mod with them can still be a `place` mod ([rooms.md](rooms.md)).
 - **Saves and labels:** a save never holds a person row's number (people are part of the room, not of the save), so there is nothing to remap and **CONTINUE never
   asks about them**; the setup file lists the row by mod and name like every added row. Row numbers are handed out after the game's own in the order the
   mods load; use the **name**, never the number. A stable label (`person:<namespace>/<name>`, [labels.md](labels.md)) names it the same way as for species, moves and items;

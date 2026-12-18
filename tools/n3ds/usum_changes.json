@@ -1,4 +1,5 @@
 {
+  "0.2.22": {"all": true, "note": "not per file: the Gen 5-7 pack's move rows changed (Liquidation and Shadow Bone copy Iron Tail's script, Defense -1, not Crunch's Sp. Def -1); data/01_moves.json and moves_report.json are shared files the update cannot make by itself; the models are unchanged"},
   "0.2.21": {"all": true, "note": "not per file: 13 species had another Pokemon's cry; the cry archive (stm_se_nakigoe_gen57.fsys), the species table and tables.txt of the Gen 5-7 pack and the cry archive of the Gen 4 pack are shared files the update cannot make by itself; the models are unchanged"},
   "0.2.20": {"models": ["Primal Kyogre", "Torracat"], "note": "measured (0.2.19 and 0.2.20 makes of the same dump compared file by file): the models of Primal Kyogre and Torracat, their faces, box pictures and Pokedex pictures; the faces of Serperior, Cobalion, Virizion and the box picture of Terrakion also differed by a few pixels (drawn again, harmless)",
     "files": [

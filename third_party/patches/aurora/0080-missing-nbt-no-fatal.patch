@@ -1,0 +1,33 @@
+diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
+index 2b327ef..060d318 100644
+--- a/lib/gx/shader.cpp
++++ b/lib/gx/shader.cpp
+@@ -11,6 +11,7 @@
+ #include <dolphin/gx/GXEnum.h>
+ 
+ #include <absl/container/flat_hash_set.h>
++#include <atomic>
+ #include <mutex>
+ #include <string_view>
+ #include <utility>
+@@ -757,7 +758,19 @@ enum class NbtSlice : u8 {
+ auto attr_load_nbt_slice(const ShaderConfig& config, NbtSlice slice, std::string_view vidx) -> std::string {
+   const auto& mapping = config.attrs[GX_VA_NRM];
+   if (mapping.attrType == GX_NONE || mapping.cnt != 9) {
+-    Log.fatal("attr_load_nbt_slice: GX_TG_BINRM/TANGENT requires GX_NRM_NBT or GX_NRM_NBT3");
++    // (patch 0080) A model whose material asks for a binormal / tangent (bump mapping) but whose vertices carry
++    // plain normals (a broken or wrongly made mod model) used to stop the whole game here. Now that material
++    // simply has no bump: the normal stands in for the binormal / tangent (a constant vector when there is no
++    // normal at all), and the first time it happens is logged.
++    static std::atomic<bool> warned{false};
++    if (!warned.exchange(true)) {
++      Log.warn("attr_load_nbt_slice: a material uses GX_TG_BINRM/TANGENT but the model has no normal/binormal/tangent "
++               "data (needs GX_NRM_NBT or GX_NRM_NBT3): drawn without bump mapping; the model is broken (a mod's?)");
++    }
++    if (mapping.attrType == GX_NONE) {
++      return "vec3f(0.0, 0.0, 1.0)";
++    }
++    return attr_load(config, GX_VA_NRM, vidx);
+   }
+   const auto sliceIdx = static_cast<u32>(slice);
+   const auto compsize = comp_type_size(GX_VA_NRM, static_cast<GXCompType>(mapping.compType));

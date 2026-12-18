@@ -282,6 +282,9 @@ story_function("reward", function()
 end)
 ```
 
+- **How many:** a mod may register up to 1024 story functions (0.9.14; 64 before, and one more switched the mod off). Luau itself allows at
+  most 200 `local` names at the top of one script file (and in one function): a big script keeps related values in a table
+  (`local STATE = {}` ... `STATE.area = 1`) instead of a `local` each.
 - `give_item(item, count)`: a count of 0 or less is **refused** (status `"refused"`, a line in the log), not passed to the game.
 - `have_item(item)`: 1 when the player has the item, else 0 (the game's own question; it does not count).
 - `item_count(item)`: how many of the item the bag holds, all its slots together (reading only; `games/xd/src/script_store.cpp`). the example mod tops its POKé BALLS up to 5 at a climb's start with it.
@@ -371,7 +374,7 @@ Try a battle without a whole mod: `tools/examples/script_mods/safari-battle`, de
 ## Pokémon in the field
 `field_pokemon{ slot = 1, species = SPECIES.EEVEE, x = 120, z = -40, angle = 90, moving = true }` shows a Pokémon **walking about a room**: the
 game's own battle model of the species (as the summary screen loads it; a model of the Battle Revolution / Ultra Sun packs too), drawn where
-the hero is drawn, standing at x, z (y = the hero's height unless given) and turned `angle` degrees. Up to 4 slots. Call it every frame with
+the hero is drawn, standing at x, z (y = the hero's height unless given) and turned `angle` degrees. Up to 16 slots (see "Sixteen slots" below). Call it every frame with
 the new place to move it (the Safari Zone does: its roaming Pokémon). It walks and runs **exactly as a follower does** (one shared piece,
 `games/xd/src/pack_locomotion.cpp`): `moving = true` says it moves, `speed = 45` how fast the script moves it, in hundredths of a unit a frame (a
 follower walks about 75 and runs about 120). The speed picks the motion: a pack model's kept walk, its run above 1.15 units a frame (a model that
@@ -386,10 +389,31 @@ a metre (as the Pokédex shows it) for a size of your own (the Safari Zone's cur
 `play_cry(species [, volume])` plays that species' own cry once (volume 1 to 100, default 100; the player's cries volume applies). It answers `"ok"`, `"busy"` (a cry started by this call is still sounding: never two at once, ask again later) or `"bad"` (no such species, or no cry of its own). Sound only: no game state, no random numbers (the Safari Zone's roaming Pokemon use it, with the volume falling with the distance).
 `field_in_view(x, z [, y [, margin]])` answers whether a point is in the picture now (the game's camera; `margin` in degrees widens the edges, may
 be negative): for things that should appear out of sight. It answers 1 (shown), 0 (its model is still loading: it appears when loaded) or -1 (no model for that species, or a bad slot).
-`field_pokemon_hide(slot)` hides one, `field_pokemon_clear()` gives every model back: call it before you start a battle (the models are freed
+After a slot is visible (the show call returned 1), use `field_pokemon_sleep(slot, true)` to close its eyes. Keep showing the model
+as usual, standing still. Its body keeps its idle motion. Call `field_pokemon_sleep(slot, false)` to wake it. The optional third argument
+`true` asks the game for the battle Zs if the room has the effect loaded. Leave it out if you draw your own. Repeating the same request
+does not restart the animation. Hiding the slot wakes it. Clearing it, replacing its model or leaving the room forgets the request.
+
+Both calls return true when the model has sleep and wake face animations. They return false for a missing face, an invalid slot,
+or a model that is hidden or still loading. XD, Battle Revolution and Ultra Sun/Moon models can carry these animations.
+Check each model. Older conversions and some species lack them and stay on idle. For older ports, test the function before calling it.
+
+```lua
+if field_pokemon_sleep then
+  local has_face = field_pokemon_sleep(1, true)
+end
+```
+
+**Sixteen slots** (**needs 0.9.14**): `slot` runs from 1 to 16 (it was 1 to 8 before). `field_pokemon_capacity()` tells you how many slots this build has (16). Older builds have no such function and hold 8, so ask first: `local cap = field_pokemon_capacity and field_pokemon_capacity() or 8`. Sixteen is a ceiling for the slots, not a promise for the room: every model takes memory, the big ones (Steelix, Wailord, Ultra Sun / Ultra Moon models) the most, and a room can fill up before 16 are loaded (see [rooms.md](rooms.md) "Memory"). Keep the number you show at once as low as the scene allows. Measured with the disc's own big models (Onix, Steelix, Gyarados, Wailord, Snorlax, Lugia, Dragonite, Tyranitar, two of each, 16 in all) in a quiet room: together they took about 3 MB of the room's 7.7 MB that were free, and the frame time did not change on a fast PC. Ultra Sun / Ultra Moon models are bigger (0.3 to 0.6 MB each): in a room that already holds 15 people with such models only about 6 more fit. So the port protects the room: `field_pokemon{...}` answers **-2** (and loads nothing) while less than 512 KB of the room's memory is free, and loads the model as soon as something is given back. `field_pokemon_memory()` (**needs 0.9.14**) tells you the kilobytes left (-1 = the port can not tell), so a script can decide how many to show before it asks.
+
+`field_pokemon_hide(slot)` only hides the model: it **stays loaded** and keeps its memory, so showing it again is instant. `field_pokemon_release(slot)` (**needs 0.9.14**) hides it **and gives its memory back**; the next `field_pokemon{...}` on that slot loads a model again (a short wait). Use hide for something that comes back soon, release for a Pokemon that is gone for a while. `field_pokemon_clear()` gives every model back: call it before you start a battle (the models are freed
 by themselves when the room changes or a battle takes the hero away). The models are **draw-only**: they have no collision and decide nothing;
 the script decides when one is touched (compare `position()` with where it put it) and starts the battle itself (`safari_battle{...}`). With no
 mod calling it nothing is loaded (the plain game is unchanged).
+
+`mod_sound_play("file.ogg", {loop = true, volume = 80, x = n, y = n, z = n, radius = n})` (**needs 0.9.14**) plays a **WAV or OGG file of your own** (your mod's `sounds/` folder) on top of the game's sound, optionally looping, optionally
+louder the nearer the hero is to a spot (`mod_sound_at(handle, x, y, z, radius)`, the port sets the volume every frame). Also `mod_sound_volume`, `mod_sound_stop`, `mod_sound_playing`, `mod_sound_stop_all`. It
+stops by itself when the room changes or a battle starts. All of it, the formats and the limits (four at once, 2 MB, 60 seconds): [music-and-sound.md](music-and-sound.md) "Your own sound in a room".
 
 `camera_arena(on [, snap])`: while `on`, the controller's C stick moves the field camera round
 the hero (left / right turns it round him, up lifts it, down lowers it) and the camera eases back to the game's own spot when the stick is let go. **Draw
@@ -815,6 +839,17 @@ battle replay is watched, or an online battle room is set up, `button_label` alw
 A mod can put up a full 640 x 480 screen of its own (slots, roulette, cards) from a person's talk and come back to the same spot with a
 number: see [minigames.md](minigames.md).
 
+### Side menus and starter settings (0.9.14)
+
+Use these features on a port with `mod_pick_append`. Check that the function exists before sending new gift or rental fields to an older port.
+
+- `mod_hud{layout = "bar", title = "AREA 1", subtitle = "ROUTE 1"}` draws the subtitle in a separate panel below the bar, aligned with the same corner. Leave it empty to keep just the bar.
+- `mod_page{look = "side", ...}` shows an opaque list and short message on the right, keeping the left of the PC visible. A tab splits a choice into its label and current value. Use a single column, a nonempty list and short messages that fit three lines.
+- `mod_pick{look = "side", ...}` shows five rows, a scrollbar, a selection count and the highlighted row's details. A toggles a choice. START accepts one through `pick` choices, subject to `need`. There is no Done row. The back button follows the usual cancel rules. For a short list you may still set `pick = 4`. Optional `icons` entries are `"physical"`, `"special"`, `"status"` or empty. In `kinds` a tab separates a type badge from the category text.
+- For long lists, call `mod_pick_append` immediately after a successful side picker in the same script callback. Each call adds rows to that mod's last pending picker. Use the same `look` and `pick`. Send `choices` and any matching `notes`, `kinds`, `infos` and `icons`. The `chosen` and `need` indices start at 1 within each batch. The callback receives indices across the entire list. The first call supplies the title, callback and other page settings. The usual 400 table entries per call still apply, with at most 256 choices per call and 1024 combined.
+- `species_info(n).sex_ratio` is the species table value. 0 means male only, 254 female only and 255 genderless. Other values allow either gender.
+- `give_party_pokemon` accepts optional `gender` (0 male, 1 female) and `nature` (0 through 24) for both regular and Shadow gifts. Omit them for the usual gift rules. On a successful gift with a gender request, `gender_applied` is false for fixed or genderless species. When a preference was applied, the result includes `gender`, `nature` and `shiny`. A `rental_box` member also accepts `gender` with the same numbering. The preview is built when the box opens.
+
 ### A box in the corner: mod_hud
 
 A few lines of your mod's own in the top right corner of the field while the player walks (a run's progress, a tower's streak). It is **drawn only**:
@@ -849,6 +884,7 @@ mod_hud()   -- takes your box away
 exp_rules{ percent = 250, level_cap = 42 }   -- every battle's experience x2.5, nobody gains past level 42
 exp_rules{ percent = 100, level_cap = 100 }  -- back to the game's own
 exp_rules{ team_exp_share = true, friendship_gain = 2 }   -- the whole team shares the experience, friendship grows twice as fast
+exp_rules{ two_balls = true }                              -- both Pokémon of the player may throw a ball in one turn
 ```
 
 - `percent` (10 to 1000; 100 = the game as it is): every gain from a battle is that percent of what the game works out, and the game's own "gained N EXP. Points!" line
@@ -860,6 +896,7 @@ exp_rules{ team_exp_share = true, friendship_gain = 2 }   -- the whole team shar
   player's setting "Exp. Share for the whole team" says, while the mod's rules stand; false gives the player's setting back. The story game never changes.
 - `friendship_gain` (1 to 4; 1 = the game's own): every friendship GAIN (a level-up, a vitamin, a walk...) counts that many times, for a Pokémon's own friendship and a Shadow
   Pokémon's pooled friendship. Losses stay as they are. It acts at the game's one friendship change (`pokemonGetFriendFormPokemonFriendFilterId`, renamed in `games/xd/CMakeLists.txt`).
+- `two_balls` (true / false): true lets BOTH of the player's Pokémon throw a ball (or the Snag Machine) in the same turn of a double battle while the mod's rules stand; the game allows one a turn ("needs to charge"). false gives the game's own rule back. It acts at the one check "a Pokémon of this trainer already chose a ball" (`fightTrainerIsSelectedItemBall`, renamed in `games/xd/CMakeLists.txt`); the story game, Original and online battles never see it unless a mod asks.
 - Either field may be left out. The rules stay until changed, the script is switched off or the game starts again: set them again from `on_room_ready` after a CONTINUE.
 - Not in a save, not in a recording; a replay of a run made with them needs the same mod. A mod that never calls `exp_rules` changes nothing.
 - Example: the example mod (`tools/story/examples/battle_run/battle_run.lua`, its `EXP` table; `tools/story/examples/battle_run_exp_sim.py` works out the numbers).
@@ -882,6 +919,30 @@ local r = save_game()      -- r.status: "saved", "not_here", "in_battle", "other
 The game's own save job, with the checks a normal save has: not in a battle, only where the game allows saving (its own "may save here" flag), a real memory-card result. One more: a card that holds **another
 trainer's save is never written over** (the normal save asks the player; a script cannot ask). Only from a story function (not from a hook, which cannot wait for the card). The numbers your mod keeps are written
 with the save, so a "save before every battle" lands both together.
+In an active mode, `mode_rules()` returns `{rules, pack, key}` or nil if setup is unavailable.
+The key includes the generation choices and battle settings. Cosmetic choices are independent.
+`mode_cover(0x211933)` hides the field during the return from a native menu to a minigame.
+It expires on the first fully drawn frame or after 45 video fields.
+
+In 0.9.14 an active mode may register up to six rows with
+`add_menu_entry{where="mode_save", title="MODE", id="save", label="SAVE", info="Save here.", run="mode_field_menu"}`.
+The title replaces SAVE only in that mode. The first row always runs the original save.
+Other rows call the current floor's `mode_field_menu` with the one-based row number after the field menu closes.
+The mode must supply that function on every floor that offers this menu.
+`mode_picture(n)` selects a positive run number for future field save pictures (0 disables it).
+Use `mg_image("run/1.png", x, y, w, h)` for run 1. It returns false if there is no picture.
+`bag_contents()` reads the live run pockets. Pass a stash name to read stored pockets.
+Each entry has `item`, `count` and `pocket`. Stored party members also have `item`.
+In `battle_tables`, a move row with `single_target = 1` changes both-foe targeting to one selected target for that battle.
+
+Only the active mode's own story functions can edit its trainer outside battle (preview 0.9.14).
+`trainer_profile()` returns `{name, max, current, looks}` or nil. Each look has an `id` and a `label`.
+Michael is always available. Use `mg_image` with `trainer/<id>.png` for available portraits.
+`mode_trainer_look(id)` returns a boolean and applies the choice on restart.
+`mode_rename_trainer(name)` returns `saved`, `unchanged`, `invalid`, `unavailable`, `save_failed` or `refused`.
+Call after leaving the minigame. Allow two card saves and their A prompts. The previous setup stays
+on disk. Matching owned Pokemon in the party, PC and the mode's stored teams follow the new name.
+
 The game's own "Saving..." and "Saved" messages wait for the player's A button, as in the save menu, and `save_game()` returns when the save is done. A test that saves from a script has to press A a few times after the call
 (`tests/checks/mods_script_save.txt` does).
 

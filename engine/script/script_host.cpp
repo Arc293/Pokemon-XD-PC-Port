@@ -25,7 +25,7 @@ constexpr int kMaxHandlersPerHook = 32;
 constexpr size_t kMaxLogLine = 200;
 constexpr const char* kHandlersKey = "port_script_handlers";
 constexpr const char* kFunctionsKey = "port_script_functions";
-constexpr int kMaxStoryFunctions = 64;
+constexpr int kMaxStoryFunctions = 1024;
 
 struct StateUd {
   size_t used = 0;

@@ -1,0 +1,7 @@
+{
+  "replace_people": true,
+  "people": [
+    { "name": "attendant", "model": 118, "x": 12, "y": 0, "z": -30, "angle": 0, "solid": true, "talk": "attendant_talk", "behavior": "stand" }
+  ],
+  "music": { "like": "D2_rest_1" }
+}

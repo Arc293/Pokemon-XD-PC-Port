@@ -1,0 +1,11 @@
+{
+  "id": "ai-expects-less",
+  "name": "AI expects less damage",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of battle.damage_predict: the trainer AI thinks every move does half the damage it really does (so it picks moves and KO chances on those numbers). The hits themselves are untouched.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

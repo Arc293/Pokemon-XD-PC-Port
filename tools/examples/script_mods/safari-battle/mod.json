@@ -1,0 +1,11 @@
+{
+  "id": "safari-battle",
+  "name": "Safari battle",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example story function: a wild battle played by the Safari Zone's rules (BALL / BAIT / ROCK / RUN, your own Pokemon not shown, SAFARI BALLS counted by the mod). Test it with the dev menu action: lua safari <spot> <species> <level> <balls>.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

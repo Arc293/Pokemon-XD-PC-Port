@@ -1278,12 +1278,6 @@
 = While a move's (or an ability's) animation plays in battle, the game runs at the Fast-forward speed by itself, then carries on at normal speed. The animations are all still there, only shorter; the battle plays out the same.
 > Pendant l'animation d'une capacité (ou d'un talent) en combat, le jeu tourne tout seul à la vitesse d'Avance rapide, puis reprend à vitesse normale. Les animations sont toutes là, seulement plus courtes; le combat se déroule de la même façon.
 
-= Speed up the opening
-> Accélérer l'ouverture
-
-= Hold START for a second during the opening cutscene on the ship (right after the name entry) and the scene plays at the Fast-forward speed until you let go. The scene is not cut: every part of it still happens, in the same order, only sooner, so the story and your save are the same as if you had watched it all.
-> Maintenez START une seconde pendant la cinématique d'ouverture sur le bateau (juste après le choix du nom) et la scène se joue à la vitesse d'avance rapide jusqu'à ce que vous relâchiez. La scène n'est pas coupée : tout ce qu'elle contient arrive, dans le même ordre, seulement plus vite, donc l'histoire et votre sauvegarde sont les mêmes que si vous l'aviez regardée en entier.
-
 = Physical/special split
 > Séparation physique/spéciale
 
@@ -11817,9 +11811,6 @@
 = Press the new button for %s. Waiting keeps the old one.
 > Appuyez sur le nouveau bouton pour %s. Attendre garde l'ancien.
 
-= Hold START to speed through this scene
-> Maintenez START pour accélérer cette scène
-
 = LEGENDARY AND MYTHICAL
 > LÉGENDAIRES ET FABULEUX
 
@@ -13437,3 +13428,42 @@
 
 = accuracy
 > précision
+
+= Slow-motion key
+> Touche de ralenti
+
+= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
+> Tant que la touche de ralenti est maintenue (réglez-la sur la page Commandes), tout le jeu tourne plus lentement (Vitesse du ralenti) et son son est ralenti, étiré à sa propre hauteur. Le jeu lui-même se déroule exactement pareil, seulement plus lentement. Pas dans les combats en ligne ni pendant un replay ; la touche d'avance rapide l'emporte si les deux sont maintenues.
+
+= Slow-motion key works
+> Fonctionnement du ralenti
+
+= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
+> Maintenir: lent tant que la touche est maintenue. Basculer: un appui active le ralenti, le suivant le désactive.
+
+= Slow-motion speed
+> Vitesse du ralenti
+
+= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
+> À quelle vitesse tourne le jeu au ralenti : un quart, la moitié ou les trois quarts de la vitesse normale.
+
+= Slow motion
+> Ralenti
+
+= Free camera without pause
+> Caméra libre sans pause
+
+= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
+> Avec le mode photo activé, la touche photo (F8 au départ) allume une caméra libre pendant que le jeu continue, au lieu de le mettre en pause ; la même touche, ou Échap, l'éteint. Regardez autour de vous à la souris (bouton droit maintenu) et déplacez-vous avec W, A, S, D, Q et E ; jouez à la manette pendant ce temps. Seule l'image sur votre écran change : le jeu ne remarque pas la caméra. Indisponible dans les combats en ligne ou pendant un replay.
+
+= Free camera
+> Caméra libre
+
+= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
+> Caméra libre : bouton droit maintenu pour regarder, W A S D Q E pour bouger, %s ou Échap pour l'arrêter
+
+= Full faint animation
+> Animation de K.O. complète
+
+= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
+> Un Pokémon qui tombe K.O. joue toute son animation avant de retourner dans sa Ball, au lieu d'être rappelé en plein milieu. Le combat dure un peu plus longtemps. Jamais dans les combats en ligne ni les replays de combat (les deux côtés doivent rester synchronisés).

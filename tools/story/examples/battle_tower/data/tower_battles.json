@@ -1,0 +1,1050 @@
+{
+  "_note": "The Battle Tower's battles (docs/modding/change-data.md 'New trainers and battles', 'Battle floors'), made once from the disc's own tables (trainerKind / trainerPKX / trainerName of the story trainers; looks and names listed in scripts/battle_tower.luau LOOKS). One battle floor row that shows the mod's own room tower_stage behind the battle; trainers = copies of story trainers with no Shadow Pokemon (their look, class and AI) with a name picked from other trainers of the same class (a name is a message number of the game: nothing of the game's text is here); one battle row per trainer (a single battle like #222, losing allowed, on the tower's stage). Every team is set by the mod's script right before the battle (set_trainer_team), so the copies' own Pokemon never fight. Doubles (1.1.0): every battle row has a copy \"tbd_<name>\" with two Pokemon a side (\"pokemon\": 2, the game's own double battle as in its story's double battles, e.g. #424); the boss's copies #424, a double battle already.",
+  "add": {
+    "fight_floor_data": {
+      "tower_stage_floor": {
+        "copy": 25,
+        "floorDataId": "tower_stage"
+      }
+    },
+    "trainers": {
+      "tower_oldman_1": {
+        "copy": 19,
+        "trainerName": 6028
+      },
+      "tower_oldman_2": {
+        "copy": 19,
+        "trainerName": 6039
+      },
+      "tower_oldman_3": {
+        "copy": 19,
+        "trainerName": 6105
+      },
+      "tower_matron_1": {
+        "copy": 20,
+        "trainerName": 6029
+      },
+      "tower_matron_2": {
+        "copy": 20,
+        "trainerName": 6038
+      },
+      "tower_matron_3": {
+        "copy": 20,
+        "trainerName": 6192
+      },
+      "tower_coolf_1": {
+        "copy": 21,
+        "trainerName": 6030
+      },
+      "tower_coolf_2": {
+        "copy": 21,
+        "trainerName": 6111
+      },
+      "tower_coolf_3": {
+        "copy": 21,
+        "trainerName": 6189
+      },
+      "tower_coolm_1": {
+        "copy": 24,
+        "trainerName": 6036
+      },
+      "tower_coolm_2": {
+        "copy": 24,
+        "trainerName": 6050
+      },
+      "tower_coolm_3": {
+        "copy": 24,
+        "trainerName": 6190
+      },
+      "tower_rider_1": {
+        "copy": 23,
+        "trainerName": 6032
+      },
+      "tower_rider_2": {
+        "copy": 23,
+        "trainerName": 6077
+      },
+      "tower_rider_3": {
+        "copy": 23,
+        "trainerName": 6168
+      },
+      "tower_sailor_1": {
+        "copy": 13,
+        "trainerName": 6010
+      },
+      "tower_sailor_2": {
+        "copy": 13,
+        "trainerName": 6161
+      },
+      "tower_builder_1": {
+        "copy": 22,
+        "trainerName": 6031
+      },
+      "tower_builder_2": {
+        "copy": 22,
+        "trainerName": 6080
+      },
+      "tower_rnd_1": {
+        "copy": 47,
+        "trainerName": 6056
+      },
+      "tower_rnd_2": {
+        "copy": 47,
+        "trainerName": 6060
+      },
+      "tower_rnd_3": {
+        "copy": 47,
+        "trainerName": 6062
+      },
+      "tower_rnd_4": {
+        "copy": 47,
+        "trainerName": 6065
+      },
+      "tower_peonf_1": {
+        "copy": 45,
+        "trainerName": 6052
+      },
+      "tower_peonf_2": {
+        "copy": 45,
+        "trainerName": 6058
+      },
+      "tower_peonf_3": {
+        "copy": 45,
+        "trainerName": 6064
+      },
+      "tower_peonf_4": {
+        "copy": 45,
+        "trainerName": 6057
+      },
+      "tower_peonm_1": {
+        "copy": 51,
+        "trainerName": 6054
+      },
+      "tower_peonm_2": {
+        "copy": 51,
+        "trainerName": 6063
+      },
+      "tower_peonm_3": {
+        "copy": 51,
+        "trainerName": 6091
+      },
+      "tower_peonm_4": {
+        "copy": 51,
+        "trainerName": 6092
+      },
+      "tower_snagem_1": {
+        "copy": 136,
+        "trainerName": 6134
+      },
+      "tower_snagem_2": {
+        "copy": 136,
+        "trainerName": 6136
+      },
+      "tower_snagem_3": {
+        "copy": 136,
+        "trainerName": 6139
+      },
+      "tower_snagem_4": {
+        "copy": 136,
+        "trainerName": 6132
+      },
+      "tower_chaser_1": {
+        "copy": 16,
+        "trainerName": 6017
+      },
+      "tower_chaser_2": {
+        "copy": 16,
+        "trainerName": 6076
+      },
+      "tower_chaser_3": {
+        "copy": 16,
+        "trainerName": 6166
+      },
+      "tower_super_1": {
+        "copy": 8,
+        "trainerName": 6020
+      },
+      "tower_super_2": {
+        "copy": 8,
+        "trainerName": 6191
+      },
+      "tower_super_3": {
+        "copy": 8,
+        "trainerName": 6037
+      },
+      "tower_beauty_1": {
+        "copy": 30,
+        "trainerName": 6048
+      },
+      "tower_casual_1": {
+        "copy": 31,
+        "trainerName": 6049
+      },
+      "tower_worker_1": {
+        "copy": 63,
+        "trainerName": 6075
+      },
+      "tower_boss": {
+        "copy": 222
+      }
+    },
+    "battles": {
+      "tb_oldman_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_oldman_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_oldman_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_matron_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_matron_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_matron_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolf_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolf_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolf_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolm_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolm_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_coolm_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rider_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rider_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rider_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_sailor_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_sailor_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_sailor_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_sailor_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_builder_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_builder_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_builder_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_builder_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rnd_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rnd_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rnd_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_rnd_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonf_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonf_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonf_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonf_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonm_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonm_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonm_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_peonm_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_snagem_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_snagem_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_snagem_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_snagem_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_chaser_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_chaser_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_chaser_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_super_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_super_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_super_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_beauty_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_beauty_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_casual_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_casual_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_worker_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_worker_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tb_boss": {
+        "copy": 424,
+        "pokemon": 1,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_boss"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      },
+      "tbd_oldman_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_oldman_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_oldman_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_oldman_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_matron_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_matron_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_matron_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_matron_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolf_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolf_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolf_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolf_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolm_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolm_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_coolm_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_coolm_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rider_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rider_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rider_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rider_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_sailor_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_sailor_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_sailor_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_sailor_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_builder_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_builder_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_builder_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_builder_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rnd_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rnd_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rnd_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_rnd_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_rnd_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonf_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonf_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonf_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonf_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonf_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonm_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonm_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonm_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_peonm_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_peonm_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_snagem_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_snagem_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_snagem_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_snagem_4": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_snagem_4"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_chaser_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_chaser_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_chaser_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_chaser_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_super_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_super_2": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_2"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_super_3": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_super_3"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_beauty_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_beauty_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_casual_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_casual_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_worker_1": {
+        "copy": 222,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_worker_1"
+        ],
+        "fightFloorDataId": "tower_stage_floor",
+        "pokemon": 2
+      },
+      "tbd_boss": {
+        "copy": 424,
+        "pokemon": 2,
+        "zenmetuFlag": 0,
+        "trainerId": [
+          null,
+          "tower_boss"
+        ],
+        "fightFloorDataId": "tower_stage_floor"
+      }
+    }
+  }
+}

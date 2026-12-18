@@ -1,0 +1,11 @@
+{
+  "id": "ai-neutral",
+  "name": "The AI's questions, answered with the game's own choice",
+  "version": "1.0",
+  "author": "Example",
+  "description": "A neutral script for battle.ai_switch / battle.ai_item: it only logs the question and answers 0 (the game decides). With it on, a battle plays exactly as without it, random numbers included.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

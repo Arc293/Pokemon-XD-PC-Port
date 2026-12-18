@@ -1,0 +1,11 @@
+{
+  "id": "button-label-demo",
+  "name": "Button names and pictures",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of button_label (what the player's own device calls a GameCube button), the on_input_changed hook and mg_button (the button's picture in a minigame screen). Writes lines to the log and shows one test screen when the story function show_buttons is called; changes nothing in the game.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

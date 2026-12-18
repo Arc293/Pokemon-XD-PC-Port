@@ -874,6 +874,38 @@ extern "C" int32_t OSSetAllocMethodHeap(int32_t heap, int32_t method) {
 extern "C" void (*PortXD_NotedAlloc)(uint32_t pc, uint32_t gc, void* p);
 void (*PortXD_NotedAlloc)(uint32_t pc, uint32_t gc, void* p) = nullptr;
 
+static std::mutex sSpillLock;
+static std::unordered_map<uintptr_t, void*> sSpill;
+static long long sSpillBytes = 0, sSpillCount = 0;
+static const long sTestFailSize = std::getenv("XD_TEST_HEAP_FAIL") != nullptr ? std::atol(std::getenv("XD_TEST_HEAP_FAIL")) : 0;
+static void* SpillAlloc(uint32_t size, int heap) {
+  void* raw = std::calloc(1, static_cast<size_t>(size) + 64);
+  if (raw == nullptr) return nullptr;
+  void* p = reinterpret_cast<void*>((reinterpret_cast<uintptr_t>(raw) + 31u) & ~static_cast<uintptr_t>(31u));
+  std::lock_guard<std::mutex> g(sSpillLock);
+  sSpill[reinterpret_cast<uintptr_t>(p)] = raw;
+  sSpillBytes += size;
+  if (sSpillCount++ < 8 || sSpillCount % 500 == 0) {
+    std::fprintf(stderr, "[heap] the game's heap %d has no free block of %u bytes (too many large models in the room?): this one comes from the PC's memory"
+                 " (%lld such block(s) so far, %lld bytes)\n", heap, size, sSpillCount, sSpillBytes);
+  }
+  return p;
+}
+static bool SpillFree(void* ptr) {
+  if (ptr == nullptr) return false;
+  std::lock_guard<std::mutex> g(sSpillLock);
+  if (sSpill.empty()) return false;
+  auto it = sSpill.find(reinterpret_cast<uintptr_t>(ptr));
+  if (it == sSpill.end()) return false;
+  std::free(it->second);
+  sSpill.erase(it);
+  return true;
+}
+static bool IsSpill(void* ptr) {
+  std::lock_guard<std::mutex> g(sSpillLock);
+  return !sSpill.empty() && sSpill.count(reinterpret_cast<uintptr_t>(ptr)) != 0;
+}
+
 extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
   const Note note = tNote;
   tNote = Note{};
@@ -886,7 +918,10 @@ extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
     sPoolsOutsidePc += size;
     sPoolsOutsideGc += static_cast<uint32_t>(note.gc);
   } else {
-    p = PortHeapReal_OSAllocFromHeap(heap, size);
+    p = sTestFailSize != 0 && size == static_cast<uint32_t>(sTestFailSize) ? nullptr : PortHeapReal_OSAllocFromHeap(heap, size);
+  }
+  if (p == nullptr && size != 0 && heap == 3 && tInHsd == 0 && (sPoolBlockAlloc != nullptr || sTestFailSize != 0) && std::getenv("XD_HEAP_NO_SPILL") == nullptr) {
+    p = SpillAlloc(size, heap);
   }
   if (PortXD_NotedAlloc != nullptr && note.set && !note.pcOnly && note.pc == size) PortXD_NotedAlloc(note.pc, static_cast<uint32_t>(note.gc), p);
   std::lock_guard<std::mutex> g(sLock);
@@ -894,6 +929,7 @@ extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
   if (h == nullptr) return p;
   sStats.allocs++;
   if (p == nullptr) { sStats.realFailed++; NoteBiggerFiles(); }
+  const bool spilled = p != nullptr && IsSpill(p);
   uint32_t gc = size;
   char how = 'r';
   if (tInHsd > 0) {
@@ -917,7 +953,7 @@ extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
     sStats.allocs--;
   } else if (how == 'p') {
     sStats.pconly++;
-  } else if (p != nullptr) {
+  } else if (p != nullptr && !spilled) {
     at = model_alloc(*h, gc);
     if (at == 0) {
       sStats.modelFailed++; NoteBiggerFiles();
@@ -937,6 +973,7 @@ extern "C" void* OSAllocFromHeap(int heap, uint32_t size) {
 extern "C" void OSFreeToHeap(int heap, void* ptr) {
   void* frames[12];
   const int n = sLog != nullptr ? RtlCaptureStackBackTrace(1, 12, frames, nullptr) : 0;
+  if (SpillFree(ptr)) return;
   PortHeapReal_OSFreeToHeap(heap, ptr);
   std::lock_guard<std::mutex> g(sLock);
   Heap* h = heap_at(heap);
@@ -969,6 +1006,7 @@ extern "C" void OSFreeToHeap(int heap, void* ptr) {
 extern "C" int32_t OSShrinkHeap(int heap, void* ptr, uint32_t size) {
   const Note note = tNote;
   tNote = Note{};
+  if (IsSpill(ptr)) return 0;
   const int32_t r = PortHeapReal_OSShrinkHeap(heap, ptr, size);
   std::lock_guard<std::mutex> g(sLock);
   Heap* h = heap_at(heap);

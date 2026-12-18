@@ -1248,7 +1248,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       t.keyNames = "room";
     } else if (t.name == "peopleInfoData") {
       t.addable = true;
-      t.addMax = 32;
+      t.addMax = 256;
       t.entryNames = "people_row";
       t.assetKeys = {"model"};
     } else if (t.name == "fight_floor_data") {

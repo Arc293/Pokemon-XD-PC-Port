@@ -15,6 +15,10 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
+#define XD_ADDR_WINDOW
+#include "../sdk/include/port_addr_window.h"
+#undef XD_ADDR_WINDOW
+
 #ifndef MAP_FIXED_NOREPLACE
 #define MAP_FIXED_NOREPLACE 0x100000
 #endif
@@ -250,6 +254,13 @@ static size_t library_span(const char* path) {
   return (size_t)(((hi - (lo & ~(uint64_t)0xFFFF)) + 0xFFFF) & ~(uint64_t)0xFFFF);
 }
 
+static uintptr_t reserve_at(uintptr_t at, size_t size) {
+  void* p = mmap((void*)at, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+  if (p == (void*)at) return at;
+  if (p != MAP_FAILED) munmap(p, size);
+  return 0;
+}
+
 static uintptr_t reserve_low(size_t size, uintptr_t limit) {
   static char buf[1 << 16];
   const int fd = open("/proc/self/maps", O_RDONLY | O_CLOEXEC);
@@ -292,14 +303,7 @@ static uintptr_t reserve_low(size_t size, uintptr_t limit) {
       bestEnd = ge;
     }
   }
-  if (bestEnd == 0) return 0;
-  {
-    const uintptr_t at = bestStart;
-    void* p = mmap((void*)at, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-    if (p == (void*)at) return at;
-    if (p != MAP_FAILED) munmap(p, size);
-    return 0;
-  }
+  return bestEnd != 0 ? reserve_at(bestStart, size) : 0;
 }
 
 static int load_game(void) {
@@ -336,7 +340,16 @@ static int load_game(void) {
   if (!useWindow) snprintf(slash + 1, sizeof(path) - (size_t)(slash + 1 - path), "libxdgame.so");
   if (useWindow) {
     span = library_span(path);
-    at = span != 0 ? reserve_low(span, 0x50000000u) : 0;
+    if (access("/data/data/net.pokemonxdpc.port/files/xd_test_nogap", F_OK) == 0) {
+      LOGE("test switch xd_test_nogap: pretending no low gap is free");
+      at = 0;
+    } else {
+      at = span != 0 ? reserve_low(span, 0x50000000u) : 0;
+    }
+    if (at == 0 && span != 0 && span <= PORT_WIN_IMG_SIZE && access("/data/data/net.pokemonxdpc.port/files/xd_test_nohigh", F_OK) != 0) {
+      at = reserve_at((uintptr_t)0x7000000000ull + PORT_WIN_IMG_LO, span);
+      if (at == 0) LOGE("the high place for the window library (%p) is taken too", (void*)((uintptr_t)0x7000000000ull + PORT_WIN_IMG_LO));
+    }
     if (at != 0) {
       memset(&ext, 0, sizeof(ext));
       ext.flags = ANDROID_DLEXT_RESERVED_ADDRESS;
@@ -344,14 +357,14 @@ static int load_game(void) {
       ext.reserved_size = span;
       sGame = android_dlopen_ext(path, RTLD_NOW | RTLD_LOCAL, &ext);
     } else {
-      LOGE("no gap of %zu bytes below 0x50000000 for the window library: it is loaded anywhere", span);
+      LOGE("no place found for the window library (%zu bytes): it is loaded anywhere", span);
       sGame = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     }
     if (sGame == NULL) {
       LOGE("loading %s failed: %s", path, dlerror());
       return 0;
     }
-    LOGI("the game's window library is in place: %s, %s %p, SDL_main at %p", path, at != 0 ? "low at" : "anywhere:", (void*)at, dlsym(sGame, "SDL_main"));
+    LOGI("the game's window library is in place: %s, %s %p, SDL_main at %p", path, at == 0 ? "anywhere:" : at < 0x100000000ull ? "low at" : "high at", (void*)at, dlsym(sGame, "SDL_main"));
     return 1;
   }
   span = library_span(path);

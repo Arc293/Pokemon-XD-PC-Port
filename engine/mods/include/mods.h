@@ -25,6 +25,9 @@ struct VersionNeed {
   bool SatisfiedBy(std::string_view have) const;
 };
 int CompareVersions(std::string_view a, std::string_view b);
+std::string NormalizeRuleSetId(const std::string& id);
+bool RuleSetFits(const std::vector<std::string>& needsRules, const std::string& ruleSet);
+
 std::string PortVersionForMods();
 std::string NeedsPortRefusal(std::string_view needsPort, std::string_view have);
 
@@ -81,6 +84,7 @@ struct Manifest {
   std::vector<std::string> before;
   std::vector<std::string> worksWith, recommends;
   std::vector<std::string> needsAssets, recommendsAssets;
+  std::vector<std::string> needsRules;
   std::vector<std::string> onlyWith;
   std::string updates;
   std::map<std::string, std::string> links;

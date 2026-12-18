@@ -1,0 +1,10 @@
+{
+  "id": "add-species-assets",
+  "name": "Add Quillfox (own model, cry, face, Pokedex marks)",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of a new Pokemon with everything of its own: a model, a cry, a face picture and its own Pokedex seen/caught marks, and a new move that plays another move's animation. The model, cry and face are made on your PC by tools/examples/make_species_assets.py (nothing of the game is in this folder).",
+  "game": "GXXE01",
+  "label_namespace": "example.quillfox",
+  "applies": "new_playthrough"
+}

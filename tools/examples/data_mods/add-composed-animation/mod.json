@@ -1,0 +1,10 @@
+{
+  "id": "add-composed-animation",
+  "name": "Add Quill Zap (an animation put together from other moves)",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of a new move whose animation is put together from the pieces of other moves: the user's part from Thunderbolt, the part on the target from Flamethrower. Nothing of the game is in this folder.",
+  "game": "GXXE01",
+  "label_namespace": "example.quillzap",
+  "applies": "new_playthrough"
+}

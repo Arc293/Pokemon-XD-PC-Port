@@ -17,6 +17,7 @@ struct Member {
   uint8_t ev[6] = {0, 0, 0, 0, 0, 0};
   uint16_t shadow = 0;
   uint8_t catchRate = 0;
+  uint8_t rentalGender = 0;
   bool shiny = false;
 };
 
@@ -34,6 +35,7 @@ bool Armed();
 bool LendInUse();
 bool MakeShiny(void* pokemon, uint32_t trainerRnd);
 bool ResetShadowRecord(uint32_t row);
+bool SetShadowRecordSpecies(uint32_t row, uint16_t species);
 int MakeRecords(const std::vector<Member>& members, std::vector<std::vector<uint8_t>>& out, size_t recordBytes, uint32_t* stream = nullptr);
 
 struct FoeMember {

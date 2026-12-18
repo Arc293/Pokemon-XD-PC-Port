@@ -1277,12 +1277,6 @@
 = While a move's (or an ability's) animation plays in battle, the game runs at the Fast-forward speed by itself, then carries on at normal speed. The animations are all still there, only shorter; the battle plays out the same.
 > 戦闘中にわざ(や特性)のアニメが再生されるあいだ、ゲームが自動的に早送りの速さで動き、そのあと通常の速さに戻ります。アニメはすべてそのまま、短くなるだけで、戦闘の結果は同じです。
 
-= Speed up the opening
-> オープニングを早送り
-
-= Hold START for a second during the opening cutscene on the ship (right after the name entry) and the scene plays at the Fast-forward speed until you let go. The scene is not cut: every part of it still happens, in the same order, only sooner, so the story and your save are the same as if you had watched it all.
-> 船の上のオープニングムービー(名前を決めたあと)で STARTボタンを1秒おすと、はなすまで早送りの速さで進みます。場面はカットされません。中のできごとはすべて同じ順番で起こり、速くなるだけなので、ストーリーもセーブも全部見たときと同じです。
-
 = Physical/special split
 > 物理/特殊の分類
 
@@ -11816,9 +11810,6 @@
 = Press the new button for %s. Waiting keeps the old one.
 > %sの新しいボタンを押してください。待つと元のままです。
 
-= Hold START to speed through this scene
-> STARTをおして、この場面を早送り
-
 = LEGENDARY AND MYTHICAL
 > 伝説・幻のポケモン
 
@@ -13436,3 +13427,42 @@
 
 = accuracy
 > めいちゅうりつ
+
+= Slow-motion key
+> スローモーションキー
+
+= While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when both are held.
+> スローモーションキーを押しているあいだ(操作ページで設定)、ゲーム全体がゆっくり動き(スローモーションの速さ)、音も同じ高さのまま引き伸ばして再生されます。ゲーム自体はまったく同じように進み、ただ遅くなるだけです。オンライン対戦やリプレイ再生中は使えません。両方を押したときは早送りキーが優先されます。
+
+= Slow-motion key works
+> スローモーションキーの動作
+
+= Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.
+> ホールド: キーを押しているあいだ遅くなります。トグル: 1回押すとスローモーションがオン、次でオフ。
+
+= Slow-motion speed
+> スローモーションの速さ
+
+= How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.
+> スローモーション中にゲームがどれだけ遅く動くか: 通常の速さの4分の1、半分、または4分の3。
+
+= Slow motion
+> スローモーション
+
+= Free camera without pause
+> 一時停止なしのフリーカメラ
+
+= With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen changes: the game does not notice the camera. It is not available in online battles or while a replay plays.
+> フォトモードがオンのとき、フォトキー(最初はF8)でゲームを止めずに続けたままフリーカメラが使えます。もう一度同じキーかEscで終わります。マウス(右ボタンを押したまま)で見回し、W・A・S・D・Q・Eで動かします。そのあいだはコントローラーで遊んでください。変わるのは画面に映る絵だけで、ゲームはカメラに気づきません。オンライン対戦やリプレイ再生中は使えません。
+
+= Free camera
+> フリーカメラ
+
+= Free camera: hold the right mouse button to look, W A S D Q E to move, %s or Esc to end it
+> フリーカメラ: 右ボタンを押しながら見回す、W A S D Q E で移動、%s かEscで終了
+
+= Full faint animation
+> きぜつアニメを最後まで
+
+= A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
+> ひんしになったポケモンは、途中で戻されるのではなく、きぜつのアニメを最後まで見せてからボールに戻ります。バトルが少し長くなります。オンライン対戦とバトルのリプレイでは使いません(両側の進行をそろえるため)。

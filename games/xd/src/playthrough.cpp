@@ -2,6 +2,7 @@
 #include "xd_forms.h"
 #include "xd_playthrough.h"
 #include "i18n.h"
+#include "xd_ruleset_texts.h"
 #include "xd_added_rows.h"
 #include "xd_room_lib.h"
 #include "xd_battles_won.h"
@@ -816,6 +817,27 @@ static void RememberNewGame(const ep::Setup& setup) {
                !had ? "; there was none before" : LastNewGameKey(before) == LastNewGameKey(setup) ? "; the same as last time" : "; not the same as last time");
 }
 
+std::string NeedsRulesWarning(const std::vector<ModChoice>& mods, const std::string& ruleSet, std::vector<std::string>* names) {
+  std::vector<std::string> bad;
+  std::vector<std::string> wanted;
+  for (const ModChoice& m : mods) {
+    if (!m.on || em::RuleSetFits(m.needsRules, ruleSet)) continue;
+    bad.push_back(m.name.empty() ? m.id : m.name);
+    if (bad.size() == 1) wanted = m.needsRules;
+  }
+  if (names != nullptr) *names = bad;
+  if (bad.empty()) return std::string();
+  if (bad.size() == 1) {
+    std::string want;
+    for (const std::string& r : wanted) want += (want.empty() ? "" : " / ") + std::string(xd::rulesets::text::RuleSetShort(em::NormalizeRuleSetId(r)));
+    return Fmt(Tr("The mod \"%s\" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should."), bad[0].c_str(), want.c_str(),
+               xd::rulesets::text::RuleSetShort(ruleSet));
+  }
+  std::string list;
+  for (const std::string& b : bad) list += (list.empty() ? "" : ", ") + b;
+  return Fmt(Tr("These mods are made for other rules than this playthrough uses (%s). They may not work as they should."), list.c_str());
+}
+
 Defaults NewGameDefaults() {
   Defaults d;
   d.restarted = sRestarted;
@@ -872,6 +894,7 @@ Defaults NewGameDefaults() {
     c.name = f->manifest.name;
     c.version = f->manifest.version;
     c.description = f->manifest.description;
+    c.needsRules = f->manifest.needsRules;
     if (const em::AppliesVerdict* v = VerdictOf(id)) {
       c.applies = v->effective;
       c.reason = v->reason;
@@ -1373,6 +1396,60 @@ bool ChangeLooks(const std::vector<std::string>& order, const std::map<int, std:
     return false;
   }
   return true;
+}
+
+std::vector<em::ChoiceOption> ModeLooks() {
+  std::vector<em::ChoiceOption> result;
+  const auto* f = FoundMod("hero-looks");
+  if (!f || !std::any_of(sLoaded.begin(), sLoaded.end(), [](const auto& m) { return m.id == "hero-looks"; })) return result;
+  for (const auto& c : f->manifest.choices) {
+    if (c.id != "hero") continue;
+    for (const auto& o : c.options) if (o.value != "michael" && em::ChoiceOffered(f->folder, c, o)) result.push_back(o);
+  }
+  return result;
+}
+
+fs::path ModePortrait(const std::string& id) {
+  if (id.empty() || id == "." || id == ".." || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos) return {};
+  for (const auto& o : ModeLooks()) if (id == o.value) {
+    const auto folder = em::ChoiceFolder(FoundMod("hero-looks")->folder, "hero", id);
+    if (!folder.empty()) return folder / "textures" / "tex1_200x150_c818fe1d54bc7ffc_63d77e39b11e06ef_9.png";
+  }
+  return {};
+}
+
+bool SetModeLook(const std::string& value) {
+  const auto options = ModeLooks();
+  if (options.empty()) return value == "michael";
+  if (value != "michael" && std::none_of(options.begin(), options.end(), [&](const auto& o) { return o.value == value; })) return false;
+  const auto* f = FoundMod("hero-looks");
+  const auto& m = f->manifest;
+  std::string error;
+  return ChangeModChoice({m.id, m.name, m.version, ModApplies(*f).effective, {}}, "hero", value, error);
+}
+
+bool StageModeName(const std::string& oldKey, const std::string& newKey, const std::string& name) {
+  if (sPending || sCardState != CardState::Setup || sCardId.key != oldKey || newKey == oldKey) return false;
+  std::error_code ec;
+  for (const char* suffix : {".json", ".ext", ".png"}) {
+    if (fs::exists(xp::SetupFolder() / (newKey + suffix), ec) || ec) return false;
+  }
+  auto next = sCardSetup;
+  next.trainer = name;
+  if (!WriteSetup(xp::SetupFolder() / (newKey + ".json"), next)) return false;
+  sCardSetup.trainer = name;
+  return true;
+}
+
+void FinishModeName(const std::string& newKey, bool saved) {
+  if (!saved) {
+    sCardSetup.trainer = sCardId.trainer;
+    std::error_code ec;
+    if (sCardId.key != newKey) fs::remove(xp::SetupFolder() / (newKey + ".json"), ec);
+    return;
+  }
+  sCurrent.trainer = sCardSetup.trainer;
+  if (sRestarted) sRestartSetup.trainer = sCardSetup.trainer;
 }
 
 bool ModChoiceChangeAvailable() {

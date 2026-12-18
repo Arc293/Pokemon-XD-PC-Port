@@ -1,0 +1,46 @@
+{
+ "format": "xd-room",
+ "version": 1,
+ "name": "safari_gate",
+ "comment": "Safari Zone lobby: a copy of Agate's Pokemon Center (warm wood), its healing machine hidden and a SAFARI BALL on a stand in its place; the desk clerk, the guide and the records keeper. Front door: out to the huts. Made by make_recipes.py.",
+ "base": "M3_pc_1F",
+ "hide": [
+  {
+   "model": 3,
+   "joint": 0
+  }
+ ],
+ "pieces": [
+  {
+   "gltf": "parts/ball.glb",
+   "at": [
+    -17,
+    10.6,
+    -30
+   ],
+   "scale": 0.5,
+   "collide": "none"
+  }
+ ],
+ "exits": [
+  {
+   "exit": 0,
+   "to": "safari_plaza",
+   "entrance": 1
+  }
+ ],
+ "entrances": [
+  {
+   "x": 0,
+   "y": 0,
+   "z": 26,
+   "angle": 180
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "angle": 180
+  }
+ ]
+}

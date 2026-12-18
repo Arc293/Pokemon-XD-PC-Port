@@ -1,0 +1,11 @@
+{
+  "id": "ability-intimidate",
+  "name": "Eevee has Intimidate",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of the battle.ability hook: every Eevee fights as if it had Intimidate. The game's checks see the ability; the Pokemon's own ability in the save is not touched.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

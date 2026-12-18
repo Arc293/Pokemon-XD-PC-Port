@@ -1,0 +1,33 @@
+{
+  "_note": "Run tools/examples/make_species_assets.py <this folder> first: it writes models/quillfox.pkx, sounds/quillfox.wav and textures/faces/quillfox.png.",
+  "add": {
+    "moves": {
+      "Quill Zap": {
+        "copy": "Tackle",
+        "iryoku": 90,
+        "pp": 15,
+        "animation": "Thunderbolt",
+        "text": { "name": "Quill Zap" }
+      }
+    },
+    "pokemon": {
+      "Quillfox": {
+        "copy": "Eevee",
+        "basisStatus[0].maxHp": 120,
+        "basisStatus[0].phyAtk": 110,
+        "basisStatus[0].phyDef": 80,
+        "basisStatus[0].speAtk": 60,
+        "basisStatus[0].speDef": 70,
+        "basisStatus[0].nimbleness": 95,
+        "waza.dataId": ["Quill Zap"],
+        "height": 11,
+        "weight": 85,
+        "model": "models/quillfox.pkx",
+        "cry": "sounds/quillfox.wav",
+        "face": "textures/faces/quillfox.png",
+        "dex": "own",
+        "text": { "name": "Quillfox", "typeName": "Quill", "doc": "A made-up Pokemon with a model, cry, face and Pokedex marks of its own." }
+      }
+    }
+  }
+}

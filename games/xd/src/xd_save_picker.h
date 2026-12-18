@@ -47,6 +47,8 @@ bool AnsweredThisRun();
 void SetAnswered(bool b);
 bool SwitchTo(const Row& row);
 
+void SelectModeRun(uint32_t trainer, int run);
+std::filesystem::path ModeRunPicture(const std::string& digits);
 void ThumbnailAfterSave(const std::filesystem::path& file);
 void ThumbnailFrame();
 struct Picture {

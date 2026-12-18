@@ -1,0 +1,11 @@
+{
+  "id": "rental-team",
+  "name": "A lent team for one battle",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of lend_team: in battle 225 the player fights with two lent Pokemon (the real party and bag stay as they were). XD only.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

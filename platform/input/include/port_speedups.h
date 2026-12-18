@@ -25,6 +25,8 @@ void PortSpeedups_Field(uint32_t field);
 
 void PortSpeedups_SetReplayFactor(float factor);
 
+void PortSpeedups_SetSlowMotionAllowed(bool allowed);
+
 bool PortSpeedups_FastForwarding(void);
 
 void PortSpeedups_Used(const char* what);

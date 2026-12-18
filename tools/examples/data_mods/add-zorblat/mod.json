@@ -1,0 +1,10 @@
+{
+  "id": "add-zorblat",
+  "name": "Add Zorblat",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example of adding rows: one new Pokemon (a copy of Eevee with other stats, its own Pokedex height, weight and category) and one new move (a copy of Tackle, special with the physical/special split on, picked by Metronome).",
+  "game": "GXXE01",
+  "label_namespace": "example.zorblat",
+  "applies": "new_playthrough"
+}

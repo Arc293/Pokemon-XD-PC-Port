@@ -1,0 +1,66 @@
+{
+  "_note": "The Safari Zone's wild battles: copies of the Oasis Poke Spot's battle row (number 10: the music) with the whiteout turned off (ZenmetuFlag 0) and a backdrop (fightFloorDataId = a row of the game's battle floors) for each place (round 12: a meadow no longer fights on a beach): safari_wild (the old one, the Oasis backdrop) and safari_wild_<place>. Without ZenmetuFlag 0, running away or a Pokemon fleeing counts as a lost battle and the game sends the player to the last resting place. The mod's script gives the battle the species and level of the moment (safari_battle).",
+  "add": {
+    "battles": {
+      "safari_wild": {
+        "copy": 10,
+        "zenmetuFlag": 0
+      },
+      "safari_wild_meadow": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 19
+      },
+      "safari_wild_forest": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 53
+      },
+      "safari_wild_lake": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 58
+      },
+      "safari_wild_desert": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 58
+      },
+      "safari_wild_rocks": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 57
+      },
+      "safari_wild_volcano": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 22
+      },
+      "safari_wild_grotto": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 15
+      },
+      "safari_wild_ruins": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 39
+      },
+      "safari_wild_shrine": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 16
+      },
+      "safari_wild_ice": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 56
+      },
+      "safari_wild_icecave": {
+        "copy": 10,
+        "zenmetuFlag": 0,
+        "fightFloorDataId": 59
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "room-scroll-example",
+  "name": "Room Scroll Example",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example: a creek that flows in a room of the mod while the rest of the room stands still (a picture that slides; needs 0.9.13).",
+  "game": "GXXE01",
+  "label_namespace": "example.roomscroll",
+  "applies": "place"
+}

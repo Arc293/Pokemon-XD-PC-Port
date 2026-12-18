@@ -1,0 +1,9 @@
+{
+  "id": "test-sim-team",
+  "name": "Test: two Pokemon in the opening Battle Sim",
+  "version": "0",
+  "author": "Example",
+  "description": "Test mod (tests/checks/mods_sim_team.txt): the New Game Battle Sim gives you Salamence and Swampert (a double battle) against Metagross and Aggron, instead of Salamence against Metagross.",
+  "game": "GXXE01",
+  "applies": "new_playthrough"
+}

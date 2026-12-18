@@ -1,4 +1,8 @@
 #include "minigame.h"
+#include "xd_save_picker.h"
+#include <atomic>
+#include "xd_playthrough.h"
+#include "xd_mod_mode.h"
 
 #include "script_ext.h"
 #include "xd_scripts.h"
@@ -56,7 +60,8 @@ struct Request {
   uint32_t background = 0x000000;
 };
 Request sRequest;
-bool sRunning = false, sInFrame = false, sEndAsked = false, sRan = false;
+std::atomic<bool> sRunning{false};
+bool sInFrame = false, sEndAsked = false, sRan = false;
 int64_t sEndResult = 0, sLastResult = 0;
 Last sLast;
 std::string sRunMod;
@@ -86,6 +91,10 @@ struct Shown {
 };
 std::mutex sLock;
 Shown sShown;
+uint32_t sCoverUntil = 0, sCoverColor = 0;
+bool CoverPending() {
+  return sCoverUntil && static_cast<int32_t>(sCoverUntil - PortVI_GetFlipCount()) > 0;
+}
 
 struct Picture {
   std::vector<uint8_t> rgba;
@@ -114,6 +123,16 @@ bool GoodName(const std::string& n, const char* ext1, const char* ext2 = nullptr
 }
 
 bool FindFile(const std::string& mod, const std::string& name, fs::path& out) {
+  if (name.size() > 8 && name.rfind("run/", 0) == 0 && name.substr(name.size()-4) == ".png" &&
+      xd::modmode::Active().rfind(mod + "/", 0) == 0) {
+    out = xd::picker::ModeRunPicture(name.substr(4, name.size()-8));
+    return !out.empty();
+  }
+  if (name.size() > 12 && name.rfind("trainer/", 0) == 0 && name.substr(name.size() - 4) == ".png" &&
+      xd::modmode::Active().rfind(mod + "/", 0) == 0) {
+    out = xd::pt::ModePortrait(name.substr(8, name.size() - 12));
+    if (!out.empty()) return true;
+  }
   for (const auto& [id, folder] : sFolders) {
     if (id != mod) continue;
     return engine::mods::ResolveLayoutFile(folder, sTarget, "minigame/" + name, out);
@@ -432,6 +451,13 @@ void DrawCmds(ImDrawList* dl, const Shown& s) {
 }
 
 void RegisterApis(engine::script::Host& host) {
+  host.SetApi("mode_cover", [](const std::string& mod, const std::vector<Value>& args, std::string&) {
+    if (xd::modmode::Active().rfind(mod + "/", 0) != 0 || args.size() != 1 || args[0].kind != Value::Kind::Int) return Value::Bool(false);
+    std::lock_guard<std::mutex> lock(sLock);
+    sCoverColor = static_cast<uint32_t>(args[0].integer) & 0xffffff;
+    sCoverUntil = PortVI_GetFlipCount() + 45;
+    return Value::Bool(true);
+  });
   host.SetApi("minigame", ApiMinigame);
   host.SetApi("minigame_result", ApiResult);
   host.SetApi("mg_rect", ApiRect);
@@ -457,6 +483,7 @@ void Reset() {
   sBuild.clear();
   std::lock_guard<std::mutex> lock(sLock);
   sShown = Shown();
+  sCoverUntil = 0;
   sPictures.clear();
   sCues.clear();
 }
@@ -475,6 +502,13 @@ bool TakeResult(int32_t& out) {
 void Run() {
   if (!sRequest.on) return;
   const Request req = sRequest;
+  {
+    std::lock_guard<std::mutex> lock(sLock);
+    for (auto it = sPictures.begin(); it != sPictures.end();) {
+      if (it->first.rfind(req.mod + "|run/", 0) == 0) it = sPictures.erase(it);
+      else ++it;
+    }
+  }
   sRequest = Request();
   struct Cleanup {
     ~Cleanup() {
@@ -565,8 +599,13 @@ void Draw() {
   Shown s;
   {
     std::lock_guard<std::mutex> lock(sLock);
-    if (!sShown.on) return;
+    if (!sShown.on && !CoverPending()) return;
     s = sShown;
+    if (CoverPending()) {
+      if (!s.on) s.background = sCoverColor;
+      else if (s.alpha >= 1.f) sCoverUntil = 0;
+      s.alpha = 1.f;
+    }
   }
   if (ImGui::GetCurrentContext() == nullptr) return;
   ImDrawList* dl = port_imgui::Foreground();

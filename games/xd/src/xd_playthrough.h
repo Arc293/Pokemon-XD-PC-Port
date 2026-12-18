@@ -29,6 +29,7 @@ struct ModChoice {
   engine::mods::Applies applies = engine::mods::Applies::NewPlaythrough;
   std::string reason;
   bool on = false;
+  std::vector<std::string> needsRules;
   std::vector<ChoiceState> choices;
 };
 
@@ -48,6 +49,7 @@ struct Defaults {
 };
 
 Defaults NewGameDefaults();
+std::string NeedsRulesWarning(const std::vector<ModChoice>& mods, const std::string& ruleSet, std::vector<std::string>* names = nullptr);
 engine::playthrough::Setup SetupOf(engine::playthrough::Engine engine, const std::vector<ModChoice>& mods,
                                    const std::string& randomizer = {}, const std::vector<std::string>& challenges = {},
                                    const std::vector<std::string>& options = {});
@@ -67,6 +69,11 @@ engine::rulesets::Looks CurrentLooks();
 engine::rulesets::Choice CurrentChoice();
 bool ChangeLooks(const std::vector<std::string>& order, const std::map<int, std::string>& pins, std::string& error);
 bool LooksNeedRestart();
+std::vector<engine::mods::ChoiceOption> ModeLooks();
+std::filesystem::path ModePortrait(const std::string& id);
+bool SetModeLook(const std::string& value);
+bool StageModeName(const std::string& oldKey, const std::string& newKey, const std::string& name);
+void FinishModeName(const std::string& newKey, bool saved);
 bool ModChoiceChangeAvailable();
 std::string ModChoiceNow(const std::string& modId, const std::string& choiceId);
 bool ChangeModChoice(const engine::playthrough::ModUse& use, const std::string& choiceId, const std::string& value, std::string& error);

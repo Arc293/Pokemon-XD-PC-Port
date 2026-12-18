@@ -402,7 +402,7 @@ void PortFrameRate_BeforePresent(void) {
     Why("next picture begun", field, fresh, gap, info);
     return;
   }
-  if (aurora::time::scale() > 1.5f && !sFastToo) {
+  if ((aurora::time::scale() > 1.5f || (aurora::time::scale() > 0.0f && aurora::time::scale() < 1.0f)) && !sFastToo) {
     sCounts.fast++;
     return;
   }

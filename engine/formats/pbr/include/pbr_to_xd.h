@@ -106,6 +106,8 @@ struct ConvertFileResult {
   WriteReport report;
 };
 
+double flat_piece_lift(const std::vector<sdr::Material>& materials);
+
 ConvertFileResult convert_file(const std::vector<uint8_t>& sdr_bytes, const std::vector<uint8_t>& xd_bytes, const std::string& name,
                                const Logger& log, double step = 0.1, const std::string& compensate = "joint8_under_joint",
                                long long cap = FILE_CAP, const Gen4Info* gen4 = nullptr);

@@ -19,6 +19,13 @@
 #include <mutex>
 #include <vector>
 
+struct GSparticleBank;
+GSparticleBank* wazaSequenceSysGetSleepParticle();
+static thread_local bool sSkipFieldSleepParticle = false;
+GSparticleBank* PortXD_FieldSleepParticle() {
+  return sSkipFieldSleepParticle ? nullptr : wazaSequenceSysGetSleepParticle();
+}
+
 extern "C" {
 struct _GSmodel;
 struct GSbound;
@@ -41,6 +48,9 @@ void* Sequence_LoadPokemon(u16 id, u32 variant, bool rare);
 _GSmodel* Sequence_GetGSmodel(void* seq);
 void Sequence_DoAnimation(void* seq, int index);
 void Sequence_Free(void* seq);
+void Sequence_SetStatus(void* seq, u8 flags);
+void Sequence_ResetStatus(void* seq, u8 flags);
+GSthread* GSthreadGetCurrentThread(void);
 void GSfsysFreeCache(s32 group);
 uintptr_t pokemonGetStatus(void* pokemon, u16 id, u16 kind, u16 index);
 void* peopleGet(uint32_t group, uint32_t id);
@@ -57,6 +67,8 @@ extern u32 pokemon_pkx_data_number;
 }
 
 extern "C" float PortXD_OrbitCullWide(void);
+extern "C" bool PortXD_HeapModelEnabled(void);
+extern "C" bool PortXD_HeapModelStats(int heap, int32_t* total, int32_t* largest, int32_t* freeBlocks, int32_t* usedBlocks);
 
 namespace xd::fieldmon {
 namespace {
@@ -78,6 +90,9 @@ struct Slot {
   xd::locomotion::Walker walker;
   float drawX = 0, drawZ = 0, drawAngle = 0;
   bool haveDrawn = false;
+  bool hasSleepFace = false;
+  bool asleep = false, sleepParticle = false;
+  bool noRoom = false;
 };
 
 struct Spark {
@@ -101,7 +116,13 @@ _GSmodel* HeroModel() {
   return w != nullptr ? static_cast<_GSmodel*>(peopleBiosGetModelPtr(w)) : nullptr;
 }
 
+void ForgetFace(Slot& s) {
+  s.hasSleepFace = false;
+  s.asleep = s.sleepParticle = false;
+}
+
 void FreeSlot(Slot& s, const char* why) {
+  ForgetFace(s);
   if (s.seq != nullptr) {
     if (s.model != nullptr) GSmodelSetVisibility(s.model, 0);
     Sequence_Free(s.seq);
@@ -266,9 +287,11 @@ s32 LoadThread() {
     const int species = s.species;
     const bool shiny = s.shiny;
     const u16 id = species > 0 ? static_cast<u16>(pokemonGetStatus(nullptr, static_cast<u16>(species), 0x66, 0)) : u16{0};
+    ForgetFace(s);
     void* seq = id != 0 ? Sequence_LoadPokemon(id, 0, shiny) : nullptr;
     _GSmodel* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
     if (m == nullptr) {
+      ForgetFace(s);
       if (seq != nullptr) Sequence_Free(seq);
       std::fprintf(stderr, "[field pokemon] slot %d: species %d has no model (model number %u)\n", i + 1, species, id);
       s.loaded = species, s.loadedShiny = shiny;
@@ -294,8 +317,9 @@ s32 LoadThread() {
       s.hover = s.height > 0.001f && mn.y > 0.15f * s.height;
       s.upright = s.height > 1.15f * (mx.z - mn.z);
       s.haveDrawn = false;
-      static const char* const kWho[] = {"field pokemon 1", "field pokemon 2", "field pokemon 3", "field pokemon 4", "field pokemon 5", "field pokemon 6", "field pokemon 7", "field pokemon 8"};
-      s.walker.Attach(m, species, 0, s.scale, s.height * s.scale, 17.f, s.upright, s.hover, kWho[i % 8]);
+      static const char* const kWho[16] = {"field pokemon 1", "field pokemon 2", "field pokemon 3", "field pokemon 4", "field pokemon 5", "field pokemon 6", "field pokemon 7", "field pokemon 8",
+                                           "field pokemon 9", "field pokemon 10", "field pokemon 11", "field pokemon 12", "field pokemon 13", "field pokemon 14", "field pokemon 15", "field pokemon 16"};
+      s.walker.Attach(m, species, 0, s.scale, s.height * s.scale, 17.f, s.upright, s.hover, kWho[i % 16]);
       std::fprintf(stderr, "[field pokemon] slot %d: species %d loaded (model %u, height %.1f%s%s%s)\n", i + 1, species, id, s.height, shiny ? ", shiny" : "",
                    s.walker.HasWalk() ? ", walks" : "", s.walker.HasRun() ? ", runs" : "");
       if (s.species != species || s.shiny != shiny) FreeSlot(s, "asked for another meanwhile");
@@ -307,11 +331,28 @@ s32 LoadThread() {
   return 1;
 }
 
+int64_t RoomMemoryFree() {
+  int32_t total = 0, largest = 0, freeBlocks = 0, used = 0;
+  if (!PortXD_HeapModelEnabled() || !PortXD_HeapModelStats(3, &total, &largest, &freeBlocks, &used)) return -1;
+  return total;
+}
+
+constexpr int64_t kReserve = 512 * 1024;
+
 void StartLoads() {
   if (sLoader != nullptr) return;
+  const int64_t room = RoomMemoryFree();
+  const bool full = room >= 0 && room < kReserve;
   for (int i = 0; i < kSlots; i++) {
     Slot& s = sSlots[i];
     if (s.species > 0 && (s.loaded != s.species || s.loadedShiny != s.shiny) && s.seq == nullptr && s.floor == GSfloorGetCurrent()) {
+      if (full) {
+        if (!s.noRoom) std::fprintf(stderr, "[field pokemon] slot %d: species %d not loaded: the room's memory is nearly full (%lld KB free)\n", i + 1, s.species,
+                                    static_cast<long long>(room / 1024));
+        s.noRoom = true;
+        continue;
+      }
+      s.noRoom = false;
       sLoadingSlot = i;
       sLoaderFloor = GSfloorGetCurrent();
       sLoader = GSthreadCreate(1, static_cast<u32>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(&LoadThread));
@@ -330,9 +371,10 @@ void OnFrame(uint32_t frame) {
     if (s.species == 0 && s.seq == nullptr) continue;
     if (!hero || s.floor != floor) {
       if (s.seq != nullptr) std::fprintf(stderr, "[field pokemon] slot %d: species %d left with its room\n", int(&s - sSlots) + 1, s.loaded);
+      ForgetFace(s);
       s.walker.Detach();
       s.seq = nullptr, s.model = nullptr, s.fileGroup = 0, s.loaded = 0, s.shown = false, s.haveDrawn = false;
-      s.species = 0;
+      s.species = 0, s.noRoom = false;
       PublishSpark(static_cast<int>(&s - sSlots));
     }
   }
@@ -359,7 +401,7 @@ int Show(int slot, int species, float x, float y, float z, float angle, bool mov
     if (s.loaded == species && s.loadedShiny == shiny && s.seq == nullptr) return -1;
     if (s.seq != nullptr && sLoadingSlot != slot - 1) FreeSlot(s, s.loaded != species ? "another species asked" : "asked with other colours");
     StartLoads();
-    return 0;
+    return s.noRoom && s.seq == nullptr ? -2 : 0;
   }
   const float h = s.height > 0.1f ? s.height : 1.f;
   s.scale = height > 0 ? height / h : std::clamp(h, 7.f, 40.f) / h;
@@ -367,21 +409,64 @@ int Show(int slot, int species, float x, float y, float z, float angle, bool mov
   return 1;
 }
 
+void ObserveFieldResource(unsigned char* data) {
+  if (sLoadingSlot < 0 || !sLoader || !data || GSthreadGetCurrentThread() != sLoader) return;
+  if (data[0x1a] != 0 || data[0x1b] != 12) return;
+  auto usable = [](const u8* p) { return p[0] == 1 || (p[0] == 2 && p[1] > 0 && p[1] <= 8); };
+  u8* face = data + 0x1c;
+  sSlots[sLoadingSlot].hasSleepFace = usable(face) && usable(face + 19);
+}
+
+bool Sleep(int slot, bool on, bool zzz) {
+  if (slot < 1 || slot > kSlots) return false;
+  Slot& s = sSlots[slot - 1];
+  if (!s.model || !s.shown || !s.hasSleepFace || s.loaded != s.species || s.loadedShiny != s.shiny ||
+      s.floor != GSfloorGetCurrent()) return false;
+  if (s.asleep == on && (!on || s.sleepParticle == zzz)) return true;
+  if (s.asleep) Sequence_ResetStatus(s.seq, 1);
+  if (on) {
+    const bool previous = sSkipFieldSleepParticle;
+    sSkipFieldSleepParticle = !zzz;
+    Sequence_SetStatus(s.seq, 1);
+    sSkipFieldSleepParticle = previous;
+  }
+  s.asleep = on;
+  s.sleepParticle = on && zzz;
+  return true;
+}
+
 void Hide(int slot) {
   if (slot < 1 || slot > kSlots) return;
   Slot& s = sSlots[slot - 1];
+  if (s.asleep) Sleep(slot, false, false);
   s.shown = false;
   if (s.model != nullptr) GSmodelSetVisibility(s.model, 0);
+  PublishSpark(slot - 1);
+}
+
+void Release(int slot) {
+  if (slot < 1 || slot > kSlots) return;
+  Slot& s = sSlots[slot - 1];
+  s.noRoom = false;
+  if (sLoadingSlot == slot - 1 && s.seq == nullptr) {
+    s.species = 0, s.shown = false;
+    PublishSpark(slot - 1);
+    return;
+  }
+  FreeSlot(s, "released by the script");
+  s.species = 0;
   PublishSpark(slot - 1);
 }
 
 void Clear() {
   for (Slot& s : sSlots) {
     FreeSlot(s, "cleared by the script");
-    s.species = 0;
+    s.species = 0, s.noRoom = false;
     PublishSpark(static_cast<int>(&s - sSlots));
   }
 }
+
+long long MemoryFree() { return RoomMemoryFree(); }
 
 bool InView(float x, float y, float z, float marginDegrees) {
   float view[3][4], p11 = 0, p00 = 0;

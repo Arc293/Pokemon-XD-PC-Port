@@ -58,8 +58,49 @@ def sig_groups(u):
     return g
 
 
-def pick_donor(m, group, cache):
-    """The XD move with the same effect data (signature) and the most alike: the same effect chance and flags."""
+def stat_sig(m):
+    """What a dump record does to stats: ((stat, stages), ...) for the non-empty entries."""
+    return tuple((s, g) for s, g, p in m.stats if s and g)
+
+
+def effect_votes(u, cache):
+    """Which XD moves' battle scripts really do what the dump says they do to stats (0.9.14, Liquidation bug).
+
+    XD's own move rows are Generation 3: Crunch's script (seq 72) lowers Sp. Def, Acid's (seq 69) lowers Defense; from Gen 4 on it is the other
+    way round, so the dump's record of Crunch ("Defense -1, 20 %") is in the same effect group as the new moves that lower Defense (Liquidation,
+    Shadow Bone) while its XD script does not do that. Every XD script is voted on by all the XD moves that use it (the dump's stat change of
+    the most of them is what the script does); a move whose dump record disagrees with its script's vote is no donor for a move with the
+    same record. Returns (agrees(i) -> bool, ok(i) -> the XD ids whose script does what `sig` says)."""
+    seq_of = {}
+    votes = {}
+    for i in range(1, 355):
+        x = cache.get(str(i))
+        if not x or x.get('seqId') is None:
+            continue
+        seq_of[i] = x['seqId']
+        sig = stat_sig(u.move(i))
+        votes.setdefault(x['seqId'], {})
+        votes[x['seqId']][sig] = votes[x['seqId']].get(sig, 0) + 1
+    modal = {}
+    for q, c in votes.items():
+        best = max(c.values())
+        modal[q] = [sg for sg in c if c[sg] == best][0] if list(c.values()).count(best) == 1 else None
+    agree = {i: (modal[q] is None or stat_sig(u.move(i)) == modal[q]) for i, q in seq_of.items()}
+    return seq_of, modal, agree
+
+
+def pick_donor(m, group, cache, votes=None, u=None):
+    """The XD move with the same effect data (signature) and the most alike: the same effect chance and flags.
+    With `votes` (effect_votes) a candidate whose XD script does not do what the dump says it does to stats is left out; when none is left
+    (Liquidation: Crunch is the only one), the donor is an XD move whose script does that (Defense -1: Iron Tail's) and is a plain hit like m."""
+    if votes is not None and stat_sig(m):
+        seq_of, modal, agree = votes
+        good = [i for i in group if agree.get(i, True)]
+        if not good:
+            good = [i for i in seq_of if agree.get(i) and modal.get(seq_of[i]) == stat_sig(m) and u.move(i).quality == m.quality
+                    and u.move(i).target == m.target and u.move(i).hits == m.hits and u.move(i).power > 0]
+        if good:
+            group = good
     def score(i):
         x = cache[str(i)]
         s = 0
@@ -130,6 +171,7 @@ def flags_of(m):
 def build_all(u, cache, langs=('en',)):
     """Returns (rows, battle, report). rows[lang] = {english name: row dict}; battle = {english name: battle entry}."""
     groups = sig_groups(u)
+    votes = effect_votes(u, cache)
     rows = {l: {} for l in langs}
     battle = {}
     report = []
@@ -155,7 +197,7 @@ def build_all(u, cache, langs=('en',)):
         if 'donor' in plan:
             donor = plan['donor']
         elif sig in groups and m.power > 0 and not plan.get('blocks') and not zmove and m.recoil >= 0:
-            donor = cache[str(pick_donor(m, groups[sig], cache))]['_name']
+            donor = cache[str(pick_donor(m, groups[sig], cache, votes, u))]['_name']
             blocks = []
         elif m.power > 0 and m.hits in (0x52, 82):
             donor = 'Fury Swipes'

@@ -7,6 +7,11 @@ It is a compact, exact reference: folder layout, `mod.json`, the data format, th
 Read this page first, then only the topic file for the job. The human guide, written for players, starts at
 [../modding/README.md](../modding/README.md); the helper may link to its pages when the player needs a longer explanation.
 
+**Rule for helpers: write only inside the mod's own folder.** Never edit the port's source, tools, data or docs to make a mod work, and
+never prepare a pull request that adds something only this mod uses. When the mod needs something the documented calls cannot do, stop and
+write a hook request for the player to post (what the mod makes, which moment in the game, what the script reads and changes, a few lines
+of the Luau they would like to write: [../modding/README.md](../modding/README.md#asking-for-a-new-hook)). The port adds general hooks in its updates.
+
 ## Topic files
 
 | File | Covers |

@@ -921,6 +921,20 @@ int main(int argc, char** argv) {
   {
     Manifest m;
     std::string err;
+    check(ParseManifest(manifest("m", "\"needs_rules\": [\"Gen4\", \"original\"]"), m, err) && m.needsRules == std::vector<std::string>{"gen4", "xd"},
+          "needs_rules: read as a list, written in the registry's spelling (original = xd)");
+    check(ParseManifest(manifest("m", "\"needs_rules\": \"gen4\""), m, err) && m.needsRules == std::vector<std::string>{"gen4"}, "needs_rules: a single text works too");
+    check(ParseManifest(manifest("m"), m, err) && m.needsRules.empty(), "needs_rules: a mod without it has none");
+    check(ParseManifest(manifest("m", "\"needs_rules\": [\"gen9\"]"), m, err) && m.needsRules == std::vector<std::string>{"gen9"}, "needs_rules: an unknown id is kept as written, not refused");
+    check(RuleSetFits({}, "gen6") && RuleSetFits({"gen4"}, "gen4") && RuleSetFits({"gen4", "gen5"}, "gen5") && RuleSetFits({"original"}, "xd") &&
+              !RuleSetFits({"gen4"}, "xd") && !RuleSetFits({"gen4"}, "gen7") && !RuleSetFits({"gen9"}, "gen9"),
+          "needs_rules: no list fits every rule set, a listed one fits, an unlisted or unknown one does not");
+    check(NormalizeRuleSetId("Gen 4") == "gen4" && NormalizeRuleSetId("xd") == "xd" && NormalizeRuleSetId("nothing").empty(), "needs_rules: ids are normalised");
+  }
+
+  {
+    Manifest m;
+    std::string err;
     check(ParseManifest(manifest("m", "\"needs_assets\": [\"gen57_pack\", \"BR_Models\"], \"recommends_assets\": \"usum_models\""), m, err) &&
               m.needsAssets == std::vector<std::string>{"gen57_pack", "br_models"} && m.recommendsAssets == std::vector<std::string>{"usum_models"},
           "assets: needs_assets / recommends_assets are read (a text or a list, written in lower case)");

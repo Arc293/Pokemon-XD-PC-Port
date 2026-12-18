@@ -1,4 +1,5 @@
 #include "script_teams.h"
+#include "xd_xg.h"
 
 #include <dolphin/types.h>
 
@@ -25,6 +26,7 @@ struct DarkPokemon {
     void init();
     void setDarkPoint(f32 value);
     void setPokemonID(u16 id);
+    u16 getPokemonID() const;
     void setDarkPokemonID(u16 id);
 };
 
@@ -280,7 +282,7 @@ int MakeRecords(const std::vector<Member>& members, std::vector<std::vector<uint
         std::memset(pokemon, 0, sizeof(pokemon));
         pokemonCreate(pokemon, m.species, m.level, static_cast<intptr_t>(gamedataGetStatus(nullptr, 1)));
         pokemon_SetFriend(pokemon, m.friendship);
-        pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, 0, static_cast<s8>(m.nature), 0, heroBiosGetRnd(hero)));
+        pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, static_cast<s8>(m.rentalGender), static_cast<s8>(m.nature), 0, heroBiosGetRnd(hero)));
         pokemonSetTokuseiFlag(pokemon, m.ability != 0 ? 1u : 0u);
         for (int i = 0; i < 6; i++) pokemonSetStatus(pokemon, 0, kIvKinds[i], 0, m.iv[i]);
         for (int i = 0; i < 6; i++) pokemonSetStatus(pokemon, 0, kEvKinds[i], 0, m.ev[i]);
@@ -307,13 +309,14 @@ static void ShadowRematch(u16 id, u16 encountId) {
     void* data = fightEncountDataBiosGetPtr(enc);
     if (data == nullptr) return;
     const u8 fightKind = fightEncountDataBiosGetFightKind(data);
-    if (fightKind != 8 && fightKind != 9) return;
+    if (fightKind != 8 && fightKind != 9 && fightKind != 2) return;
     if (id >= deckGetTrainerSize()) return;
     uint8_t* row = TrainerRow(id);
     if (row == nullptr || row[4] == 0) return;
     for (int j = 0; j < 6; j++) {
         if ((row[4] & (1u << j)) == 0) continue;
         const uint16_t shadow = Be16(row + 0x1C + 2 * j);
+        if (fightKind == 2 && shadow < 84) continue;
         if (darkPokemonBiosGetSnatchSuccessFlag(shadow) == 0) continue;
         const uint8_t* deckRow = reinterpret_cast<const uint8_t*>(DeckDarkPokemon::getDeckDarkPokemonObj(shadow));
         if (deckRow == nullptr) continue;
@@ -321,7 +324,7 @@ static void ShadowRematch(u16 id, u16 encountId) {
         if (entry == 0 || entry > 0xFFFF) continue;
         PutBe16(row + 0x1C + 2 * j, static_cast<uint16_t>(entry));
         row[4] = static_cast<uint8_t>(row[4] & ~(1u << j));
-        std::fprintf(stderr, "[shadow rematch] Mt. Battle trainer %u slot %d: Shadow %u was snagged, the plain Pokemon (entry %u) is fielded\n", id, j + 1, shadow, entry);
+        std::fprintf(stderr, "[shadow rematch] %s trainer %u slot %d: Shadow %u was snagged, the plain Pokemon (entry %u) is fielded\n", fightKind == 2 ? "story" : "Mt. Battle", id, j + 1, shadow, entry);
     }
 }
 
@@ -458,6 +461,7 @@ extern "C" void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi
             for (const Undo& u : sState.listUndo) have = have || u.where == listEntry;
             if (!have) sState.listUndo.push_back({listEntry, std::vector<uint8_t>(listEntry, listEntry + sizeof(u16))});
             darkPokemonList[sh] = team.members[j].species;
+            xd::teams::SetShadowRecordSpecies(sh, team.members[j].species);
             rows[j] = sh;
             shadowBits = static_cast<uint8_t>(shadowBits | (1u << j));
             std::fprintf(stderr, "[teams] set_trainer_team: member %zu fights as Shadow row %u (entry %u, species %u, level %u)\n", j + 1, sh, Be32(d + 4),
@@ -502,6 +506,17 @@ bool ResetShadowRecord(uint32_t row) {
     dark->setDarkPoint(static_cast<f32>(deck->getInitDarkPoint()));
     dark->setPokemonID(darkPokemonListBiosGetPokemonID(static_cast<u16>(row)));
     dark->setDarkPokemonID(static_cast<u16>(row));
+    return true;
+}
+
+bool SetShadowRecordSpecies(uint32_t row, uint16_t species) {
+    constexpr uint32_t kFirstFreeRow = 84;
+    if (row < kFirstFreeRow) return false;
+    if (xd::xg::On()) return false;
+    DarkPokemon* dark = darkPokemonGetDarkPokemon(row);
+    if (dark == nullptr || species == 0) return false;
+    dark->setPokemonID(species);
+    std::fprintf(stderr, "[shadow record] row %u: the Shadow Monitor shows species %u\n", row, static_cast<unsigned>(dark->getPokemonID()));
     return true;
 }
 

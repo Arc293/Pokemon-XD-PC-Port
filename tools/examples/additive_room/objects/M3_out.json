@@ -1,0 +1,9 @@
+{
+  "people": [
+    { "name": "host", "model": "host", "x": -224, "y": 40, "z": 40, "angle": 90,
+      "talk_lua": "host_talk", "behavior": "stand", "look_at_hero": true }
+  ],
+  "zones": [
+    { "name": "door", "area": { "x": -217.5, "y": 40, "z": 28, "radius": 9 }, "run_lua": "door_walk", "args": [1, 0, 0] }
+  ]
+}

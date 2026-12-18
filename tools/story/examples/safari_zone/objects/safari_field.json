@@ -1,0 +1,27 @@
+{
+ "replace_people": true,
+ "people": [],
+ "zones": [
+  {
+   "name": "exit",
+   "area": {
+    "x": 0,
+    "y": 0,
+    "z": 352,
+    "radius": 14
+   }
+  },
+  {
+   "name": "to_wilds",
+   "area": {
+    "x": 268,
+    "y": 0,
+    "z": 150,
+    "radius": 16
+   }
+  }
+ ],
+ "music": {
+  "like": "M3_out"
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "shadow-team",
+  "name": "A trainer's team of Shadow Pokemon made by a script",
+  "version": "0.1",
+  "author": "Example",
+  "description": "EXPERIMENTAL (branch climb): set_trainer_team with Shadow members. In battle 225 (a double battle) the opponent fights with a Shadow Zigzagoon and a Shadow Rattata the script describes; they can be snagged. XD only.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

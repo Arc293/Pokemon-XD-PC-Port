@@ -1,0 +1,49 @@
+{
+  "format": "xd-room", "version": 1,
+  "name": "reading_room",
+  "comment": "The Reading Room of Agate Village: a room of its own shape (a hall and a reading alcove) drawn with the looks of Agate houses' floors and walls, furnished with their bookcases, tables, sofa, plant and windows. Everything is read from the player's disc.",
+  "base": "M3_houseA_1F",
+  "shape": {
+    "surfaces": {
+      "parquet": { "from": "M3_houseA_1F", "model": 1, "joint": 3 },
+      "plaster": { "from": "M3_houseD_1F", "model": 0, "joint": 8, "uv": [0.0, 0.25, 0.125, 0.375], "size": [12, 20], "color": [104, 102, 94] },
+      "trim":    { "from": "M3_houseA_1F", "model": 0, "joint": 1, "uv": [0.5, 0.25, 0.562, 0.48], "size": [10, 2], "turn": true, "color": [153, 165, 153] },
+      "outside": { "from": "M3_houseA_1F", "model": 0, "joint": 1, "uv": [0.248, 0.25, 0.494, 0.5], "size": [20, 20], "color": [84, 84, 78] },
+      "doormat": { "from": "M3_houseA_1F", "model": 1, "joint": 1, "size": [14, 10] }
+    },
+    "outline": [[-40, 33], [40, 33], [40, -6], [20, -6], [20, -34], [-20, -34], [-20, -6], [-40, -6]],
+    "floor": { "surface": "parquet" },
+    "walls": { "height": 20, "front_height": 8, "thickness": 2, "bands": [ { "surface": "plaster", "to": 20 } ], "top": "trim", "outside": "outside" },
+    "doors": [ { "at": [0, 33], "width": 14, "exit": 0, "step": 10, "step_surface": "doormat" } ]
+  },
+  "pieces": [
+    { "from": "M3_houseD_1F", "model": 0, "joint": 32, "at": [-9, 0, -29], "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 0, "joint": 32, "at": [9, 0, -29], "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 0, "joint": 32, "at": [-15, 0, -15], "turn": -90, "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 0, "joint": 32, "at": [15, 0, -15], "turn": 90, "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 1, "joint": 4, "at": [0, 0.15, -14], "turn": 90, "collide": "none" },
+    { "from": "M3_houseD_1F", "model": 1, "joint": 15, "at": [-9.7, 0, -14.5], "turn": 90, "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 1, "joint": 16, "at": [9.9, 0, -14.4], "turn": 90, "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 0, "joint": 25, "at": [0, 0, -14], "turn": 90, "collide": "box" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 111, "at": [-35.5, 0, 4], "collide": "box" },
+    { "from": "M3_houseC_1F", "model": 1, "joint": 1, "at": [-35, 0, 24], "collide": "box" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 12, "at": [34, 0, -1], "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 0, "joint": 12, "at": [24, 0, 10], "collide": "box" },
+    { "from": "M3_houseD_1F", "model": 1, "joint": 5, "at": [0, 0.15, 26.5], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 45, "at": [-22, 0, 24], "collide": "box" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 54, "at": [-22, 8.8, 24], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 104, "at": [-30, 9.5, -6], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 106, "at": [-30, 10.2, -6], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 109, "at": [-30, 5.2, -0.9], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 104, "at": [30, 9.5, -6], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 106, "at": [30, 10.2, -6], "collide": "none" },
+    { "from": "M3_houseC_1F", "model": 0, "joint": 109, "at": [30, 5.2, -0.9], "collide": "none" }
+  ],
+  "entrances": [ { "x": 0, "y": 0, "z": 26, "angle": 180 }, { "x": 0, "y": 0, "z": 26, "angle": 180 }, { "x": 0, "y": 0, "z": 26, "angle": 180 } ]
+}
+
+
+
+
+
+

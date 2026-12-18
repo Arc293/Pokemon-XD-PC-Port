@@ -2,6 +2,21 @@
 
 The story tool, the `.xds` format, new rooms, people, zones and chests, field hooks and the extra script functions. Back to the [front page](README.md).
 
+## Sleeping field Pokémon
+
+When `field_pokemon{...}` returns 1, `field_pokemon_sleep(slot, true)` closes the eyes while idle continues.
+Use false to wake. Optional third argument true requests the game's sleep particles when available.
+The result is false for hidden or unloaded models and models without both face animations. Check per model, including
+Battle Revolution and Ultra Sun/Moon packs. Hide wakes the model. Clear, replacement and room changes discard the state.
+Check `if field_pokemon_sleep then` on older ports. This does not change battle status.
+
+### A sound of your own: `mod_sound_play` (needs 0.9.14)
+`mod_sound_play("file.ogg" [, {loop, volume 0 to 100, x, y, z, radius}])` plays a WAV or OGG file of your mod's `sounds/` folder on top of the game's sound and answers a
+handle (a whole number) or `false`. `mod_sound_volume(h, v)`, `mod_sound_at(h, x, y, z, radius)` (the volume then follows the hero's distance every frame: full at the
+spot, `(1 - d/radius)^2`, silent from the radius; `mod_sound_at(h)` lets go), `mod_sound_stop(h)`, `mod_sound_playing(h)`, `mod_sound_stop_all()`. Up to four sounds at once; a file
+over 2 MB or 60 seconds, a missing or unreadable file: `false` and a log line. Only the player's master volume applies. A sound ends by itself on a room change, a battle start,
+a mods reload and at its end (not when looping). The game's own sound, sound chip and random numbers are never touched. Full text: [music-and-sound.md](../modding/music-and-sound.md) "Your own sound in a room".
+
 ## Story scripts
 
 Tool: `python -I tools/story/xdscript.py <command>` (see [story-scripts.md](../modding/story-scripts.md)). Commands:
@@ -67,7 +82,7 @@ People, zones, chests, music, doors in rooms (human page: [story-objects.md](../
   (a hero first seen inside starts nothing). Luau `enter_room(room|floor, entrance)` queues a room change that script_global_ext.cpp does after the story function with the game's
   `floorLink` + `floorWaitForChange` and answers 1. Several additive mods share a room's people (`PeopleOwner`: each takes numbers after the one before, at most 48 together);
   a non-additive one is refused. A recipe for a disc room with only `pieces` and `entrances` (`em::RecipeIsAdditive`) is `place`, is not noted in `room_recipes` (no CONTINUE question), and only one
-  mod can give a room a recipe. Person rows: `add.peopleInfoData.<name> = {copy, model: "<file in the mod>"}` (addable, 32 max, asset key `model`; `BuildPeopleModels` adds the file as a
+  mod can give a room a recipe. Person rows: `add.peopleInfoData.<name> = {copy, model: "<file in the mod>"}` (addable, 256 max since 0.9.14 (32 before), asset key `model`; `BuildPeopleModels` adds the file as a
   type 2 entry id 0x7C00+ to the shared people archive (group 0x9A) and sets the row's modelResID = id << 16 | the copied row's low half; `apply_added_rows` grows `peopleInfoData`);
   `"model": "<row name>"` in a person. Saves do not hold person rows (`SaveHoldsNumbersOf`), so CONTINUE never asks about them. CONTINUE (0.9.13, `continue_people.cpp`): the game's restore closes every opened person the save does not list; a mod person (list entry 128 up) or chest of the room's group stays open (CMake renames peopleSave.cpp's `peopleClose` to `PortXD_RestoreClose`), and its move script starts once CONTINUE is over, as on a fresh entry; `on_room_ready` mode 3 still fires before the restore.
 - zones `{name, event, on walk|touch|check, run, args[<=4]}` = a floor_event_list row (an event number the map already has; new triangles are not
@@ -122,8 +137,34 @@ names are `[a-z][a-z0-9_.]{0,39}`, at most 256 per mod, numbers within +-9999999
 Currencies: `define_currency{id, name, max}` at the top of a script (declared each start; only the amount is saved), `currency_get(id)`, `currency_add(id, n)` (capped, returns the amount), `currency_spend(id, n)` (true / false, nothing changes when short). At most 8 per mod.
 Minigame screen (a full 640x480 screen of the mod, XD only; human page ../modding/minigames.md): `minigame{on_frame = "fn", on_done = "fn2", background = 0xRRGGBB}` from a story function (a person's talk) waits, runs `fn(input)` once per game frame, then `fn2(result)`; the `lua` command's answer = the result. Inside `fn`: `mg_rect(x,y,w,h[,color[,alpha]])`, `mg_image("a.png",x,y[,w,h[,sx,sy,sw,sh[,alpha[,flip]]]])` (PNGs of the mod's `minigame/`, or of `made/minigame/` written by its make script: the made one wins), `mg_image_size`, `mg_text(x,y,text[,color[,scale%[,font[,alpha]]]])`, `mg_text_center(x,y,width,text,...)`, `mg_window(x,y,w,h[,title])`, `mg_button("A",x,y[,size%])` (needs 0.9.13; a GameCube button A B X Y Z L R START drawn as the port's own pictures show it now for the player's device; x,y = centre; size 100 = hint bar size; draw only), `mg_menu_sound(1|2|3)`, `mg_sound(gsSndId)`, `mg_cue("a.wav")` (16-bit WAV only, no OGG), `mg_end(result)`; `input.pressed.A` / `held.A` / `repeated.UP` (A B X Y START Z L R UP DOWN LEFT RIGHT), `input.stick_x` / `stick_y`, `input.tick`. Whole numbers only; colours 0xRRGGBB; 4:3 centred in a wide window. Coins and rules are the mod's own `value_*` / `store_*`; the screen changes no save data. L+R+START held 2 s = the player's exit (result -1). Waiting calls (`mod_page`, `name_entry`, `save_game`) are refused inside `fn`.
 Pages (queued, shown when the story function returns, the answer goes to a `story_function` of the same mod named in `on_choice`): `mod_page{title, text, choices, on_choice, cancel}` -> callback(index, 0 = B),
+Needs 0.9.14. Check `mod_pick_append ~= nil` before using the new fields. `mod_hud` bar accepts `subtitle`. `mod_page` and `mod_pick` accept `look="side"` for an opaque right panel. Pick with A and START, no Done row. Add rows immediately with `mod_pick_append{look="side",pick=...,choices=...,chosen=...,need=...,icons=...,notes=...,kinds=...,infos=...}` using batch-local indices, 400 table entries per call, 1024 total rows. One callback with global indices. `species_info(n).sex_ratio` between 1 and 253 permits both genders. `give_party_pokemon` accepts `nature=0..24` and `gender=0..1` (male, female). Fixed and genderless species ignore gender and return `gender_applied=false`. Rental box members accept gender too. See "Side menus and starter settings" in docs/modding/story-scripts.md.
+
 `mod_pick{title, text, choices, pick, on_choice}` -> callback({indices}), `mod_shop{currency, title, items = {{item, price}}, on_choice}` -> callback(purchases, last item). Pick pages (0.9.13): B with ticks changed since opening asks Keep choosing / Cancel first (default on; `confirm_cancel = false` off, `confirm_text` = the question, <= 60 letters); unchanged = B closes at once; older versions ignore both fields. Max 32 pages in a row; choices: up to 256 (0.9.13; 0.9.12 and older: 64, longer = the mod switches off, so split a long list over pages); story functions only. A page looks like a person talking: ask it from a PERSON's talk script (`lua "ask_person" 0` in a person's `"talk"` script; the player walks up, presses A, hears the line, sees the question, answers). Not enforced: any story function may show a page.
 `add_menu_entry{id, label, run, where = "field"}`: the field menu's SETTINGS page gets a MODS button (first row of MEMO; hidden when no mod has an entry) that lists the entries; the entry's function runs with the game frozen; not recorded; no `save_game` or battles from there; PC / PDA entries do not exist.
+In an active mode, `mode_rules()` returns `{rules, pack, key}` or nil if setup is unavailable.
+The key includes the generation choices and battle settings. Cosmetic choices are independent.
+`mode_cover(0x211933)` hides the field during the return from a native menu to a minigame.
+It expires on the first fully drawn frame or after 45 video fields.
+
+In 0.9.14 an active mode may register up to six rows with
+`add_menu_entry{where="mode_save", title="MODE", id="save", label="SAVE", info="Save here.", run="mode_field_menu"}`.
+The title replaces SAVE only in that mode. The first row always runs the original save.
+Other rows call the current floor's `mode_field_menu` with the one-based row number after the field menu closes.
+The mode must supply that function on every floor that offers this menu.
+`mode_picture(n)` selects a positive run number for future field save pictures (0 disables it).
+Use `mg_image("run/1.png", x, y, w, h)` for run 1. It returns false if there is no picture.
+`bag_contents()` reads the live run pockets. Pass a stash name to read stored pockets.
+Each entry has `item`, `count` and `pocket`. Stored party members also have `item`.
+In `battle_tables`, a move row with `single_target = 1` changes both-foe targeting to one selected target for that battle.
+
+Only the active mode's own story functions can edit its trainer outside battle (preview 0.9.14).
+`trainer_profile()` returns `{name, max, current, looks}` or nil. Each look has an `id` and a `label`.
+Michael is always available. Use `mg_image` with `trainer/<id>.png` for available portraits.
+`mode_trainer_look(id)` returns a boolean and applies the choice on restart.
+`mode_rename_trainer(name)` returns `saved`, `unchanged`, `invalid`, `unavailable`, `save_failed` or `refused`.
+Call after leaving the minigame. Allow two card saves and their A prompts. The previous setup stays
+on disk. Matching owned Pokemon in the party, PC and the mode's stored teams follow the new name.
+
 `save_game()` -> `{status = "saved" | "not_here" | "in_battle" | "other_save" | "card_error" | "not_allowed"}` (story functions only; the game's own checks; never over another trainer's save).
 Message slots: `message_number(1|2, n)` ({2F} / {30}), `message_text(1|2, s)` ({4D} / {57}), `message_species(n)` ({4E}), `message_item(1|2, n)` ({2D} / {2E}), `message_move(n)` ({39}); `fill(text)` replaces `{value:name}`, `{currency:id}`, `{currency_name:id}`, `{number1}`, `{number2}`, `{text1}`, `{text2}`.
 One battle: `battle_rules{bag = false, gen4 = true|false}` (level is refused: not built), `battle_tables{moves = {{move = MOVE.X, power, accuracy, priority, type}}, species = {{species = SPECIES.X, types = {a, b}, abilities = {a, b}}}}` (XD only; before the battle or in `on_battle_start`; put back at the battle's end; stats and PP are refused: they are kept in the save).
@@ -137,4 +178,9 @@ Without `--out` / `--in-place` it is a dry run. Refuses (exit 1, plain words): S
 rejects after the changes, no free place. A mapped species gets experience, stats and HP made again; friendship, nature, IVs, EVs, OT, nickname stay. The new save is read back and checked before success.
 The source save is never changed. The launcher's Save page has the same thing as a button (**Take a Pokémon out of a mod...**, next to Colosseum import): it drops mod-only moves / items and leaves mod-only species and Shadow Pokémon behind (no species map there). Page: add-pokemon-moves-items.md "Taking a Pokémon out of a mod".
 
-Experience, friendship and evolutions (see docs/modding/story-scripts.md): `exp_rules{percent=, level_cap=, team_exp_share=true|false, friendship_gain=1..4}` (a mode's own rules while its script runs; the story game is untouched), `evolution_items(species)` (item numbers that make it evolve in the run's rules, plus its Mega Stones when Mega Evolution is on), `evolves_by_friendship(species)`, `give_party_pokemon{friendship=0..255}`.
+Experience, friendship and evolutions (see docs/modding/story-scripts.md): `exp_rules{percent=, level_cap=, team_exp_share=true|false, friendship_gain=1..4, two_balls=true|false}` (two_balls: both Pokemon of the player may throw a ball in one turn; a mode's own rules while its script runs; the story game is untouched), `evolution_items(species)` (item numbers that make it evolve in the run's rules, plus its Mega Stones when Mega Evolution is on), `evolves_by_friendship(species)`, `give_party_pokemon{friendship=0..255}`.
+
+Limits: up to 1024 `story_function`s per mod (0.9.14; 64 before: a 65th switched the mod off). Luau allows at most 200 top-level `local` names per file and per function: keep related values in a table.
+
+Needs 0.9.14: `field_pokemon{slot=1..16}` (8 before); `field_pokemon_capacity()` returns the slot count (missing on older builds: use 8). `field_pokemon_hide(slot)` hides but keeps the model loaded; `field_pokemon_release(slot)` hides and frees its memory. Slots are not memory: big models fill a room first.
+`field_pokemon{...}` returns -2 when the room's memory is nearly full (under 512 KB free); retry later. `field_pokemon_memory()` returns the free KB (-1 unknown).

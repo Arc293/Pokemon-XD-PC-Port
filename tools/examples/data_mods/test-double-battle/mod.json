@@ -1,0 +1,9 @@
+{
+  "id": "test-double-battle",
+  "name": "Test: a single battle made a double",
+  "version": "0",
+  "author": "Example",
+  "description": "Makes a copy of the game's single battle #222 (Eevee against a Sunkern) a double battle: the battle row says 2 Pokemon out, the trainer brings 2 Pokemon.",
+  "game": "GXXE01",
+  "applies": "new_playthrough"
+}

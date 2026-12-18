@@ -169,6 +169,7 @@ int MaxNickname(const Options& o);
 int MaxBoxName(const Options& o);
 std::string CheckName(const std::u16string& name, int maxLen);
 
+bool RenameOwned(uint8_t* record, xd::save::ByteOrder order, uint32_t trainer, const std::u16string& before, const std::u16string& after);
 std::string PlaythroughKey(uint32_t trainerOtId, const std::u16string& name);
 
 constexpr uint32_t kMaxMoney = 999999;

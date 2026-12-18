@@ -1,0 +1,4 @@
+{"format":"xd-room","version":1,"name":"agate_reading_door","base":"M3_out",
+ "pieces":[
+ {"from":"M3_houseD_1F","model":2,"joint":1,"at":[-217.5,40,17.8],"collide":"none"}],
+ "entrances":[{"x":-217.5,"y":40,"z":30,"angle":0,"exit_of":"reading_room"}]}

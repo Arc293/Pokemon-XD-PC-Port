@@ -63,7 +63,7 @@ std::vector<Definition> StandardSettings() {
               "flickers, or the game does not start, try another mode. If the mode you choose does not work on "
               "this computer, the game says so once and starts in Automatic instead."
 #ifdef __APPLE__
-              " (This Mac always uses Metal, so there is nothing to choose.)"
+              " This Mac always uses Metal, so there is nothing to choose."
 #endif
               ,
               {{"auto", "Automatic"}
@@ -161,6 +161,14 @@ std::vector<Definition> StandardSettings() {
               "menus and text, and save pictures (PNG, in the photos folder) at full or higher resolution. The game "
               "carries on as if no time had passed.",
               false, true)
+          .Implemented(),
+      D::Bool("video.photo_mode_live", C::Video, "Free camera without pause",
+              "With Photo mode on, the photo key (F8 at first) switches a free camera on while the game keeps playing, "
+              "instead of pausing it; the key again, or Esc, ends it. Look with the mouse (hold the right button) and "
+              "move with W, A, S, D, Q and E; use a controller to play meanwhile. Only the picture on your screen "
+              "changes: the game does not notice the camera. It is not available in online battles or while a replay "
+              "plays.",
+              false, false)
           .Implemented(),
       D::Bool("video.mega_effect", C::Video, "Mega Evolution light show",
               "When a Pokemon Mega Evolves in battle, its Mega Stone glows, a rainbow helix and lights gather round it "
@@ -432,13 +440,6 @@ std::vector<Definition> StandardSettings() {
               false, false)
           .FormerIds({"gameplay.skip_animations"})
           .Implemented(),
-      D::Bool("gameplay.skip_opening", C::Gameplay, "Speed up the opening",
-              "Hold START for a second during the opening cutscene on the ship (right after the name entry) and the "
-              "scene plays at the Fast-forward speed until you let go. The scene is not cut: every part of it still "
-              "happens, in the same order, only sooner, so the story and your save are the same as if you had "
-              "watched it all.",
-              false, true)
-          .Implemented(),
       D::Bool("gameplay.physical_special_split", C::Gameplay, "Physical/special split",
               "Whether a move hits with Attack or Sp. Atk follows the move itself, as from Pokemon Diamond and "
               "Pearl on, instead of its type: Fire Punch, Crunch and Dragon Claw become physical; Shadow Ball, "
@@ -496,6 +497,29 @@ std::vector<Definition> StandardSettings() {
              "How many times faster the game runs while fast-forwarding (the key, and Fast battle animations).", 2,
              16, 4, 4)
           .Preference()
+          .Implemented(),
+      D::Bool("gameplay.slow_motion", C::Gameplay, "Slow-motion key",
+              "While the slow-motion key is held (set it on the Controls page), the whole game runs slower (Slow-motion "
+              "speed) and its sound plays slowed down, stretched at its own pitch. The game itself plays out exactly "
+              "the same, only slower. Not in online battles or while a replay plays; the fast-forward key wins when "
+              "both are held.",
+              false, false)
+          .Implemented(),
+      D::Enum("gameplay.slow_motion_mode", C::Gameplay, "Slow-motion key works",
+              "Hold: slow while the key is held. Toggle: one press turns slow motion on, the next off.",
+              {{"hold", "Hold"}, {"toggle", "Toggle"}}, "hold", "hold")
+          .Preference()
+          .Implemented(),
+      D::Enum("gameplay.slow_motion_speed", C::Gameplay, "Slow-motion speed",
+              "How slow the game runs while slow motion is on: a quarter, a half or three quarters of normal speed.",
+              {{"quarter", "0.25x"}, {"half", "0.5x"}, {"three_quarters", "0.75x"}}, "half", "half")
+          .Preference()
+          .Implemented(),
+      D::Bool("gameplay.faint_animation_full", C::Gameplay, "Full faint animation",
+              "A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of "
+              "being called back part way through. The battle takes a little longer. Never in online battles or "
+              "battle replays (both sides must stay in step).",
+              false, false)
           .Implemented(),
       D::Enum("gameplay.keep_battle_replays", C::Gameplay, "Keep battle replays",
               "After a battle, the game keeps it as a small replay file (the starting state, every choice of both "

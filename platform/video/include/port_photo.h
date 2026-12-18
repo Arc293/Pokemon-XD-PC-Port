@@ -23,6 +23,8 @@ void PortPhoto_PadAResumes(bool on);
 
 void PortPhoto_LiveSet(bool on);
 bool PortPhoto_LiveActive(void);
+
+void PortPhoto_SetLiveKeyAllowed(bool allowed);
 bool PortPhoto_LiveBefore(void);
 bool PortPhoto_LiveAfter(void);
 

@@ -1,0 +1,32 @@
+{
+  "people": [
+    {
+      "name": "librarian",
+      "model": 2,
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "angle": 0,
+      "solid": false,
+      "talk": "librarian_talk",
+      "behavior": "stand",
+      "talk_start": 2,
+      "talk_end": 1
+    }
+  ],
+  "chests": [
+    {
+      "name": "reading_gift",
+      "x": 34,
+      "y": 0,
+      "z": 26,
+      "angle": 270,
+      "item": "SUPER POTION",
+      "count": 1,
+      "flag": "reading_chest_taken"
+    }
+  ],
+  "music": {
+    "like": "M3_houseA_1F"
+  }
+}

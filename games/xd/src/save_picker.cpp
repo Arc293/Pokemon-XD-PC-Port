@@ -2,6 +2,7 @@
 
 #include "xd_test_run.h"
 #include "xd_playthrough_files.h"
+#include "minigame.h"
 #include "xd_randomizer.h"
 #include "xd_user_folder.h"
 #include "xd_xg.h"
@@ -411,6 +412,12 @@ bool SwitchTo(const Row& row) {
 
 namespace {
 std::mutex sThumbLock;
+uint32_t sRunTrainer = 0;
+int sRunNumber = 0;
+fs::path sRunFile;
+fs::path RunPath(const std::string& digits) {
+  return xd::playthrough::SetupFolder() / ("run_" + std::to_string(sRunTrainer) + "_" + digits + ".png");
+}
 fs::path sThumbFile;
 uint32_t sThumbWait = 0;
 bool sThumbBusy = false, sKeepBusy = false;
@@ -425,7 +432,7 @@ constexpr uint32_t kKeepEvery = 40;
 bool MenuClosed() {
   int id = 0;
   const int st = PortXD_ActiveWindowState(&id);
-  return st < 0;
+  return st < 0 && !xd::minigame::Running();
 }
 
 void WriteIt(const fs::path& file, const th::Picture& small) {
@@ -467,9 +474,24 @@ void PictureArrived(void* ctx, const uint8_t* rgba, uint32_t w, uint32_t h) {
 }
 }
 
+void SelectModeRun(uint32_t trainer, int run) {
+  std::lock_guard<std::mutex> lock(sThumbLock);
+  if (sRunTrainer != trainer || sRunNumber != run) {
+    sHist.clear();
+    sChosen = {};
+    sRunTrainer = trainer;
+    sRunNumber = run;
+  }
+}
+fs::path ModeRunPicture(const std::string& digits) {
+  if (digits.empty() || digits.size() > 9 || digits.find_first_not_of("0123456789") != std::string::npos) return {};
+  std::lock_guard<std::mutex> lock(sThumbLock);
+  return RunPath(digits);
+}
 void ThumbnailAfterSave(const fs::path& file) {
   if (EnvIs("XD_THUMBNAILS", "0")) return;
   std::lock_guard<std::mutex> lock(sThumbLock);
+  sRunFile = sRunNumber > 0 ? RunPath(std::to_string(sRunNumber)) : fs::path{};
   sThumbFile = file;
   sThumbWait = PortVI_GetFlipCount() + 5;
 }
@@ -480,6 +502,7 @@ void ThumbnailFrame() {
   if (thumbnailsOff) return;
   const uint32_t now = PortVI_GetFlipCount();
   fs::path file;
+  fs::path runFile;
   th::Picture keep;
   bool grab = false;
   {
@@ -500,6 +523,7 @@ void ThumbnailFrame() {
       }
     } else if (!sThumbBusy && static_cast<int32_t>(now - sThumbWait) >= 0) {
       file = sThumbFile;
+      runFile = sRunFile;
       if (!sHist.empty()) {
         size_t pick = 0;
         for (size_t i = 0; i < sHist.size(); i++) {
@@ -519,7 +543,10 @@ void ThumbnailFrame() {
       }
     }
   }
-  if (!keep.Empty()) WriteIt(file, keep);
+  if (!keep.Empty()) {
+    WriteIt(file, keep);
+    if (!runFile.empty()) WriteIt(runFile, keep);
+  }
   else if (grab) PortShot_GamePicture(PictureArrived, file.empty() ? static_cast<void*>(&sKeepTag) : nullptr);
 }
 

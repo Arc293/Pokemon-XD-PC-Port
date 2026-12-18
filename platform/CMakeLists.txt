@@ -21,7 +21,7 @@ target_compile_options(platform_sdk INTERFACE "${XD_FLAG_FORCE_INCLUDE}${CMAKE_C
 add_library(platform_dsp STATIC audio/dsp/dsp_decode.cpp audio/dsp/dsp_core.cpp audio/dsp/dsp_rom.cpp)
 target_include_directories(platform_dsp PUBLIC audio/dsp/include)
 
-add_library(platform_audio STATIC audio/gc_ai.cpp audio/gc_dsp_sdk.cpp audio/menu_music.cpp audio/ff_music.cpp audio/port_sfx.cpp)
+add_library(platform_audio STATIC audio/gc_ai.cpp audio/gc_dsp_sdk.cpp audio/menu_music.cpp audio/ff_music.cpp audio/port_sfx.cpp audio/mod_sound.cpp)
 target_include_directories(platform_audio PRIVATE audio/musyx_sdk PUBLIC audio/include)
 target_link_libraries(platform_audio PRIVATE platform_dsp engine_settings ${AURORA_SDL3_TARGET}) # (engine_settings: gc_ai.cpp reads video.frame_rate for the sound reserve)
 

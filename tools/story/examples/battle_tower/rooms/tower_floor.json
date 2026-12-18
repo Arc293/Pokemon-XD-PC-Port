@@ -1,0 +1,61 @@
+{
+  "format": "xd-room",
+  "version": 1,
+  "name": "tower_floor",
+  "comment": "Battle Tower battle hall: a court of Mt. Battle's sandstone with a gold rim from its battle platforms, set into a hall with Realgam Tower's marble floor, carved walls, lamps, statues and paintings, Mt. Battle's panels and gates. Tower 2: clean wall tops and opening sides, a plaza outside the low front wall (no dark).",
+  "base": "D4_tower_1F_1",
+  "shape": {
+    "surfaces": {
+      "marble": {"from": "D4_tower_1F_1", "model": 4, "joint": 2, "size": [236, 118], "opaque": true, "color": [188, 190, 190]},
+      "panel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.0, 1.0, 0.25], "size": [24, 12]},
+      "relief": {"from": "D4_tower_1F_1", "model": 3, "joint": 53, "size": [40, 16], "color": [112, 114, 110]},
+      "steel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.345, 0.26, 0.48, 0.49], "size": [12, 3], "turn": true},
+      "outside": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.25, 1.0, 0.375], "size": [24, 12]},
+      "sand": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.0, 0.25, 0.25], "size": [24, 24]},
+      "court": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.25, 0.25, 0.5], "size": [24, 24]},
+      "gold": {"from": "D2_cloud_1", "model": 1, "joint": 39, "uv": [0.0, 0.13, 0.31, 0.25], "size": [30, 8]}
+    },
+    "outline": [[-62, 60], [62, 60], [62, -50], [42, -70], [22, -70], [22, -84], [-22, -84], [-22, -70], [-42, -70], [-62, -50]],
+    "floor": {"surface": "marble"},
+    "walls": {"height": 62, "front_height": 9, "thickness": 3, "bands": [{"surface": "panel", "to": 12}, {"surface": "relief", "to": 62}], "top": "marble", "ends": "bands", "outside": "outside"},
+    "ground": [
+      {"area": [-65, 63, -8, 133], "surface": "sand", "y": -0.05},
+      {"area": [8, 63, 65, 133], "surface": "sand", "y": -0.05},
+      {"area": [-8, 69, 8, 133], "surface": "sand", "y": -0.05}],
+    "inlays": [
+      {"area": [-34, -48, 34, 34], "surface": "gold"},
+      {"area": [-30, -44, 30, 30], "surface": "court"},
+      {"circle": [0, -7, 9], "surface": "sand"}
+    ],
+    "doors": [
+      {"at": [0, 60], "width": 16, "exit": 0, "step": 10, "step_surface": "sand", "to": "tower_wait", "entrance": 1},
+      {"at": [0, -84], "width": 18, "exit": 1, "step": 10, "to": "tower_wait", "entrance": 1}
+    ]
+  },
+  "pieces": [
+    {"from": "D2_pc_1F", "model": 2, "joint": 10, "at": [0, 0, -80], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 19, "at": [-52, 0, -40], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 20, "at": [52, 0, -40], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 21, "at": [-52, 0, 30], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 22, "at": [52, 0, 30], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 30, "at": [-34, 0, -60], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 27, "at": [-33.6, 8.2, -58.5], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 38, "at": [34, 0, -60], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 28, "at": [32.5, 8.2, -59.4], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 4, "joint": 11, "at": [0, 0.15, 45], "collide": "none"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 18, "at": [-56, 0, 0], "collide": "box"},
+    {"from": "D2_pc_1F", "model": 2, "joint": 18, "at": [56, 0, 0], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 30, "at": [-34, 0, 50], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 27, "at": [-33.6, 8.2, 51.5], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 38, "at": [34, 0, 50], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 28, "at": [32.5, 8.2, 50.6], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 3, "at": [-61, 13, -5], "turn": 90, "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 4, "at": [-61, 13, 15], "turn": 90, "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 5, "at": [61, 13, -5], "turn": -90, "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 6, "at": [61, 13, 15], "turn": -90, "collide": "none"}
+  ],
+  "entrances": [
+    {"x": 0, "y": 0, "z": 52, "angle": 180},
+    {"x": 0, "y": 0, "z": -74, "angle": 0}
+  ]
+}

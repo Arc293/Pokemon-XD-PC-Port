@@ -15,6 +15,7 @@ void PortXD_RealSetPokedoru(void* hero, int32_t value);
 int32_t heroBiosGetPokedoru(void* hero);
 int16_t heroCatchPokemon(void* hero, void* pokemon, uint32_t floorId, uint32_t ball, uint8_t allowPCBox);
 int32_t menuFieldMain(uint8_t p0);
+void PortXD_FinishModeMenu(void);
 void PortXD_AutoSaveCaught(void);
 
 namespace {
@@ -63,6 +64,7 @@ int16_t PortXD_HeroCatchHook(void* hero, void* pokemon, uint32_t floorId, uint32
 void PortXD_FieldMenuHook(int32_t p0) {
   if (PortXD_ScriptOnMenu != nullptr) PortXD_ScriptOnMenu(0);
   menuFieldMain(static_cast<uint8_t>(p0));
+  if (p0 == 0) PortXD_FinishModeMenu();
 }
 
 }

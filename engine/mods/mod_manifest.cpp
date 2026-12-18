@@ -245,6 +245,25 @@ std::string PortVersionForMods() {
 #endif
 }
 
+std::string NormalizeRuleSetId(const std::string& id) {
+  std::string t;
+  for (char c : id) {
+    if (c == ' ' || c == '_' || c == '-') continue;
+    t += static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+  }
+  if (t == "xd" || t == "original" || t == "gen3" || t == "gamecube") return "xd";
+  if (t == "gen4" || t == "gen5" || t == "gen6" || t == "gen7") return t;
+  return std::string();
+}
+
+bool RuleSetFits(const std::vector<std::string>& needsRules, const std::string& ruleSet) {
+  if (needsRules.empty()) return true;
+  for (const std::string& r : needsRules) {
+    if (NormalizeRuleSetId(r) == NormalizeRuleSetId(ruleSet) && !NormalizeRuleSetId(r).empty()) return true;
+  }
+  return false;
+}
+
 std::string NeedsPortRefusal(std::string_view needsPort, std::string_view have) {
   if (needsPort.empty() || have.empty() || CompareVersions(needsPort, have) <= 0) return std::string();
   return Fmt(Tr("This mod needs Pokemon XD PC %s or newer; you have %s."), std::string(needsPort).c_str(), std::string(have).c_str());
@@ -375,7 +394,7 @@ bool ParseManifest(std::string_view json, Manifest& out, std::string& error) {
       !ListField(root, "requires", out.required, error) || !ListField(root, "conflicts", out.conflicts, error) ||
       !ListField(root, "after", out.after, error) || !ListField(root, "before", out.before, error) ||
       !ListField(root, "works_with", out.worksWith, error) || !ListField(root, "recommends", out.recommends, error) ||
-      !ListField(root, "only_with", out.onlyWith, error) || !ListField(root, "needs_assets", out.needsAssets, error) ||
+      !ListField(root, "only_with", out.onlyWith, error) || !ListField(root, "needs_assets", out.needsAssets, error) || !ListField(root, "needs_rules", out.needsRules, error) ||
       !ListField(root, "recommends_assets", out.recommendsAssets, error) || !TextField(root, "updates", out.updates, error) ||
       !TextField(root, "author_key", out.authorKey, error) || !TextField(root, "label_namespace", out.labelNamespace, error) ||
       !TextField(root, "needs_port", out.needsPort, error) || !IntField(root, "priority", out.priority, error) || !IntField(root, "format", format, error)) {
@@ -525,6 +544,9 @@ bool ParseManifest(std::string_view json, Manifest& out, std::string& error) {
       }
       id = known->id;
     }
+  }
+  for (std::string& id : out.needsRules) {
+    if (const std::string known = NormalizeRuleSetId(id); !known.empty()) id = known;
   }
   for (const std::string& other : out.conflicts) {
     if (!ValidModId(other)) {

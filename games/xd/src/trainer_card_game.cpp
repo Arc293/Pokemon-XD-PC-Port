@@ -3,6 +3,7 @@
 #include "data/common_rel.h"
 #include "online_battle.h"
 #include "xd_user_folder.h"
+#include "xd_field_pokemon.h"
 
 #include <i18n.h>
 
@@ -400,5 +401,6 @@ uint8_t* PortXD_CardLoadResource(uint32_t group, uint32_t id) {
     xd::card::sForcedBlob = nullptr;
     return f;
   }
+  xd::fieldmon::ObserveFieldResource(res);
   return res;
 }

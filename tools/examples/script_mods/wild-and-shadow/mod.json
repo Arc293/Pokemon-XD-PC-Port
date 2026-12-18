@@ -1,0 +1,11 @@
+{
+  "id": "wild-and-shadow",
+  "name": "Wild battle and Shadow gift",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Example story functions: a wild battle with a chosen Pokemon (like the Poke Spots) and a Shadow Pokemon gift with a proper Shadow record. Called from a story script (lua \"name\" ...) or tested with the dev menu action: lua <name> a b c.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

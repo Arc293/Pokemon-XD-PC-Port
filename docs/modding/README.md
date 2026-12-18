@@ -2,8 +2,8 @@
 
 > For Pokemon XD PC 0.9.0. The mod format is still young: parts marked "Experimental" can change.
 >
-> Some pages name helper scripts in `tools/story/` and `tools/examples/` (story scripts, rooms, worked examples). Those folders are not
-> in the public repository yet; they come in a later update. Everything else here works with the game and the launcher as released.
+> Some pages name helper scripts in `tools/story/` and `tools/examples/` (story scripts, rooms, worked examples). They are in the public
+> repository. Run the Python ones with `python -I`. Anything that reads a disc asks for your own disc on the command line.
 
 A **mod** is a folder that changes Pokémon XD: Gale of Darkness on PC. A mod can change numbers (stats, moves, trainers, shops), text,
 pictures, sound and models, add new Pokémon, moves and items, add new effects and abilities to battles, and change the story with
@@ -108,6 +108,12 @@ it can't read or change. Then ask for it, on the [Discord](https://discord.gg/XV
 - which moment in the game (for example "when a Pokémon is sent out", "when the hero enters a room", "when the PC closes");
 - what your script would read there, and what it would change;
 - a small example: the few lines of Luau you would like to write.
+
+**Your mod lives only in its own folder.** Never change the port's own files (its code, its tools, its data) to make your mod work, and
+don't send pull requests that add something only your mod uses: the port takes general features and hooks that every modder can use. If you
+work with an AI helper, tell it this too: it should put everything in your mod's folder, and when your mod needs something the game can't do
+yet, it should write the hook request above for you instead of changing the port. A pull request for a general feature is welcome after the
+idea was agreed on the Discord or in an issue.
 
 New hooks come with the port's updates. A mod that uses one names the oldest port version it works with in `mod.json`
 (`"needs_port": "0.9.1"`, see [sharing.md](sharing.md)): an older port then says so in plain words and leaves the mod off. More in

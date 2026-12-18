@@ -1,0 +1,46 @@
+{
+  "format": "xd-room",
+  "version": 1,
+  "name": "tower_stage",
+  "comment": "Battle Tower battle stage (the backdrop the battle itself shows): the battle hall's look on Realgam Tower's lobby stage, bigger and taller for the battle cameras (1.2.0: 420 wide, 180 high: no battle camera, singles or doubles, sees past its walls).",
+  "base": "D4_tower_1F_1_bf",
+  "shape": {
+    "surfaces": {
+      "marble": {"from": "D4_tower_1F_1", "model": 4, "joint": 2, "size": [236, 118], "opaque": true, "color": [188, 190, 190]},
+      "panel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.0, 1.0, 0.25], "size": [42, 14]},
+      "relief": {"from": "D4_tower_1F_1", "model": 3, "joint": 53, "size": [80, 32], "color": [112, 114, 110]},
+      "steel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.345, 0.26, 0.48, 0.49], "size": [12, 3], "turn": true},
+      "outside": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.25, 1.0, 0.375], "size": [120, 60]},
+      "sand": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.0, 0.25, 0.25], "size": [24, 24]},
+      "court": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.25, 0.25, 0.5], "size": [24, 24]},
+      "gold": {"from": "D2_cloud_1", "model": 1, "joint": 39, "uv": [0.0, 0.13, 0.31, 0.25], "size": [30, 8]}
+    },
+    "outline": [[-210, 210], [210, 210], [210, -150], [150, -210], [-150, -210], [-210, -150]],
+    "floor": {"surface": "marble"},
+    "walls": {"height": 180, "front_height": 180, "thickness": 3, "bands": [{"surface": "panel", "to": 14}, {"surface": "relief", "to": 180}], "top": "steel", "outside": "outside"},
+    "inlays": [
+      {"area": [-44, -60, 44, 60], "surface": "gold"},
+      {"area": [-40, -56, 40, 56], "surface": "court"},
+      {"surface": "sand", "circle": [0, 0, 11]}
+    ]
+  },
+  "solids": {
+    "surfaces": {"ceiling": {"from": "D4_tower_1F_1", "model": 3, "joint": 53, "size": [84, 84], "color": [112, 114, 110]}},
+    "faces": [{"surface": "ceiling", "shade": 0.55, "points": [[-210, 180, -150], [-150, 180, -210], [150, 180, -210], [210, 180, -150], [210, 180, 210], [-210, 180, 210]]}]
+  },
+  "pieces": [
+    {"from": "D4_tower_1F_1", "joint": 19, "model": 3, "collide": "none", "at": [-100, 0, -100]},
+    {"from": "D4_tower_1F_1", "joint": 20, "model": 3, "collide": "none", "at": [100, 0, -100]},
+    {"from": "D4_tower_1F_1", "joint": 21, "model": 3, "collide": "none", "at": [-100, 0, 100]},
+    {"from": "D4_tower_1F_1", "joint": 22, "model": 3, "collide": "none", "at": [100, 0, 100]},
+    {"from": "D4_tower_1F_1", "joint": 30, "model": 3, "collide": "none", "at": [-60, 0, -190]},
+    {"from": "D4_tower_1F_1", "joint": 27, "model": 3, "collide": "none", "at": [-59.6, 8.2, -188.5]},
+    {"from": "D4_tower_1F_1", "joint": 38, "model": 3, "collide": "none", "at": [60, 0, -190]},
+    {"from": "D4_tower_1F_1", "joint": 28, "model": 3, "collide": "none", "at": [58.5, 8.2, -189.4]},
+    {"from": "D2_pc_1F", "joint": 10, "model": 2, "collide": "none", "at": [0, 0, -207]},
+    {"at": [-209, 13, -20], "turn": 90, "from": "D4_tower_1F_1", "model": 3, "collide": "none", "joint": 3},
+    {"at": [-209, 13, 20], "turn": 90, "from": "D4_tower_1F_1", "model": 3, "collide": "none", "joint": 4},
+    {"at": [209, 13, -20], "turn": -90, "from": "D4_tower_1F_1", "model": 3, "collide": "none", "joint": 5},
+    {"at": [209, 13, 20], "turn": -90, "from": "D4_tower_1F_1", "model": 3, "collide": "none", "joint": 6}
+  ]
+}

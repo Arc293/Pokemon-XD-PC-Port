@@ -19,6 +19,10 @@ add_executable(gx_indexed gx_indexed.cpp)
 target_link_libraries(gx_indexed PRIVATE platform_sdk aurora::core aurora::gx aurora::os aurora::main aurora::vi aurora::mtx)
 aurora_copy_runtime_dlls(gx_indexed)
 
+add_executable(gx_binrm_plain gx_binrm_plain.cpp)
+target_link_libraries(gx_binrm_plain PRIVATE platform_sdk aurora::core aurora::gx aurora::os aurora::main aurora::vi aurora::mtx)
+aurora_copy_runtime_dlls(gx_binrm_plain)
+
 if (WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8) # (windows.h, psapi, MSVC link options: Windows only)
 foreach (_variant normal low2gb lowimage)
   add_executable(addr_space_${_variant} addr_space.cpp)
@@ -59,6 +63,8 @@ target_link_libraries(gx_fifo_test PRIVATE platform_sdk aurora::core aurora::gx 
 aurora_copy_runtime_dlls(gx_fifo_test)
 
 add_executable(time_stretch_test time_stretch_test.cpp)
+
+add_executable(mod_sound_mixer_test mod_sound_mixer_test.cpp)
 
 add_executable(dsp_decode_test dsp_decode_test.cpp)
 target_link_libraries(dsp_decode_test PRIVATE platform_dsp)

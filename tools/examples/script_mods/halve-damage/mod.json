@@ -1,0 +1,11 @@
+{
+  "id": "halve-damage",
+  "name": "Halve damage",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Every attack does half its damage (example of a script mod: games/xd/scripts/damage.luau, typed Luau, in the new games/xd/ layout).",
+  "game": ["xd"],
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

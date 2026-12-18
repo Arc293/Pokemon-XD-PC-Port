@@ -100,6 +100,7 @@ constexpr GcInputInfo kActions[] = {
     {"cheat_menu", "Cheat menu"},
     {"save_states", "Save states"},
     {"follower", "Follower out / back"},
+    {"slow_motion", "Slow motion"},
 };
 static_assert(std::size(kActions) == kActionCount);
 
@@ -262,6 +263,10 @@ ActionMap DefaultActions(int port) {
   const size_t states = static_cast<size_t>(Action::SaveStates);
   if (port == 0) {
     m.keys[states] = {*ParseKeyToken("f1")};
+  }
+  const size_t slow = static_cast<size_t>(Action::SlowMotion);
+  if (port == 0) {
+    m.keys[slow] = {*ParseKeyToken("grave")};
   }
   return m;
 }

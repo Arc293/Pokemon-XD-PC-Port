@@ -1,0 +1,46 @@
+{
+  "format": "xd-room",
+  "version": 1,
+  "name": "tower_wait",
+  "comment": "Battle Tower waiting room: Mt. Battle's sandstone floor, green panels, healing machine, PC and gate with Realgam Tower's carved frieze, chairs, lamps, rug and paintings. Tower 2: clean wall tops and opening sides, a plaza outside the low front wall (no dark).",
+  "base": "D2_rest_1",
+  "shape": {
+    "surfaces": {
+      "sand": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.0, 0.0, 0.25, 0.25], "size": [24, 24]},
+      "panel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.0, 1.0, 0.25], "size": [24, 12]},
+      "relief": {"from": "D4_tower_1F_1", "model": 3, "joint": 53, "size": [40, 16], "color": [112, 114, 110]},
+      "steel": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.345, 0.26, 0.48, 0.49], "size": [12, 3], "turn": true},
+      "outside": {"from": "D2_pc_1F", "model": 2, "joint": 3, "uv": [0.75, 0.25, 1.0, 0.375], "size": [24, 12]}
+    },
+    "outline": [[-44, 28], [44, 28], [44, -14], [30, -30], [22, -30], [22, -44], [-22, -44], [-22, -30], [-30, -30], [-44, -14]],
+    "floor": {"surface": "sand"},
+    "walls": {"height": 26, "front_height": 9, "thickness": 3, "bands": [{"surface": "panel", "to": 12}, {"surface": "relief", "to": 26}], "top": "sand", "ends": "bands", "outside": "outside"},
+    "ground": [
+      {"area": [-47, 31, -8, 101], "surface": "sand", "y": -0.05},
+      {"area": [8, 31, 47, 101], "surface": "sand", "y": -0.05},
+      {"area": [-8, 37, 8, 101], "surface": "sand", "y": -0.05}],
+    "doors": [
+      {"at": [0, 28], "width": 16, "exit": 0, "step": 10, "step_surface": "sand", "to": "tower_lobby", "entrance": 1},
+      {"at": [0, -44], "width": 18, "exit": 1, "step": 10, "to": "tower_floor", "entrance": 0}
+    ]
+  },
+  "pieces": [
+    {"from": "D2_pc_1F", "model": 2, "joint": 10, "at": [0, 0, -40], "collide": "none"},
+    {"from": "D2_pc_1F", "model": 4, "joint": 0, "at": [-34, 0, -18], "turn": 45, "collide": "box"},
+    {"from": "D2_pc_1F", "model": 3, "joint": 0, "at": [34, 0, -18], "turn": -45, "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 4, "joint": 11, "at": [0, 0.15, 13], "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 17, "at": [-34, 0, 22], "turn": 180, "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 18, "at": [-26, 0, 22], "turn": 180, "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 25, "at": [30, 0, 12], "turn": 90, "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 26, "at": [30, 0, 2], "turn": 90, "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 19, "at": [-28, 0, -24], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 20, "at": [28, 0, -24], "collide": "box"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 3, "at": [-43, 12, 6], "turn": 90, "collide": "none"},
+    {"from": "D4_tower_1F_1", "model": 3, "joint": 6, "at": [43, 12, 6], "turn": -90, "collide": "none"}
+  ],
+  "entrances": [
+    {"x": 0, "y": 0, "z": 20, "angle": 180},
+    {"x": 0, "y": 0, "z": -32, "angle": 0},
+    {"x": 0, "y": 0, "z": -30, "angle": 180}
+  ]
+}

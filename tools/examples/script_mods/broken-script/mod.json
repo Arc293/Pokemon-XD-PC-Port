@@ -1,0 +1,11 @@
+{
+  "id": "broken-script",
+  "name": "Broken script (test)",
+  "version": "1.0",
+  "author": "Example",
+  "description": "A script that fails on purpose: the port must switch it off with a message and the battle must go on as the game plays it.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

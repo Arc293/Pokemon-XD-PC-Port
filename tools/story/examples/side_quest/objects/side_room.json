@@ -1,0 +1,15 @@
+{
+  "people": [
+    { "name": "guide", "model": 2, "x": 24, "y": 0, "z": 0, "angle": 270, "solid": false, "talk": "guide_talk", "behavior": "stand", "talk_start": 2, "talk_end": 1 }
+  ],
+  "zones": [
+    { "name": "hall", "area": { "x": 0, "y": 0, "z": 6, "radius": 3 } }
+  ],
+  "chests": [
+    { "name": "gift", "x": 40, "y": 0, "z": 0, "angle": 0, "item": "SUPER POTION", "count": 2, "flag": "gift_taken" }
+  ],
+  "doors": [
+    { "name": "side", "like": 3, "type": 1, "open_flag": "side_open" }
+  ],
+  "music": { "like": "D1_labo_1F" }
+}

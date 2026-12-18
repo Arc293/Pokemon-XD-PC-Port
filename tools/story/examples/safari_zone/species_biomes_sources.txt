@@ -1,0 +1,106 @@
+species_biomes.tsv: where the sources came from
+================================================
+
+FETCHED (2026-11-30)
+- https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_habitat : REFUSED (HTTP 403 to automated fetches).
+  The same FireRed/LeafGreen habitat Pokedex data was taken from PokeAPI instead:
+- https://pokeapi.co/api/v2/pokemon-habitat/1/ .. /9/  (cave, forest, grassland, mountain, rare, rough-terrain,
+  sea, urban, waters-edge: the FRLG habitat Pokedex, species 1-386; saved as hab_1..9.json)
+- https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/  files:
+  pokemon_species_names.csv (English names), pokemon_species.csv (legendary/mythical/baby flags, evolves-from),
+  encounters.csv + encounter_slots.csv + encounter_methods.csv + location_areas.csv + locations.csv +
+  location_names.csv + versions.csv + pokemon.csv (every wild encounter of RBY, GSC, RSE, FRLG, DPPt, HGSS, BW, B2W2,
+  XY, ORAS, SM, USUM, by place)   -> saved in csv\
+- summary.txt = one line per species built from those files (FRLG habitat, flags, top encounter places with games);
+  the classification (cls_*.txt) was done by reading it line by line, plus knowledge of the games for
+  details the data lacks (night/swarm/SOS/hidden grotto/Safari rates, what a place looks like). Source notes name the
+  places; "no wild encounter; evolution of X" when the data had no wild place at all. Where a gift/fossil/starter is
+  the normal way, the source says so.
+
+FRLG HABITAT MAPPING USED
+  grassland->meadow, forest->forest, waters-edge->lake, sea->sea, cave->cave, mountain->rocks (fire mountain species
+  -> volcano: Magmar, Slugma, Magcargo, Numel, Camerupt, Torkoal; Charmander line volcano,rocks), rough-terrain ->
+  desert (Sandshrew, Trapinch, Cacnea, Baltoy line) or rocks (Spearow, Rhyhorn, Skarmory, Phanpy, Bagon, Beldum) or
+  ruins (Magnemite: power plants), urban->ruins (or shrine/meadow where the games put it elsewhere: Abra, Ralts,
+  Shuppet, Chansey, Jynx...), rare->never for legendaries, Unown rare in ruins.
+  Type decides nothing alone: e.g. Ponyta meadow, Clefairy shrine (Mt. Moon), Gastly line shrine (Pokemon Tower,
+  FRLG says "cave"), Natu/Xatu ruins (Ruins of Alph, Ruin Valley), Sneasel/Snorunt/Spheal ice.
+
+WHAT ENDED UP IN EACH BIOME
+  meadow   field and route-grass Pokemon: Rattata, Nidoran, Ponyta, Tauros, Mareep, Hoppip, Starly, Shinx, Lillipup,
+           Blitzle, Bunnelby, Flabebe, Mudbray, Oricorio; the grassland starters
+  forest   bugs, tree dwellers and jungle Pokemon: Caterpie, Weedle, Hoothoot, Pineco, Heracross, Wurmple, Slakoth,
+           Burmy, Sewaddle, the elemental monkeys, Pikipek, Lush Jungle species; grass starters
+  lake     ponds, rivers, marshes, shores: Psyduck, Poliwag, Goldeen, Magikarp, Wooper, Lotad, Barboach, Corphish,
+           Croagunk, Tympole, Stunfisk, Dewpider, Dratini line, Goomy; water starters
+  sea      ocean, reefs, deep water: Tentacool, Shellder, Staryu, Horsea, Chinchou, Corsola, Wailmer, Clamperl, Frillish,
+           Inkay, Skrelp/Clauncher, Mareanie, Dhelmise; water fossils
+  rocks    mountains, cliffs, rocky slopes: Machop, Geodude, Mankey, Gligar, Larvitar line, Bagon line, Beldum line,
+           Rockruff, Jangmo-o line, Mienfoo, Rufflet, Skarmory; rock fossils (Aerodactyl, Cranidos, Archen, Tyrunt)
+  desert   sand and badlands: Sandshrew, Trapinch, Cacnea, Baltoy, Hippopotas, Skorupi, Sandile, Darumaka, Maractus,
+           Dwebble, Scraggy, Sigilyph, Helioptile, Sandygast, Gible line (2nd: cave)
+  cave     dark caves and tunnels: Zubat, Diglett, Onix, Dunsparce, Whismur, Sableye, Mawile, Aron, Bronzor, Roggenrola,
+           Woobat, Drilbur, Joltik, Axew line, Deino line, Durant, Noibat
+  volcano  fire mountains and lava: Magmar, Magby, Slugma, Numel, Torkoal, Spinda (Route 113 ash), Houndour line,
+           Stark Mountain dwellers (Darumaka 2nd), Salandit, Turtonator, Charmander/Chimchar/Tepig/Litten lines
+  ice      snow and ice: Seel, Swinub, Delibird, Sneasel, Snorunt, Spheal, Snover, Glaceon, Vanillite, Cubchoo,
+           Cryogonal, Bergmite, Amaura, Crabominable, Jynx/Smoochum
+  ruins    cities, power plants, labs, dumps, ruins: Magnemite, Voltorb, Grimer, Koffing, Porygon, Ditto, Eevee,
+           Unown, Smeargle, Meowth, Trubbish, Klink, Minccino, Gothita/Solosis, Yamask, Golett, Pawniard, Klefki,
+           Furfrou, Espurr, Togedemaru, Mimikyu
+  shrine   haunted / mystic / fairy places: Clefairy, Gastly line, Shuppet, Duskull, Misdreavus, Chimecho, Spiritomb,
+           Litwick, Phantump, Pumpkaboo, Honedge, Elgyem, Drifloon, Ralts line, Swirlix/Spritzee
+
+COUNTS BY FIRST BIOME (728 non-never rows)
+  meadow 156, forest 126, lake 76, ruins 70, sea 66, rocks 62, cave 52, shrine 37, desert 31, ice 28, volcano 24
+COUNTS BY ANY BIOME
+  meadow 221, forest 183, ruins 111, rocks 106, lake 100, sea 95, shrine 92, cave 84, volcano 47, desert 43, ice 33
+COUNTS BY TIER (807)
+  common 154, uncommon 312, rare 262, never 79
+  never = legendaries, mythicals, Ultra Beasts 793-799 + 803-806, Type: Null, Silvally, Cosmog, Cosmoem, Tapus,
+  Zygarde, Necrozma, Magearna, Marshadow, Zeraora, Diancie, Hoopa, Volcanion, Phione, Manaphy
+
+LEAST SURE (judgement calls; easy to change)
+  4-6, 390-392, 498-500, 725-727  fire starters: volcano first (FRLG calls Charmander "mountain"); could be rocks/meadow
+  35-36 Clefairy/Clefable         shrine first (Mt. Moon moon rites) though FRLG says mountain -> could be cave
+  63-65 Abra line                 ruins,shrine (FRLG urban) though met on Route 24-25 grass -> could be meadow
+  92-94 Gastly line               shrine (towers) though FRLG says cave
+  113 Chansey, 242 Blissey        meadow,ruins (FRLG urban; really Safari Zone grass)
+  124 Jynx, 238 Smoochum          ice first (Ice Path, Frost Cavern) though FRLG says urban
+  125 Electabuzz, 239 Elekid      ruins first (Power Plant) though FRLG says grassland
+  143 Snorlax                     meadow,forest (FRLG says mountain; met asleep on routes)
+  177-178 Natu/Xatu               ruins first (FRLG says forest)
+  196-197, 470-471, 700           Eevee evolutions given biome by type/flavour (no wild home): guesses
+  202 Wobbuffet                   cave,lake (Dark Cave, Sinnoh lakes)
+  213 Shuckle                     rocks,sea (Cianwood coast rocks)
+  215 Sneasel                     ice first (Sinnoh snow) though FRLG says forest
+  228-229 Houndour line           volcano,rocks (FRLG rough-terrain; Fire type, night routes) -> could be rocks first
+  280-282 Ralts line              meadow,shrine (FRLG urban; met in route grass)
+  327 Spinda                      volcano (Route 113 ash) though FRLG says mountain
+  337-338 Lunatone/Solrock        cave (Meteor Falls / Mt. Coronet)
+  343-344 Baltoy/Claydol          desert,ruins
+  351 Castform                    meadow (gift; SM SOS in weather)
+  359 Absol                       rocks,ice (Route 120 / Mt. Lanakila)
+  449-452 Hippopotas, Skorupi     desert (Skorupi met in the Great Marsh -> lake second)
+  517-518 Munna, 574-579          ruins,shrine (Dreamyard ruins / city routes)
+  622-623 Golett line             ruins,shrine (Dragonspiral Tower)
+  627-630 Rufflet/Vullaby         rocks + meadow/desert (canyons and cliffs)
+  631 Heatmor                     cave,volcano
+  636-637 Larvesta/Volcarona      forest,desert / desert,ruins (Route 18 egg, Relic Castle)
+  701 Hawlucha                    rocks,forest
+  725-727 Litten line             volcano,ruins (no wild home; gift starter)
+  740 Crabominable                ice (evolves on Mount Lanakila only)
+  774 Minior                      rocks,shrine (Mount Hokulani meteors)
+  778 Mimikyu                     ruins,shrine (Thrifty Megamart)
+  Starters: all "rare" with biome by the starter's type and flavour (grass meadow/forest, water lake, fire volcano).
+
+Round 24 (2026-12-07: every part only has Pokemon that fit it)
+-------------------------------------------------------------------
+Hand changes to the places column (the games above are still the source of each place): the ruins keep old-stone, ghost, psychic,
+scavenger and arena-fighter species; power-plant, lab and pet species moved to a place they also live in (Pikachu, Raichu forest;
+Chansey, Blissey, Eevee, Jolteon, Electabuzz, Elekid, Snubbull, Granbull, Gulpin, Swalot meadow; Beldum, Metang rocks; Mr. Mime
+shrine; Ditto cave ...). "lab" = power plant / lab, a place the Safari has not got (Magnemite, Voltorb, Porygon lines: never met).
+"icecave" = the frosty cave: ice species seen in caves (Ice Path, Shoal Cave, Frost Cavern, Twist Mountain) and the cave bats.
+
+Round 25 (the owner, 2026-12-08): the "lab" species (Magnemite, Magneton, Magnezone, Voltorb, Electrode, Porygon, Porygon2,
+Porygon-Z) now live in the ruins (the old arena and its avenues: old machines), rarities kept. No species is "lab" any more.

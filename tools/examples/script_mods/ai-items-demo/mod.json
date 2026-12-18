@@ -1,0 +1,11 @@
+{
+  "id": "ai-items-demo",
+  "name": "A trainer whose AI uses items",
+  "version": "1.0",
+  "author": "Example",
+  "description": "Sets up the one situation in which the trainer AI really asks its item question: battle 55's opponent gets an AI that always considers items (a data file) and two items to use (set_trainer_team). Logs every question and lets the game decide. Turn ai-no-items on too to see the veto. XD only.",
+  "game": "GXXE01",
+  "scripts": true,
+  "script_api": 1,
+  "applies": "new_playthrough"
+}

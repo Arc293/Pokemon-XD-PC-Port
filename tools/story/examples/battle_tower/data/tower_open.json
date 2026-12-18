@@ -1,0 +1,15 @@
+{
+  "_note": "The Battle Tower's own story flag (2 bits, as the world map's own place flags: the map writes 2 = visited into it): its place on the world map shows once it is set (rooms/tower_lobby.json \"world_map\": \"flag\": \"@tower_open\"). scripts/battle_tower.luau sets it when the story is beaten (TOWER_OPENS_AT) and then sends the P*DA mail below. The mail page does not wrap lines: {00} starts a new one (about 36 letters a line).",
+  "add": {
+    "flags": { "tower_open": { "bits": 2 } },
+    "mails": {
+      "invitation": {
+        "text": {
+          "senderName": "BATTLE TOWER",
+          "subject": "An invitation",
+          "contents": "Word of your great skill has{00}reached us: you saved Orre from{00}Cipher and purified its Shadow{00}Pokemon!{00}{00}The BATTLE TOWER invites you to take{00}on its strongest Trainers, battle{00}after battle. You will find it on{00}your map, next to Mt. Battle."
+        }
+      }
+    }
+  }
+}
