@@ -29,6 +29,7 @@ struct Session {
   std::vector<uint8_t> backup;
   std::vector<uint8_t> written;
   int lastView = 0;
+  std::vector<xd::pcboxes::Box> extra;
   int count = 0;
   std::string name;
   std::vector<std::string> names;
@@ -52,11 +53,11 @@ bool Begin(const std::vector<xd::teams::Member>& members, const std::string& nam
   if (base == nullptr) { why = "no save in memory"; return false; }
   if (sOn.on && base != sOn.base) { why = "the save in memory changed"; return false; }
   const int start = sOn.on && name != sOn.name ? (sOn.count + kSlots - 1) / kSlots * kSlots : (sOn.on ? sOn.count : 0);
-  const int room = kGameBoxes * kSlots - start;
+  const int room = xd::pcboxes::kMaxBoxes * kSlots - start;
   if (static_cast<int>(members.size()) > room) { why = "the PC has room for " + std::to_string(room) + " more"; return false; }
   std::vector<std::vector<uint8_t>> records;
   xd::teams::MakeRecords(members, records, kPokemonBytes, &sOn.stream);
-  if (records.empty()) { why = "none of the members could be made"; return false; }
+  if (records.size() != members.size()) { why = "could not make every rental"; return false; }
   if (!sOn.on) {
     const uint32_t stream = sOn.stream;
     sOn = Session();
@@ -72,19 +73,31 @@ bool Begin(const std::vector<xd::teams::Member>& members, const std::string& nam
     }
     int32_t zero = 0;
     std::memcpy(base + kGameBoxes * kBoxBytes + kItems, &zero, 4);
-    xd::pcboxes::HideExtra(true);
+    xd::pcboxes::RentalView(nullptr, kGameBoxes);
     sOn.on = true;
   } else if (std::memcmp(base, sOn.written.data(), sOn.written.size()) != 0) {
     why = "the boxes changed since the rentals were put in";
     return false;
   }
+  const int boxes = (start + static_cast<int>(records.size()) + kSlots - 1) / kSlots;
+  if (boxes > kGameBoxes) {
+    if (sOn.extra.empty()) sOn.extra.reserve(xd::pcboxes::kMaxBoxes - kGameBoxes);
+    while (static_cast<int>(sOn.extra.size()) < boxes - kGameBoxes) {
+      auto& box = sOn.extra.emplace_back();
+      pokemonInitAry(box.pokemon, kSlots);
+    }
+    xd::pcboxes::RentalView(sOn.extra.data(), boxes);
+  }
+  auto boxAt = [&](int b) {
+    return b < kGameBoxes ? base + static_cast<size_t>(b) * kBoxBytes
+                          : reinterpret_cast<uint8_t*>(&sOn.extra[b - kGameBoxes]);
+  };
   if (start > sOn.count) sOn.count = start;
   sOn.name = name;
   for (const std::vector<uint8_t>& r : records) {
     const int k = sOn.count++;
-    std::memcpy(base + static_cast<size_t>(k / kSlots) * kBoxBytes + kNameChars * 2 + static_cast<size_t>(k % kSlots) * kPokemonBytes, r.data(), kPokemonBytes);
+    std::memcpy(boxAt(k / kSlots) + kNameChars * 2 + static_cast<size_t>(k % kSlots) * kPokemonBytes, r.data(), kPokemonBytes);
   }
-  const int boxes = (sOn.count + kSlots - 1) / kSlots;
   sOn.names.resize(static_cast<size_t>(boxes), name);
   for (int b = 0; b < boxes; b++) {
     int same = 0, nth = 0;
@@ -93,7 +106,7 @@ bool Begin(const std::vector<xd::teams::Member>& members, const std::string& nam
       same++;
       if (o <= b) nth++;
     }
-    Name(base + static_cast<size_t>(b) * kBoxBytes, same == 1 ? sOn.names[b] : sOn.names[b].substr(0, 6) + " " + std::to_string(nth));
+    Name(boxAt(b), same == 1 ? sOn.names[b] : sOn.names[b].substr(0, 6) + " " + std::to_string(nth));
   }
   sOn.written.assign(base, base + kGameBoxes * kBoxBytes);
   std::fprintf(stderr, "[rental box] %zu rental(s) put in (%d in %d box(es) \"%s\") for this visit of the PC; the player's boxes are kept aside (%zu bytes)\n", records.size(), sOn.count, boxes,
@@ -101,9 +114,25 @@ bool Begin(const std::vector<xd::teams::Member>& members, const std::string& nam
   return true;
 }
 
+bool Update(int box, int place, const xd::teams::Member& member) {
+  if (!sOn.on || box < 1 || box > xd::pcboxes::kMaxBoxes || place < 1 || place > kSlots ||
+      (box - 1) * kSlots + place > sOn.count || savedataGetStatus(0, 3) != sOn.base ||
+      std::memcmp(sOn.base, sOn.written.data(), sOn.written.size()) != 0) return false;
+  std::vector<std::vector<uint8_t>> records;
+  if (!xd::teams::MakeRecords({member}, records, kPokemonBytes, &sOn.stream)) return false;
+  if (box <= kGameBoxes) {
+    const size_t offset = (box - 1) * kBoxBytes + kNameChars * 2 + (place - 1) * kPokemonBytes;
+    std::memcpy(sOn.base + offset, records.front().data(), kPokemonBytes);
+    std::memcpy(sOn.written.data() + offset, records.front().data(), kPokemonBytes);
+  } else {
+    std::memcpy(sOn.extra[box - kGameBoxes - 1].pokemon[place - 1], records.front().data(), kPokemonBytes);
+  }
+  return true;
+}
+
 void End(const char* why) {
   if (!sOn.on) return;
-  xd::pcboxes::HideExtra(false);
+  xd::pcboxes::RentalView(nullptr, 0);
   uint8_t* base = static_cast<uint8_t*>(savedataGetStatus(0, 3));
   if (base == sOn.base && base != nullptr && std::memcmp(base, sOn.written.data(), sOn.written.size()) == 0) {
     std::memcpy(base, sOn.backup.data(), sOn.backup.size());
@@ -117,7 +146,7 @@ void End(const char* why) {
 
 void Drop() {
   if (!sOn.on) return;
-  xd::pcboxes::HideExtra(false);
+  xd::pcboxes::RentalView(nullptr, 0);
   std::fprintf(stderr, "[rental box] dropped (a new start): nothing written back\n");
   sOn = Session();
 }

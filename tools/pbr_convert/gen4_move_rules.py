@@ -78,7 +78,6 @@ RANGE_OF_TARGET = {0x000: 0, 0x001: 1, 0x002: 3, 0x004: 4, 0x008: 6, 0x010: 5, 0
 
 
 
-
 KEEP_RANGE = {'Discharge', 'Lava Plume'}
 
 

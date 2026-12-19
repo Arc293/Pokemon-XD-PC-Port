@@ -181,6 +181,6 @@ These points are not settled yet in the shared mod format (also used for Colosse
 
 ## Rooms
 
-The port makes a label such as `room:orre-ascent/climb_valley` from the mod ID and room key. Keys outside the label alphabet use a hash of the full pair. Keep both names stable. There is no extra JSON to write.
+The port makes a label such as `room:my-mod/forest_path` from the mod ID and room key. Keys outside the label alphabet use a hash of the full pair. Keep both names stable. There is no extra JSON to write.
 
 The setup's `added_rows` stores the label and floor number under `floordata` and the archive group under `room_group`. A moved room updates current, previous, battle-resume and map floor fields and caught locations in both valid save slots. People still use their original group. Older setups can match by owner and room name. A missing labeled room stops the load so the player can restore its mod. See [saves and changed rooms](rooms.md#saves-and-changed-rooms).

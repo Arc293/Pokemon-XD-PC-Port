@@ -1101,8 +1101,10 @@ std::vector<Browser::Note> Browser::NotesFor(const std::string& localId, bool pa
   if (!m->hiddenWhy.empty()) {
     notes.push_back({Fmt(Tr("No longer offered on %s."), site.c_str()), 0});
   } else if (const mb::FileEntry* newer = mb::NewerFile(*m, *o)) {
-    Note n{Fmt(Tr("Newer on %s: %s (%s)."), site.c_str(), newer->version.empty() ? newer->name.c_str() : newer->version.c_str(),
-               DateText(newer->added).c_str()),
+    const std::string have = StandingOf(*m).installedVersion;
+    Note n{!fromTs || newer->version.empty() || have.empty()
+               ? Fmt(Tr("Newer on %s: %s (%s)."), site.c_str(), newer->version.empty() ? newer->name.c_str() : newer->version.c_str(), DateText(newer->added).c_str())
+               : Fmt(Tr("Update on %s: version %s (you have %s)."), site.c_str(), newer->version.c_str(), have.c_str()),
            1};
     if (newer->Usable()) n.updateMod = m->id, n.updateFile = newer->id;
     notes.push_back(n);
@@ -2166,6 +2168,8 @@ void Browser::DoStep(const std::string& arg, bool& ok) {
     if (!startOpen_ && !askStart_) Log("script: the start-up question is not due (the answer waits for it)");
   } else if (verb == "checknow") {
     CheckNow();
+  } else if (verb == "notes") {
+    for (const Note& n : NotesFor(value, false)) Log("notes of " + value + ": " + n.text);
   } else if (verb == "status") {
     uint64_t id = std::strtoull(value.c_str(), nullptr, 10);
     if (id == 0) {

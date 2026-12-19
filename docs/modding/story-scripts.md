@@ -557,7 +557,11 @@ local l = species_moves(SPECIES.EEVEE)  -- every move it can learn in this playt
 ```
 
 `species_info` also says `national` (the National Dex number), `gen` (3 = a Pokémon of the game itself, 4 to 7 = one of the Gen 4 / Gen 5-7 packs' new
-Pokémon in this playthrough) and, for the row of a form (Mega, Alolan...), `form_of` (the base species). `species_moves` is the list the Pokédex shows: the
+Pokémon in this playthrough) and, for the row of a form (Mega, Alolan...), `form_of` (the base species). A base with installed forms lists their row numbers in `forms`.
+Form rows expose `form_name` and may set `alolan` (regional) or `alternate` (a generic alternate row).
+Mega Evolution rows set `mega`. A form with the same ordinary PC picture as its base sets `shared_icon`.
+Generic alternate rows include forms with special requirements. Scripts should check which species they support before offering a choice.
+`species_moves` is the list the Pokédex shows: the
 species' level-up moves, the TMs it can learn (the game's own and the Gen 4 pack's extra TMs) and the tutors' moves. A move's `category` is how a
 battle of this game counts it: by its type as in the GameCube game, or by the move itself when the physical/special split is on (the Gen 4 rules or the
 setting); `"status"` for a move without power. The Battle Tower builds the sets of the packs' Pokémon from these three (tools/story/examples/battle_tower).
@@ -638,7 +642,7 @@ local ok = lend_team({ { species = SPECIES.EEVEE, level = 50, moves = { MOVE.TAC
 - **`shadow = <row>`** (a foe's member only; EXPERIMENTAL, branch climb): the member fights as a **Shadow Pokémon**: the Shadow of that row of the game's Shadow list (1 and up; `shadow_species(row)` says which it normally is) with the member's species, level, moves and the rest. The row gives what a Shadow has besides the Pokémon: its heart gauge, Shadow moves, catch rate and its record in the save, so a snag is recorded on that row as for the game's own Shadows. For this battle the row's Pokémon entry and the Shadow list's species are the member's; both are put back when the battle ends. Pick rows the player cannot meet otherwise (a mode with a save of its own, or rows your mod owns): a row the player already snagged is a Shadow the game thinks it has. A lent team cannot have Shadow members. Two Shadow members of one battle need rows that name **different** Pokémon entries (`deckPokemonID`): a member whose row shares the entry of an earlier member's row is left out with a log line (both would be built from the last one written). A mod can fill the disc's empty Shadow rows 84-127 for this (`shadow_pokemon` + `shadow_species` in a data file, each row naming a `trainer_pokemon` row the mod adds: [change-data.md](change-data.md) "Trainers and Shadow Pokémon"). Example `tools/examples/script_mods/shadow-team`, proof `tests/checks/climb_shadow_pair.txt`; a whole area of pads built on it: `tools/story/examples/battle_run.py` (the battle run's step 2: a copy of Mt. Battle's first zone, made by `tools/story/make_battle_run_mod.py`), proof `tests/checks/climb_battle_run.txt`.
 - **`catch_rate = n`** (a Shadow member only, 1 to 255; EXPERIMENTAL, branch climb): the Shadow row's catch rate for this one battle (what the game's snag throw
   uses; the row's own number comes back with the row when the battle ends). the example mod's Snag Machine parts raise it. Without it the row's own number counts.
-- **`shiny = true`** (a foe's member only; EXPERIMENTAL, branch climb): after the game has built the member (its own random numbers, as always) its personality is changed so the game's shiny test passes for
+- **`shiny = true`** (a foe or a PC rental; EXPERIMENTAL, branch climb): after the game has built the member (its own random numbers, as always) its personality is changed so the game's shiny test passes for
   the **player's** trainer id, and its trainer id becomes the player's (a snag gives it the player's id anyway, so a snagged shiny stays shiny). Gender (the personality's low byte), nature (personality mod 25) and
   ability are kept, so its stats do not change. The battle shows it with the game's own shiny colours and sparkle. Log: `[teams] set_trainer_team: member N made shiny: yes`. The battle run's wild Shadows use it at 1 in 128.
 - **When**: call them before the battle starts (a story function before `start_battle`, or in `on_battle_start`, which runs before the game builds the trainers). The team lasts for **that one battle**:
@@ -747,6 +751,8 @@ mod_shop{ currency = "bp", title = "Prize counter", items = { { item = ITEM.LEFT
   instead of `text` (the note alone, on two lines, when it does not fit beside the title). It follows the cursor, so a list can say what each row is
   and what A does with it. `text` still shows first when it is longer than one page. `start = n`: the cursor starts on choice n.
 - A choice written `"LABEL\tRIGHT"` (a tab in it) shows RIGHT at the row's right end, in gold: stars, a cost, a price.
+- **Inline ball mark.** In port-drawn text, use `"\u{E000}"` for the Strategy Memo's Poké Ball icon. It takes one symbol cell.
+  Use plain words for native message windows, which use the disc font.
 - **Stars and hearts in texts.** The game's fonts have no star, heart or filled dot, so the port supplies these four: `★` (U+2605), `☆` (U+2606), `♥` (U+2665), `●` (U+25CF).
   They show **everywhere your script writes text**: the game's own message windows (`say`, `notice`, `mod_page` text, the lines of a person's talk), pick lists and choice rows,
   the port's own pages, notes and the `mod_hud` box, on Windows, Linux and Mac alike. In the game's windows they are small letters the port makes at start-up, as tall as a capital
@@ -772,15 +778,25 @@ mod_shop{ currency = "bp", title = "Prize counter", items = { { item = ITEM.LEFT
 - **The PC box screen as a chooser.** `pc_pick{ on_choose = "fn", header = "...", count = 1, of = 3, note = "...", marks = {{box = 1, place = 3, text = "1", mark = "normal"}}, straight = true }`
   makes the game's own PC box screen a chooser: **A on a Pokemon** (party or box) does not open the PC's action menu (nothing can be moved, withdrawn or released) but calls your story
   function `fn(box, place)` (box 0 = the party, places 1-6; boxes 1 and up, places 1-30). Answer 1 for "chosen / taken off" (the game's decide sound) or 0 for "not allowed" (its "can't"
-  sound). The function cannot show a page (the PC is running); it can call `pc_pick` again to change the `marks` (a frame and a short text over those icons: draw only) and the `note`
+  sound). The function can queue a page with `mod_page` or call `pc_pick` again to change the `marks` (a frame and a short text over those icons: draw only) and the `note`
   line. The top of the screen gets a **header plate** in the PC screen's own colours (the dark red-violet rim of its "Party POKeMON" / "Cancel" plates): your `header` as its title ("Choose 3 POKeMON for the Battle Tower"), `count` and `of` as an "n of m chosen" badge (it turns green when `count >= of`; leave both out for no badge) and the real button pictures for A (choose) and B (done) in the player's controller style. The `note` is a thin line under the plate (why something was refused, what happens next). Marked Pokemon get a green frame with a soft fill and a numbered badge (`text`) on the corner (purple for `mark = "shadow"`). `straight = true`: the next PC the player opens (your script pushes the PC's floor 913) starts on the Pokemon screen and closes when it is left. `pc_pick(false)` ends it.
+  For large collections, split marks into groups of at most 60. Repeat `pc_pick` with the same `on_choose`
+  and `append_marks = true` for each additional group. The original header and cursor stay in place.
+  With an active rental box, pass `draft_party = {101, 103}` to display rental slots 1 and 3 from box 1
+  in the PC's Z panel. Each entry is box * 100 + place. Up to six entries are allowed. An empty list
+  shows an empty draft. Omit the field to show the saved party. The chooser callback receives box 0
+  and the draft position. Pass a revised list to `pc_pick` to update the order.
+  Use `rental_update({member}, box, place)` to refresh a temporary record after editing a preset.
+  From a page choice inside this chooser, `pc_summary()` requests the native Summary after the queued pages close.
+  It returns false outside that callback. A positive integer `summits` on a mark draws a medal on the box slot and
+  selected portrait, with a session-only ribbon and win count on page four. The saved Pokemon's ribbons stay intact.
   `pc_pokemon(box, place)` reads that Pokemon like `party()` does (species, level, moves, item, nature, ability, ivs, evs, shadow, egg, ...) or gives `nil`. The Battle Tower uses it for
   "choose your three".
   `details = true` shows the held item and the four moves of the Pokemon under the cursor in the screen's own info box (under its level line; draw only).
 - **A box of your own Pokemon in the PC (rentals).** `rental_box(members, "RENTAL")` puts Pokemon made from `members` (the same tables as `lend_team`: species, level, item,
   moves, nature, ability, friendship, ivs, evs) into the PC's boxes for the NEXT visit of the PC box screen, 30 a box, the box named by the text (up to 9 letters). Call it again to add
   more after the ones already in (a table handed to the game holds at most 400 entries: about 20 members a call). A call with another name than the call before starts on a
-  box of its own, so groups never share a box; a name with more than one box gets numbers ("RENTAL 1", "RENTAL 2", then "GEN 4"...). At most 8 boxes in all. They are made with the game's own functions (real stats, PP, the
+  box of its own, so groups never share a box; a name with more than one box gets numbers ("RENTAL 1", "RENTAL 2", then "GEN 4"...). Up to 32 boxes in all. Boxes beyond eight use temporary storage for this visit. They are made with the game's own functions (real stats, PP, the
   summary as for any Pokemon) without moving the game's random numbers. While they are there the player's own PC (its 8 boxes, the item storage, the last box viewed; extra boxes are
   hidden) is kept aside; `rental_box(false)`, `pc_pick(false)` or `save_game()` put it back **byte for byte** (a reset or CONTINUE simply forgets them: the save never held them).
   Use it with `pc_pick` (A chooses, nothing can be moved or withdrawn): `fn(box, place)` then tells which one, `(box - 1) * 30 + place` in the order you gave them. The Battle Tower's
@@ -848,7 +864,9 @@ Use these features on a port with `mod_pick_append`. Check that the function exi
 - `mod_pick{look = "side", ...}` shows five rows, a scrollbar, a selection count and the highlighted row's details. A toggles a choice. START accepts one through `pick` choices, subject to `need`. There is no Done row. The back button follows the usual cancel rules. For a short list you may still set `pick = 4`. Optional `icons` entries are `"physical"`, `"special"`, `"status"` or empty. In `kinds` a tab separates a type badge from the category text.
 - For long lists, call `mod_pick_append` immediately after a successful side picker in the same script callback. Each call adds rows to that mod's last pending picker. Use the same `look` and `pick`. Send `choices` and any matching `notes`, `kinds`, `infos` and `icons`. The `chosen` and `need` indices start at 1 within each batch. The callback receives indices across the entire list. The first call supplies the title, callback and other page settings. The usual 400 table entries per call still apply, with at most 256 choices per call and 1024 combined.
 - `species_info(n).sex_ratio` is the species table value. 0 means male only, 254 female only and 255 genderless. Other values allow either gender.
-- `give_party_pokemon` accepts optional `gender` (0 male, 1 female) and `nature` (0 through 24) for both regular and Shadow gifts. Omit them for the usual gift rules. On a successful gift with a gender request, `gender_applied` is false for fixed or genderless species. When a preference was applied, the result includes `gender`, `nature` and `shiny`. A `rental_box` member also accepts `gender` with the same numbering. The preview is built when the box opens.
+- `give_party_pokemon` accepts optional `gender` (0 male, 1 female) and `nature` (0 through 24) for both regular and Shadow gifts. Omit them for the usual gift rules. On a successful gift with a gender request, `gender_applied` is false for fixed or genderless species. When a preference was applied, the result includes `gender`, `nature` and `shiny`. A `rental_box` member also accepts `gender` with the same numbering.
+  Set `shiny = true` in a rental member or its `rental_update` replacement to show shiny colors while keeping gender and nature.
+  The small PC chooser marks shiny slots with a sparkle in the upper left.
 
 ### A box in the corner: mod_hud
 
@@ -1070,7 +1088,8 @@ first_evolution(species)        -- the earliest species of its line (itself when
 box_put(slot, box, place)       -- a party Pokemon into an EMPTY PC box place, the game's deposit (healed; its Shadow record's place = that box); the party closes up
 box_clear(box, place)           -- a PC box place emptied for good (a Shadow row nobody holds any more back to "never met")
 pc_pick{on_choose = "fn", header = "...", note = "...", straight = true, look = "small",
-        marks = {{box = 1, place = 1, text = "...", mark = "normal" | "shadow"}, ...}}   -- on / changed (the one pc_pick, see "The PC box screen as a chooser")
+        marks = {{box = 1, place = 1, text = "...", caption = "Sky", mark = "normal" | "shadow"}, ...}}   -- on / changed (the one pc_pick, see "The PC box screen as a chooser")
+-- In the small layout an optional caption (up to 32 bytes) sits below the box icon.
 pc_pick(false)                  -- off: the PC is the game's again
 purify_party_pokemon(slot)      -- {status = "purified" | "not_shadow" | "already" | "refused", level_from, level, exp, learned = {...}, wanted = {...}, moves = {...}}
 evolve_party_pokemon(slot)      -- {status = "evolved" | "stopped" | "none" | "refused", species}: the game's own evolution scene, now, when it should evolve by level
@@ -1079,10 +1098,10 @@ mod_shop{currency = "money", ...}                  -- from a story function: the
 learnset(species)                                  -- {level = {{move, level}, ...}, machines = {move, ...}, egg = {move, ...}}: what the species can know (read only)
 mod_pick{look = "bag", title, text, choices, notes, chosen = {1, 3}, pick = 4, prompt = "TICK", on_choice}   -- a pick in the bag's look (see below)
 ```
-- `pc_pick` is the same call the Battle Tower uses (one implementation in `games/xd/src/script_ext.cpp` since the 0.9.0 merge). Two things the example mod
-  added: `look = "small"` draws its look instead of the Tower's (a frame round a chosen icon with the `text` in a small dark box at the icon's lower right corner;
-  `header` / `note` one small window at the top right, tight round the words, only while the box page shows), and a page the `on_choose` function asks for
-  (`mod_pick`, `mod_page`) is shown over the PC screen before the box goes on (the PC's own game thread waits for it as a story function does).
+- `pc_pick` uses the same chooser as the Battle Tower. With `look = "small"`, each slot shows a badge in the lower right.
+  Its rim is purple for Shadow and green for Normal. With `draft_party`, the badge shows the position (1 to 6) of each selected slot in the supplied party order.
+  The `header` and `note` share a small window at the top right while the box is visible.
+  Pages opened by `on_choose` with `mod_pick` or `mod_page` appear over the PC. The PC waits for the page to close before continuing.
 - `purify_party_pokemon` does what the Relic Stone does to one party Shadow without its scene and windows (pokemonRelive.cpp `reliveCeremonyAll` /
   `_expRecover`, steps from the decomp): full heal, the Shadow record purified (its own moves come back), friendship, then the stored EXP + the row's bonus
   with the game's own level steps (stats worked out again, each level's moves learned into a free slot). With four moves known a move is not learned: it is

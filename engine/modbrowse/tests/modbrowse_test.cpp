@@ -261,6 +261,33 @@ void testOrigins(const fs::path& tmp) {
             mb::OriginOfLocal(back, "pack", true) != nullptr && mb::OriginOfLocal(back, "pack", false) == nullptr,
         "origins: read back (quotes kept, mods and packs apart)");
   check(mb::LoadOrigins(tmp / "none.json").empty(), "origins: no file = none");
+  {
+    namespace tsn = mb::thunderstore;
+    mb::Origin t;
+    t.localId = "more-player-models";
+    t.source = "thunderstore";
+    t.key = "Pokemon_XD_Port_Official-More_Player_Models";
+    t.mod = tsn::StableId(t.key);
+    t.fileName = t.key + "-1.4.2.zip";
+    t.file = tsn::StableId(t.key + "-1.4.2");
+    t.version = "1.4.2";
+    t.installedAt = 7;
+    check(t.mod > (1ull << 53), "origins: the test id really needs 64 bits");
+    std::vector<mb::Origin> one{t};
+    const fs::path f2 = tmp / "installed_ts.json";
+    check(mb::SaveOrigins(f2, one), "origins: thunderstore saved");
+    const std::vector<mb::Origin> b2 = mb::LoadOrigins(f2);
+    check(b2.size() == 1 && b2[0].mod == t.mod && b2[0].file == t.file, "origins: 64-bit ids read back exactly");
+    const fs::path f3 = tmp / "installed_old.json";
+    {
+      std::ofstream o(f3, std::ios::binary);
+      o << "{\"format\": 1, \"installed\": [{\"local_id\": \"more-player-models\", \"pack\": false, \"source\": \"thunderstore\", \"key\": \""
+        << t.key << "\", \"mod\": " << t.mod << ", \"file\": " << t.file << ", \"md5\": \"\", \"file_name\": \"" << t.fileName
+        << "\", \"version\": \"1.4.2\", \"name\": \"x\", \"file_added\": 1, \"installed_at\": 7}]}";
+    }
+    const std::vector<mb::Origin> b3 = mb::LoadOrigins(f3);
+    check(b3.size() == 1 && b3[0].mod == t.mod && b3[0].file == t.file, "origins: an old record's ids are made again from its key and file name");
+  }
   mb::ModEntry m;
   m.id = 101;
   mb::FileEntry f1, f2, f3;

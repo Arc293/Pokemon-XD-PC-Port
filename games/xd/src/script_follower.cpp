@@ -1327,7 +1327,7 @@ Value ApiClear(const std::string& mod, const std::vector<Value>&, std::string&) 
   return Result("ok");
 }
 
-Value ApiGet(const std::string&, const std::vector<Value>&, std::string&) {
+Value ApiGet(const std::string& mod, const std::vector<Value>&, std::string&) {
   Dump("follower_get");
   int shown = MineShown() ? sSlot : heroGetFollower();
   if (sP2Slot != 0 && shown == sP2Slot) shown = 0;
@@ -1336,7 +1336,7 @@ Value ApiGet(const std::string&, const std::vector<Value>&, std::string&) {
   v.Set("slot", static_cast<int64_t>(shown)).Set("mine", static_cast<int64_t>(shown != 0 && shown == sSlot ? 1 : 0)).Set("pokemon", static_cast<int64_t>((shown != 0 && shown == sSlot) || away ? sPokemon : 0));
   v.Set("away", static_cast<int64_t>(away ? 1 : 0));
   int chosen = 0;
-  if (const uint32_t pick = Pick(); pick != 0)
+  if (const auto pick = xd::scriptext::Values().Get(mod, kPickName); pick != 0)
     for (int i = 0; i < 6; i++)
       if (void* p = PartyPokemon(i); p != nullptr && pokemonBiosGetRnd(p) == pick) chosen = static_cast<int>(pokemonBiosGetPokemonDataId(p) & 0xFFFF);
   v.Set("chosen", static_cast<int64_t>(chosen));

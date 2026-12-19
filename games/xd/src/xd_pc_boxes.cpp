@@ -30,7 +30,8 @@ ClearFn sClear = nullptr;
 
 bool sPending[kMaxBoxes - kGameBoxes];
 
-bool sHideExtra = false;
+Box* sRentalExtra = nullptr;
+int sRentalCount = 0;
 Box& At(int b) { return sBoxes[b - kGameBoxes]; }
 
 void InitBox(int b) {
@@ -68,7 +69,10 @@ void Configure(int fromSetup) {
 }
 
 int Count() { return sCount; }
-void HideExtra(bool on) { sHideExtra = on; }
+void RentalView(Box* extra, int boxes) {
+  sRentalExtra = extra;
+  sRentalCount = boxes ? Clamp(boxes) : 0;
+}
 
 bool Raise(int boxes) {
   if (boxes <= sCount || boxes > kMaxBoxes) return false;
@@ -141,8 +145,11 @@ void Install() {
 #ifdef XD_PCBOXES_HOOKS
   SetInitFunctions([](uint16_t* dst, int n) { pcboxMakeDefaultName(dst, n); },
                    [](uint8_t* p, int count) { pokemonInitAry(p, static_cast<uint16_t>(count)); });
-  PortXD_PcBoxCount = []() -> int32_t { return sHideExtra ? kGameBoxes : Count(); };
-  PortXD_PcBoxExtraBox = [](int32_t b) -> void* { return ExtraBox(b); };
+  PortXD_PcBoxCount = []() -> int32_t { return sRentalCount ? sRentalCount : Count(); };
+  PortXD_PcBoxExtraBox = [](int32_t b) -> void* {
+    if (!sRentalCount) return ExtraBox(b);
+    return b >= kGameBoxes && b < sRentalCount ? &sRentalExtra[b - kGameBoxes] : nullptr;
+  };
   PortXD_PcBoxGetLastView = []() -> int32_t { return LastView(); };
   PortXD_PcBoxSetLastView = [](int32_t box) { SetLastView(box); };
 #endif

@@ -283,6 +283,7 @@ int MakeRecords(const std::vector<Member>& members, std::vector<std::vector<uint
         pokemonCreate(pokemon, m.species, m.level, static_cast<intptr_t>(gamedataGetStatus(nullptr, 1)));
         pokemon_SetFriend(pokemon, m.friendship);
         pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, static_cast<s8>(m.rentalGender), static_cast<s8>(m.nature), 0, heroBiosGetRnd(hero)));
+        if (m.shiny && !MakeShiny(pokemon, heroBiosGetRnd(hero))) continue;
         pokemonSetTokuseiFlag(pokemon, m.ability != 0 ? 1u : 0u);
         for (int i = 0; i < 6; i++) pokemonSetStatus(pokemon, 0, kIvKinds[i], 0, m.iv[i]);
         for (int i = 0; i < 6; i++) pokemonSetStatus(pokemon, 0, kEvKinds[i], 0, m.ev[i]);

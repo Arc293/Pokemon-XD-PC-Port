@@ -7,6 +7,15 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.16
+
+- **Thunderstore updates** show up again after you restart the launcher. Mods installed with older versions are recognized automatically.
+- **Online battles** require 0.9.16 on both sides.
+- **Double battles** with Gen 4 to 7 rules now let Surf, Discharge, Lava Plume, Bulldoze and similar moves hit both opponents and your partner. Under Original rules, Surf still hits only the two opponents.
+- **Slow motion** looks smoother at quarter, half and three-quarter speed with 60 fps or higher selected. The game draws extra pictures between each step of the action.
+- **Pokemon Follow** remembers which Pokemon you picked when you rearrange your party and continue your save. Update the mod to 1.6.1.
+- **Custom game modes** can bring you back to their own maps when you continue an older save. Their PC screens can show shiny colors, ribbons, forms and your party order.
+
 ## 0.9.15
 
 - **A rare crash is fixed.** When a game with many mods and large models ran out of room in the game's memory, one kind of leftover block could be given back wrongly and crash the game later.

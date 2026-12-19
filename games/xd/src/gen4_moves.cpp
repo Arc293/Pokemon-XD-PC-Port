@@ -55,6 +55,8 @@ void* fightSeq_GetWazaSeq(void);
 void fightSeq_CallWazaSeq(void* script);
 void fightSeq_NextWazaSeq(int32_t size);
 void WS_POKE_RESHUFFLE_END(void);
+void WS_JISIN(void);
+void WS_JIBAKU_LOOP(void);
 void WS_RENZOKU(void);
 uint8_t PortXD_RealTokuseiWazaHit(void* attacker, void* defender, uint16_t waza);
 extern uint8_t ServerWork[8];
@@ -137,6 +139,11 @@ void PortXD_AddScriptBlock(uint32_t gcAddress, void* bytes, uint32_t size);
 }
 
 namespace {
+
+bool sMoveLoops = false;
+void* sSpreadDone[8] = {};
+int sSpreadCount = 0;
+int sSpreadTotal = 0;
 
 constexpr uint16_t kIronFist = 89, kAdaptability = 91, kSniper = 97, kNoGuard = 99, kTechnician = 101, kTintedLens = 110,
                    kFilter = 111, kScrappy = 113, kSolidRock = 116, kReckless = 120;
@@ -383,6 +390,7 @@ int32_t fightSeqWazaDamageCalc(void* attacker, void* defender, void* attackSide,
       const uint16_t nm = fightFloorGetFightOutPokemonPtrAry(nullptr, 1, 1, attacker, mates);
       int targets = nf < 8 ? nf : 8;
       for (uint16_t i = 0; i < nm && i < 8; i++) if (mates[i] != nullptr && mates[i] != attacker) targets++;
+      if ((ServerStatusFlag & 0x200) && !sMoveLoops && sSpreadTotal >= 2) targets = sSpreadTotal;
       if (targets >= 2) {
         static int told = 0;
         if (told++ < 8) std::fprintf(stderr, "[rules] gen %d: spread move on %d targets: x0.75 (%d -> %d)\n", xd::rulegen::Gen(), targets, static_cast<int>(damage), static_cast<int>(Scale(damage, 3, 4)));
@@ -1782,7 +1790,56 @@ uint32_t PortXD_Gen4NowNimbleness(void* fop, uint8_t useBadge, uint8_t weather, 
   return 65535u - (speed > 65535u ? 65535u : speed);
 }
 
+static void* SpreadCandidate(void* attacker) {
+  void* foes[8] = {};
+  void* mates[8] = {};
+  const uint16_t nf = fightFloorGetFightOutPokemonPtrAry(nullptr, 1, 2, attacker, foes);
+  const uint16_t nm = fightFloorGetFightOutPokemonPtrAry(nullptr, 1, 1, attacker, mates);
+  const auto done = [&](void* p) {
+    for (int i = 0; i < sSpreadCount; i++) if (sSpreadDone[i] == p) return true;
+    return false;
+  };
+  for (int pass = 0; pass < 2; pass++) {
+    void** list = pass == 0 ? foes : mates;
+    const uint16_t n = pass == 0 ? nf : nm;
+    for (uint16_t i = 0; i < n && i < 8; i++) {
+      void* p = list[i];
+      if (p != nullptr && p != attacker && !done(p) && fightOutPokemonCheckFightOut(p) == 1) return p;
+    }
+  }
+  return nullptr;
+}
+
+void PortXD_Gen4Jisin(void) { sMoveLoops = true; WS_JISIN(); }
+void PortXD_Gen4JibakuLoop(void) { sMoveLoops = true; WS_JIBAKU_LOOP(); }
+int PortXD_SpreadMore(uint8_t range, void* attacker, void* defender) {
+  if (range != 6 || !Gen4On() || sMoveLoops || attacker == nullptr || defender == nullptr) return 0;
+  if (!(ServerStatusFlag & 0x200)) sSpreadCount = 0;
+  bool known = false;
+  for (int i = 0; i < sSpreadCount; i++) known = known || sSpreadDone[i] == defender;
+  if (!known && sSpreadCount < 8) sSpreadDone[sSpreadCount++] = defender;
+  void* next = SpreadCandidate(attacker);
+  static int told = 0;
+  if (told++ < 12) std::fprintf(stderr, "[rules] range 6 move: %d hit so far, %s\n", sSpreadCount, next != nullptr ? "one more to go" : "all done");
+  return next != nullptr ? 1 : 0;
+}
+void* PortXD_SpreadNext(void* attacker, void* defender) { (void)defender; return SpreadCandidate(attacker); }
+
 void PortXD_Gen4CallWazaSeq(void* floor, void* script, uint32_t flag) {
+  sMoveLoops = false;
+  sSpreadCount = 0;
+  sSpreadTotal = 0;
+  if (Gen4On()) {
+    void* mover = fightTargetGetPtrAsNowFightType(0x11, 0);
+    void* foes[8] = {};
+    void* mates[8] = {};
+    if (mover != nullptr) {
+      const uint16_t nf = fightFloorGetFightOutPokemonPtrAry(nullptr, 1, 2, mover, foes);
+      const uint16_t nm = fightFloorGetFightOutPokemonPtrAry(nullptr, 1, 1, mover, mates);
+      sSpreadTotal = nf < 8 ? nf : 8;
+      for (uint16_t i = 0; i < nm && i < 8; i++) if (mates[i] != nullptr && mates[i] != mover) sSpreadTotal++;
+    }
+  }
   if (!Gen4On() && xd::gen4::Loaded() && !xd::xg::On()) script = RulesOffScript(script);
   if (xd::modbattle::Active()) {
     xd::modbattle::EnsureInstalled();

@@ -490,7 +490,8 @@ Pacer sPacer;
 bool sStatsOn = false;
 struct PresentMarks {
   std::mutex mutex;
-  std::deque<bool> pace;
+  struct Mark { bool paced; double intervalFields; };
+  std::deque<Mark> pace;
 };
 PresentMarks sMarks;
 
@@ -544,19 +545,34 @@ void wait_until(int64_t when) {
 }
 
 void before_present_hook() {
-  if (!sPacer.on || sFastForward.load(std::memory_order_relaxed)) {
+  if (!sPacer.on) {
     return;
   }
+  PresentMarks::Mark mark{true, 0.0};
   {
     std::lock_guard lock{sMarks.mutex};
     if (!sMarks.pace.empty()) {
-      const bool pace = sMarks.pace.front();
+      mark = sMarks.pace.front();
       sMarks.pace.pop_front();
-      if (!pace) {
-        return;
-      }
     }
   }
+  static double next = 0.0;
+  if (sFastForward.load(std::memory_order_relaxed)) {
+    next = 0.0;
+    return;
+  }
+  if (mark.intervalFields > 0.0) {
+    LARGE_INTEGER stamp;
+    QueryPerformanceCounter(&stamp);
+    const double now = static_cast<double>(stamp.QuadPart);
+    const double step = mark.intervalFields * sPacer.period;
+    if (next < now - step || next > now + step) next = now;
+    if (next > now) wait_until(static_cast<int64_t>(next));
+    next += step;
+    return;
+  }
+  next = 0.0;
+  if (!mark.paced) return;
   LARGE_INTEGER qpc;
   QueryPerformanceCounter(&qpc);
   const int64_t now = qpc.QuadPart;
@@ -614,11 +630,9 @@ float PortVideo_WideScale(void) { return sWideScale.load(std::memory_order_relax
 
 float PortVideo_MonitorHz(void) { return sMonitorHz; }
 
-void PortVideo_PresentsComing(unsigned count, bool firstPaced) {
+void PortVideo_PictureComing(bool paced, double intervalFields) {
   std::lock_guard lock{sMarks.mutex};
-  for (unsigned i = 0; i < count; ++i) {
-    sMarks.pace.push_back(i == 0 && firstPaced);
-  }
+  sMarks.pace.push_back({paced, intervalFields});
   while (sMarks.pace.size() > 64) {
     sMarks.pace.pop_front();
   }

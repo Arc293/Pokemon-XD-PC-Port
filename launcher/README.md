@@ -731,7 +731,7 @@ block list in the signed update file, Discord links to GameBanana only.
   installed through `engine/modupdate Install` (the version it replaces kept for "Roll back"), added **off**; a texture pack: the pack
   installer (`engine/hdtex/pack_install.h`: pictures only), added **on**. An update that changes what saves depend on asks first ("Install
   it anyway" / "Keep the version I have"). Where each came from: `<data folder>\mod_browser\installed.json`.
-- **Installed tab notes** (never online: the last list seen, from the cache): "From GameBanana (file, date)", "Newer on GameBanana: ...",
+- **Installed tab notes** (never online: the last list seen, from the cache): "From GameBanana (file, date)", "Newer on GameBanana: ..." (Thunderstore: "Update on Thunderstore: version X (you have Y)"; 0.9.16: `installed.json` keeps the ids as text, an older record's ids are made again from its key and file name, so a restart no longer gives "No longer on Thunderstore"),
   "No longer on GameBanana", and in red "On the port's safety block list: <reason>. Switch it off and remove it." Nothing is deleted
   by itself.
 - **Polite to the site**: lists at most two requests a second, pictures four, a list kept 15 minutes, a mod's details 6 hours, file

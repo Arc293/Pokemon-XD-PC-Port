@@ -740,6 +740,18 @@ std::string Quote(const std::string& s) {
 
 }
 
+static uint64_t SavedId(const json::Value& v, const char* name, bool& wasNumber) {
+  const json::Value* f = Field(v, name);
+  wasNumber = false;
+  if (f == nullptr) return 0;
+  if (f->kind == json::Value::Kind::String) return std::strtoull(f->text.c_str(), nullptr, 10);
+  if (f->kind == json::Value::Kind::Number) {
+    wasNumber = true;
+    return f->number > 0 && f->number < 9.0e15 ? static_cast<uint64_t>(f->number) : 0;
+  }
+  return 0;
+}
+
 std::vector<Origin> LoadOrigins(const fs::path& file) {
   std::vector<Origin> out;
   std::ifstream in(file, std::ios::binary);
@@ -757,14 +769,23 @@ std::vector<Origin> LoadOrigins(const fs::path& file) {
     o.pack = Bool(v, "pack");
     o.source = Str(v, "source");
     o.key = Str(v, "key");
-    o.mod = static_cast<uint64_t>(Int(v, "mod"));
-    o.file = static_cast<uint64_t>(Int(v, "file"));
+    bool modNum = false, fileNum = false;
+    o.mod = SavedId(v, "mod", modNum);
+    o.file = SavedId(v, "file", fileNum);
     o.md5 = Str(v, "md5");
     o.fileName = Str(v, "file_name");
     o.version = Str(v, "version");
     o.name = Str(v, "name");
     o.fileAdded = Int(v, "file_added");
     o.installedAt = Int(v, "installed_at");
+    if (o.source == "thunderstore") {
+      if (!o.key.empty() && (modNum || o.mod == 0)) o.mod = thunderstore::StableId(o.key);
+      if (!o.fileName.empty() && (fileNum || o.file == 0)) {
+        std::string full = o.fileName;
+        if (full.size() > 4 && Lower(full.substr(full.size() - 4)) == ".zip") full.resize(full.size() - 4);
+        o.file = thunderstore::StableId(full);
+      }
+    }
     if (o.localId.empty() || o.mod == 0) continue;
     out.push_back(std::move(o));
   }
@@ -778,7 +799,7 @@ bool SaveOrigins(const fs::path& file, const std::vector<Origin>& origins) {
   for (size_t i = 0; i < origins.size(); i++) {
     const Origin& o = origins[i];
     text += std::string(i ? "," : "") + "\n    {\"local_id\": " + Quote(o.localId) + ", \"pack\": " + (o.pack ? "true" : "false") +
-            ", \"source\": " + Quote(o.source) + ", \"key\": " + Quote(o.key) + ", \"mod\": " + std::to_string(o.mod) + ", \"file\": " + std::to_string(o.file) +
+            ", \"source\": " + Quote(o.source) + ", \"key\": " + Quote(o.key) + ", \"mod\": \"" + std::to_string(o.mod) + "\", \"file\": \"" + std::to_string(o.file) + "\"" +
             ", \"md5\": " + Quote(o.md5) + ", \"file_name\": " + Quote(o.fileName) + ", \"version\": " + Quote(o.version) +
             ", \"name\": " + Quote(o.name) + ", \"file_added\": " + std::to_string(o.fileAdded) +
             ", \"installed_at\": " + std::to_string(o.installedAt) + "}";

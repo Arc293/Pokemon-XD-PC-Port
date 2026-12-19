@@ -227,7 +227,7 @@ void Frame() {
     }
     return;
   }
-  if (sSeenRoom) {
+  if (sSeenRoom || (!sNewGame && xd::speedrun::FieldMapUp())) {
     StartThread(0, room, e->entrance);
     sCooldown = 600;
   }

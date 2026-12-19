@@ -447,7 +447,7 @@ const char* FoldOf(uint32_t cp) {
   }
 }
 
-enum Shape : uint8_t { kNoShape = 0, kStarFull, kStarEmpty, kHeart, kDot };
+enum Shape : uint8_t { kNoShape = 0, kStarFull, kStarEmpty, kHeart, kDot, kBallMark };
 struct Cell {
   const Glyph* g = nullptr;
   bool space = false;
@@ -458,6 +458,7 @@ Shape ShapeOf(uint32_t cp) {
   case 0x2605: return kStarFull;
   case 0x2606: return kStarEmpty;
   case 0x2665: return kHeart;
+  case 0xE000: return kBallMark;
   case 0x25CF: return kDot;
   default: return kNoShape;
   }
@@ -655,6 +656,10 @@ void DrawShape(ImDrawList* dl, const Screen& sc, uint8_t shape, float cx, float 
   }
 }
 
+namespace kit {
+void BallMark(ImDrawList*, const Screen&, float, float, float, uint8_t);
+}
+
 void DrawText(ImDrawList* dl, const Screen& sc, float x, float y, const char* text, const uint8_t rgba[4],
               float squeeze = 1.f, float scale = 1.f) {
   const uint8_t shadowA = static_cast<uint8_t>(rgba[3] * 0xC0 / 0xFF);
@@ -673,6 +678,11 @@ void DrawText(ImDrawList* dl, const Screen& sc, float x, float y, const char* te
     }
     if (c.shape != kNoShape) {
       const float cw = static_cast<float>(ShapeW()) * xs;
+      if (c.shape == kBallMark) {
+        kit::BallMark(dl, sc, cx + cw / 2.f, y + sFontW * .55f * scale, std::min(cw, ShapeW() * scale), rgba[3]);
+        cx += cw;
+        return;
+      }
       DrawShape(dl, sc, c.shape, cx + cw / 2.f + 1.f, y + static_cast<float>(sFontW) * 0.42f * scale + 1.f, static_cast<float>(sFontW) * 0.36f * scale, IM_COL32(0, 0, 0, shadowA));
       DrawShape(dl, sc, c.shape, cx + cw / 2.f, y + static_cast<float>(sFontW) * 0.42f * scale, static_cast<float>(sFontW) * 0.36f * scale, Rgba(rgba));
       cx += cw;

@@ -151,6 +151,7 @@ int32_t mailGetReceiveNumber(int id);
 uint32_t mailGetNbMailInMailbox(void);
 void menuScriptReciveMail(void);
 uint8_t pokemonDB_GetSexRatio(uint16_t);
+uint32_t pokemonDB_GetPokebodyId(uint16_t, uint16_t);
 uint16_t pokemonDB_GetBasisMaxHp(uint16_t);
 uint16_t pokemonDB_GetBasisPhyAtk(uint16_t);
 uint16_t pokemonDB_GetBasisPhyDef(uint16_t);
@@ -591,7 +592,24 @@ Value ApiSpeciesInfo(const std::string&, const std::vector<Value>& args, std::st
   }
   if (const engine::pokedex::Species* dex = xd::pokedex::Find(n)) {
     v.Set("national", static_cast<int64_t>(dex->national)).Set("gen", static_cast<int64_t>(dex->gen));
-    if (dex->formOf != 0) v.Set("form_of", static_cast<int64_t>(dex->formOf));
+    if (dex->formOf != 0) {
+      v.Set("form_of", static_cast<int64_t>(dex->formOf));
+      v.Set("form_name", Value::Text(dex->formName));
+      if (pokemonDB_GetPokebodyId(n, 0) == pokemonDB_GetPokebodyId(dex->formOf, 0))
+        v.Set("shared_icon", Value::Bool(true));
+      for (const auto& f : xd::forms::All()) {
+        if (f.row != n) continue;
+        if (f.kind == xd::forms::Kind::Mega) v.Set("mega", Value::Bool(true));
+        if (f.kind == xd::forms::Kind::Alola) v.Set("alolan", Value::Bool(true));
+        if (f.kind == xd::forms::Kind::None) v.Set("alternate", Value::Bool(true));
+        break;
+      }
+    }
+    if (!dex->forms.empty()) {
+      Value forms = Value::List();
+      for (auto row : dex->forms) forms.Add(Value::Int(row));
+      v.Set("forms", std::move(forms));
+    }
   }
   if (const auto* d = static_cast<const uint8_t*>(pokemonDataBiosGetPtr(n))) {
     v.Set("catch_rate", static_cast<int64_t>(d[1]));
@@ -930,6 +948,21 @@ void FoeTeamHook(uint16_t battle, uint16_t trainer, int fightKind, int fixedActi
   e.Set("members", list);
   sHost->CallInt(kHookFoeTeam, e, "ignored", 0);
   ReportFailures();
+}
+
+extern "C" void PortXD_RefreshRentalIcons();
+Value ApiRentalUpdate(const std::string&, const std::vector<Value>& args, std::string&) {
+  if (args.size() == 3 && args[1].kind == Value::Kind::Int && args[2].kind == Value::Kind::Int) {
+    xd::teams::Team team;
+    std::string why;
+    if (args[0].kind != Value::Kind::List || args[0].fieldValues.size() != 1 || !ReadTeam(args[0], team, why, true) ||
+        team.members.size() != 1 || args[1].integer < 1 || args[1].integer > 32 || args[2].integer < 1 || args[2].integer > 30)
+      return Value::Bool(false);
+    const bool ok = xd::rentalbox::Update(static_cast<int>(args[1].integer), static_cast<int>(args[2].integer), team.members.front());
+    if (ok) PortXD_RefreshRentalIcons();
+    return Value::Bool(ok);
+  }
+  return Value::Bool(false);
 }
 
 Value ApiRentalBox(const std::string& mod, const std::vector<Value>& args, std::string& error) {
@@ -1592,6 +1625,7 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("edit_foe_member", ApiEditFoeMember);
   sHost->SetApi("model_looks", ApiModelLooks);
   sHost->SetApi("rental_box", ApiRentalBox);
+  sHost->SetApi("rental_update", ApiRentalUpdate);
   sHost->SetApi("random_int", ApiRandomInt);
   sHost->SetApi("start_battle", ApiStartBattle);
   sHost->SetApi("enter_room", ApiEnterRoom);

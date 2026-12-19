@@ -23,7 +23,7 @@ void PortVideo_ApplySettings(void);
 
 float PortVideo_MonitorHz(void);
 
-void PortVideo_PresentsComing(unsigned count, bool firstPaced);
+void PortVideo_PictureComing(bool paced, double intervalFields);
 
 void PortVideo_SetSettingsSaver(void (*save)(void));
 

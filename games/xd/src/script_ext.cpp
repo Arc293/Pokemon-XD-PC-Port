@@ -3,6 +3,7 @@
 #include "script_ext.h"
 #include "xd_save_picker.h"
 #include "xd_rental_box.h"
+#include "xd_pc_boxes.h"
 #include "xd_mod_mode.h"
 #include "xd_playthrough.h"
 #include "xd_rulesets.h"
@@ -94,6 +95,7 @@ struct MenuShopPortGoods {
 };
 extern MenuShopPortGoods* menuShopPortGoods;
 struct Pokemon;
+uint32_t pokemonCheckRare(Pokemon*);
 extern int (*menuPcBoxChoose)(int box, int place, Pokemon* under);
 extern void (*menuPcBoxSlotDraw)(int box, int place, Pokemon* p, short x, short y);
 extern int menuPcBoxStartAtPokemon;
@@ -1900,19 +1902,22 @@ void PutTablesBack() {
 
 struct PickMark {
   int box = 0, place = 0, kind = 0;
-  std::string text;
+  std::string text, caption;
+  int summits = 0;
 };
 struct PickState {
   bool on = false;
   std::string mod, fn, header, note;
   int count = -1, total = 0;
   std::vector<PickMark> marks;
+  bool draft = false;
+  int party[6] = {};
   bool details = false;
   bool small = false;
 };
 std::mutex sPickLock;
 PickState sPick;
-struct PickSeen { short x = 0, y = 0; uint32_t tick = 0; };
+struct PickSeen { short x = 0, y = 0; uint32_t tick = 0; bool shiny = false; };
 std::map<int, PickSeen> sPickSeen;
 uint32_t sPickTick = 1;
 IntCaller sIntCaller = nullptr;
@@ -1923,6 +1928,30 @@ bool PickPlace(int box, int place, int& lb, int& lp) {
   if (place >= 10 && place < 40) { lb = box + 1, lp = place - 9; return true; }
   if (place >= 4 && place < 10) { lb = 0, lp = place - 3; return true; }
   return false;
+}
+extern "C" void PortXD_RefreshDraft(int);
+extern "C" int PortXD_DraftSlot(int slot) {
+  std::lock_guard<std::mutex> lock(sPickLock);
+  if (!sPick.draft) return -1;
+  return slot >= 0 && slot < 6 ? sPick.party[slot] : 0;
+}
+extern "C" void PortXD_PcSummary();
+extern "C" int PortXD_PcWins();
+extern "C" int PortXD_RibbonPage();
+extern "C" int PortXD_ChooserWins(int box, int place) {
+  int lb, lp;
+  if (!PickPlace(box, place, lb, lp)) return 0;
+  std::lock_guard<std::mutex> lock(sPickLock);
+  for (const auto& mark : sPick.marks)
+    if (mark.box == lb && mark.place == lp) return mark.summits;
+  return 0;
+}
+thread_local bool sChoosing = false, sOpenSummary = false;
+Value ApiPcSummary(const std::string& mod, const std::vector<Value>&, std::string&) {
+  std::lock_guard<std::mutex> lock(sPickLock);
+  if (!sChoosing || !sPick.on || sPick.mod != mod) return Value::Bool(false);
+  sOpenSummary = true;
+  return Value::Bool(true);
 }
 int PickChoose(int box, int place, Pokemon*) {
   int lb = 0, lp = 0;
@@ -1939,17 +1968,33 @@ int PickChoose(int box, int place, Pokemon*) {
     native = sNativeChoose;
   }
   if (native) return native(lb, lp) != 0 ? 1 : 0;
+  const int source = lb == 0 ? PortXD_DraftSlot(lp - 1) : -1;
   int64_t out = 0;
   if (sIntCaller == nullptr || fn.empty() || !sIntCaller(mod, fn, {Value::Int(lb), Value::Int(lp)}, out)) return 0;
+  sChoosing = true;
   SetInStoryCall(true);
   RunPending();
+  sChoosing = false;
+  if (sOpenSummary) {
+    sOpenSummary = false;
+    PortXD_PcSummary();
+  } else if (source > 0) {
+    int target = 0;
+    for (int i = 0; i < 6; ++i) {
+      const int key = PortXD_DraftSlot(i);
+      if (key <= 0) break;
+      if (i < lp || key == source) target = i;
+      if (key == source) break;
+    }
+    PortXD_RefreshDraft(target);
+  }
   return out != 0 ? 1 : 0;
 }
-void PickSlotDraw(int box, int place, Pokemon*, short x, short y) {
+void PickSlotDraw(int box, int place, Pokemon* p, short x, short y) {
   int lb = 0, lp = 0;
   if (!PickPlace(box, place, lb, lp)) return;
   std::lock_guard<std::mutex> lock(sPickLock);
-  sPickSeen[PickKey(lb, lp)] = {x, y, sPickTick};
+  sPickSeen[PickKey(lb, lp)] = {x, y, sPickTick, sPick.small && lb > 0 && p && pokemonCheckRare(p) != 0};
 }
 void PickOff() {
   std::lock_guard<std::mutex> lock(sPickLock);
@@ -1983,6 +2028,24 @@ Value ApiPcPick(const std::string& mod, const std::vector<Value>& a, std::string
   };
   if (!text("on_choose", s.fn, 60) || !text("header", s.header, 80) || !text("note", s.note, 160)) { error = usage; return Value(); }
   if (s.fn.empty()) { error = "pc_pick: on_choose (a story function) is needed"; return Value(); }
+  if (const Value* party = Field(tb, "draft_party"); party && party->kind != Value::Kind::Nil) {
+    if (!xd::rentalbox::Active() || party->fieldValues.size() > 6 ||
+        (party->kind != Value::Kind::List && !(party->kind == Value::Kind::Table && party->fieldValues.empty()))) {
+      error = "pc_pick: draft_party needs an active rental box and up to six places";
+      return Value();
+    }
+    s.draft = true;
+    int slot = 0;
+    for (const auto& key : party->fieldValues) {
+      if (key.kind != Value::Kind::Int || key.integer < 101 || key.integer > 3230 ||
+          key.integer % 100 < 1 || key.integer % 100 > 30 ||
+          (key.integer / 100 - 1) * 30 + key.integer % 100 > xd::rentalbox::Count()) {
+        error = "pc_pick: invalid party source";
+        return Value();
+      }
+      s.party[slot++] = static_cast<int>(key.integer);
+    }
+  }
   if (const Value* m = Field(tb, "marks"); m != nullptr && m->kind != Value::Kind::Nil) {
     if (m->kind != Value::Kind::List && !(m->kind == Value::Kind::Table && m->fieldValues.empty())) { error = usage; return Value(); }
     for (const Value& e : m->fieldValues) {
@@ -1990,11 +2053,14 @@ Value ApiPcPick(const std::string& mod, const std::vector<Value>& a, std::string
       const Value* p = Field(e, "place");
       if (b == nullptr || p == nullptr || b->kind != Value::Kind::Int || p->kind != Value::Kind::Int) { error = "pc_pick: each mark needs box and place"; return Value(); }
       PickMark k;
+      if (const Value* v = Field(e, "caption"); v && v->kind == Value::Kind::String && v->text.size() <= 32)
+        k.caption = v->text;
+      if (const Value* n = Field(e, "summits"); n && n->kind == Value::Kind::Int)
+        k.summits = static_cast<int>(std::clamp<int64_t>(n->integer, 0, 999999));
       k.box = static_cast<int>(b->integer), k.place = static_cast<int>(p->integer);
       if (const Value* x = Field(e, "text"); x != nullptr && x->kind == Value::Kind::String) k.text = x->text.substr(0, 16);
       if (const Value* x = Field(e, "mark"); x != nullptr && x->kind == Value::Kind::String) k.kind = x->text == "shadow" ? 2 : x->text == "normal" ? 1 : 0;
       s.marks.push_back(std::move(k));
-      if (s.marks.size() >= 600) break;
     }
   }
   if (const Value* c = Field(tb, "count"); c != nullptr && c->kind == Value::Kind::Int) s.count = static_cast<int>(std::max<int64_t>(0, std::min<int64_t>(c->integer, 99)));
@@ -2003,11 +2069,82 @@ Value ApiPcPick(const std::string& mod, const std::vector<Value>& a, std::string
   if (const Value* d = Field(tb, "details"); d != nullptr && d->kind == Value::Kind::Bool) s.details = d->boolean;
   if (const Value* l = Field(tb, "look"); l != nullptr && l->kind == Value::Kind::String) s.small = l->text == "small";
   std::lock_guard<std::mutex> lock(sPickLock);
+  if (const auto* append = Field(tb, "append_marks"); append && append->kind == Value::Kind::Bool && append->boolean) {
+    if (!sPick.on || sPick.mod != mod || sPick.fn != s.fn ||
+        sPick.marks.size() + s.marks.size() > xd::pcboxes::kMaxBoxes * xd::pcboxes::kSlots + 6) {
+      error = "pc_pick: invalid continuation of marks";
+      return Value();
+    }
+    sPick.marks.insert(sPick.marks.end(), s.marks.begin(), s.marks.end());
+    return Value::Bool(true);
+  }
   if (!sPick.on) std::fprintf(stderr, "[script %s] pc_pick: on (%s, %zu marks)\n", mod.c_str(), s.fn.c_str(), s.marks.size());
   sPick = std::move(s);
   menuPcBoxChoose = PickChoose;
   menuPcBoxSlotDraw = PickSlotDraw;
   return Value::Bool(true);
+}
+
+void DrawSummit(ImDrawList* dl, float x, float y, float radius) {
+  const auto point = [&](float a, float b) { return xd::ui::At(x + a * radius, y + b * radius); };
+  constexpr ImU32 ink = IM_COL32(32, 11, 36, 255), gold = IM_COL32(255, 206, 61, 255);
+  for (float side : {-1.f, 1.f}) {
+    const auto tip = [&](float a, float b) { return point(a * side, b); };
+    const auto tail = [&](float inset, ImU32 col) {
+      const auto a = tip(.67f - inset, .49f), b = tip(.92f - inset, 1.39f - inset);
+      const auto c = tip(.54f, 1.23f - inset), d = tip(.22f + inset, 1.55f - inset);
+      const auto e = tip(.04f + inset, .61f);
+      dl->AddTriangleFilled(a, b, c, col);
+      dl->AddTriangleFilled(a, c, e, col);
+      dl->AddTriangleFilled(e, c, d, col);
+    };
+    tail(0, ink);
+    tail(.08f, IM_COL32(244, 66, 87, 255));
+    tail(.16f, IM_COL32(165, 12, 58, 255));
+  }
+  const float r = radius * xd::ui::Scale();
+  const auto center = point(0, 0);
+  dl->AddCircleFilled(center, r * 1.10f, ink, 16);
+  constexpr ImU32 glint = IM_COL32(255, 248, 184, 255), bronze = IM_COL32(179, 83, 19, 255);
+  const ImU32 rim[] = {gold, glint, gold, bronze, gold, bronze, bronze, gold, bronze, gold, gold, glint, glint, gold, glint, gold};
+  for (int i = 0; i < 16; ++i) {
+    const auto edge = [&](int j) { return point(std::sin(j * .3926991f), -std::cos(j * .3926991f)); };
+    dl->AddTriangleFilled(center, edge(i), edge(i + 1), rim[i]);
+  }
+  dl->AddCircleFilled(center, r * .86f, gold, 24);
+  dl->AddCircleFilled(center, r * .80f, IM_COL32(66, 15, 53, 255), 24);
+  dl->AddCircleFilled(point(0, .065f), r * .73f, IM_COL32(124, 26, 57, 255), 24);
+  dl->AddCircleFilled(point(0, .18f), r * .61f, IM_COL32(151, 37, 55, 255), 24);
+  const ImU32 sun = IM_COL32(255, 239, 158, 255);
+  dl->AddTriangleFilled(point(-.69f, .37f), point(0, .68f), point(.69f, .37f), IM_COL32(236, 146, 32, 255));
+  dl->AddTriangleFilled(point(-.69f, .38f), point(-.26f, -.01f), point(.22f, .38f), gold);
+  dl->AddTriangleFilled(point(-.3f, .38f), point(.22f, -.01f), point(.69f, .38f), gold);
+  dl->AddTriangleFilled(point(.22f, -.01f), point(.69f, .38f), point(.39f, .38f), IM_COL32(242, 154, 33, 255));
+  dl->AddTriangleFilled(point(-.43f, .15f), point(-.26f, -.01f), point(-.08f, .15f), sun);
+  dl->AddTriangleFilled(point(.04f, .15f), point(.22f, -.01f), point(.38f, .15f), sun);
+  for (int i = 0; i < 5; ++i) {
+    float a = i * 1.256637f;
+    auto star = [&](float angle, float size) { return point(std::sin(angle) * size, -.35f - std::cos(angle) * size); };
+    const auto left = star(a - .628319f, .17f), right = star(a + .628319f, .17f);
+    dl->AddTriangleFilled(star(a, .36f), left, right, sun);
+    dl->AddTriangleFilled(point(0, -.35f), right, left, sun);
+  }
+}
+
+void DrawShinyMark(ImDrawList* dl, float x, float y) {
+  const auto glint = [&](float cx, float cy, float r, ImU32 color) {
+    const auto pt = [&](float a, float b) { return xd::ui::At(cx + a * r, cy + b * r); };
+    const float k = .27f;
+    dl->AddQuadFilled(pt(0, -1), pt(k, 0), pt(0, 1), pt(-k, 0), color);
+    dl->AddQuadFilled(pt(-.84f, 0), pt(0, -k), pt(.84f, 0), pt(0, k), color);
+    dl->AddQuadFilled(pt(-k, -k), pt(k, -k), pt(k, k), pt(-k, k), color);
+  };
+  constexpr ImU32 edge = IM_COL32(58, 26, 24, 255);
+  glint(x, y, 11.f, edge);
+  glint(x, y, 8.5f, IM_COL32(255, 200, 32, 255));
+  glint(x, y, 5.f, IM_COL32(255, 255, 220, 255));
+  glint(x + 7, y - 5, 5.f, edge);
+  glint(x + 7, y - 5, 3.6f, IM_COL32(255, 241, 131, 255));
 }
 
 void DrawPcPick() {
@@ -2028,23 +2165,72 @@ void DrawPcPick() {
   int cbox = 0, cplace = 0, cstate = 0, cholding = 0, cquick = 0;
   void* cunder = nullptr;
   const bool partyList = menuPcBoxPeekCursor(&cbox, &cplace, &cstate, &cholding, &cquick, &cunder) != 0 && cplace >= 4 && cplace < 10;
+  if (cstate == 14) {
+    const int wins = PortXD_PcWins();
+    const int page = wins ? PortXD_RibbonPage() : 0;
+    if (page) DrawSummit(dl, 593, 308, 13);
+    if (page == 2) {
+      xd::ui::Text(dl, 145, 359, "Summit Ribbon", xd::ui::kGold, 1.f);
+      xd::ui::Text(dl, 425, 359, "Climbs won: " + std::to_string(wins), xd::ui::kText, .92f);
+      xd::ui::Text(dl, 145, 392, "Awarded for reaching the summit.", xd::ui::kText, .9f, 465.f);
+    }
+    return;
+  }
+  int selectedBox = -1, selectedPlace = -1;
+  if (cunder && !cholding) PickPlace(cbox, cplace, selectedBox, selectedPlace);
   for (const PickMark& m : s.marks) {
     auto it = seen.find(PickKey(m.box, m.place));
     if (it == seen.end() || tick - it->second.tick > 3) continue;
     any = true;
     const float x = static_cast<float>(it->second.x), y = static_cast<float>(it->second.y);
     if (partyList && m.box > 0 && x > 262.f && x < 490.f) continue;
+    if (m.summits && m.box == selectedBox && m.place == selectedPlace)
+      DrawSummit(dl, 177, 110, 15);
+    if (s.draft && m.box == 0) {
+      if (!partyList) continue;
+      const auto center = xd::ui::At(x - 26.f, y - 26.f);
+      dl->AddCircleFilled(center, 9.f * sc, IM_COL32(18, 12, 23, 245), 24);
+      dl->AddCircle(center, 9.f * sc, m.kind == 2 ? IM_COL32(204, 146, 255, 255) : IM_COL32(144, 232, 158, 255), 24, 1.5f * sc);
+      xd::ui::TextC(dl, x - 35.f, y - 34.f, 18.f, std::to_string(m.place), xd::ui::kText, .68f);
+      if (m.summits) DrawSummit(dl, x + 26, y - 27, 8);
+      continue;
+    }
     if (m.box > 0) dl->PushClipRect(xd::ui::At(226.f, 70.f), xd::ui::At(622.f, 412.f), true);
     if (s.small) {
-      constexpr uint8_t kShadowText[4] = {0xD0, 0x98, 0xFF, 0xFF};
-      if (m.kind != 0) {
-        const ImU32 col = m.kind == 2 ? IM_COL32(0xB0, 0x6C, 0xFF, 255) : IM_COL32(0x98, 0xEC, 0x98, 255);
-        dl->AddRect(xd::ui::At(x - 17.f, y - 17.f), xd::ui::At(x + 17.f, y + 17.f), col, 5.f * sc, 0, 3.f * sc);
+      if (it->second.shiny) DrawShinyMark(dl, x - 22, y - 20);
+      int position = 0;
+      if (s.draft && m.kind != 0 && m.box > 0) {
+        for (int i = 0; i < 6; ++i) {
+          if (s.party[i] == PickKey(m.box, m.place)) {
+            position = i + 1;
+            break;
+          }
+        }
       }
-      if (!m.text.empty()) {
-        const float w = xd::ui::Width(m.text, 0.6f);
-        dl->AddRectFilled(xd::ui::At(x + 17.f - w - 4.f, y + 4.f), xd::ui::At(x + 17.f, y + 18.f), IM_COL32(0, 0, 0, 190), 3.f * sc);
-        xd::ui::Text(dl, x + 17.f - w - 2.f, y + 3.f, m.text, m.kind == 2 ? kShadowText : m.kind == 1 ? xd::ui::kGood : xd::ui::kText, 0.6f);
+      const ImU32 accent = m.kind == 2 ? IM_COL32(203, 149, 255, 255) : IM_COL32(137, 241, 173, 255);
+      const float right = x + 29.f, top = y + 15.f;
+      const float w = std::clamp(xd::ui::Width(m.text, .6f) + 6.f, 25.f, m.caption.empty() ? 46.f : 25.f);
+      const float left = right - w - (position ? 11.f : 0.f);
+      if (!m.text.empty() || m.kind != 0) {
+        const ImVec2 a = xd::ui::At(left, top), b = xd::ui::At(right, top + 15.f);
+        dl->AddRectFilled(a, b, IM_COL32(18, 12, 23, 235), 7.5f * sc);
+        if (m.kind != 0) {
+          if (position) {
+            const float cx = left + 7.5f, cy = top + 7.5f;
+            dl->AddCircleFilled(xd::ui::At(cx, cy), 7.f * sc, accent, 24);
+            constexpr uint8_t ink[4] = {28, 15, 37, 255};
+            xd::ui::TextC(dl, left, top - 1.f, 15.f, std::to_string(position), ink, .65f);
+          }
+          dl->AddRect(a, b, accent, 7.5f * sc, 0, 1.5f * sc);
+        }
+        if (!m.text.empty()) xd::ui::TextC(dl, right - w, top - .5f, w, m.text, xd::ui::kText, .6f);
+      }
+      if (m.box > 0 && !m.caption.empty()) {
+        const float end = left - 2.f;
+        const float width = std::min(end - x + 26.f, xd::ui::Width(m.caption, .55f));
+        dl->AddRectFilled(xd::ui::At(end - width - 4, top + 1), xd::ui::At(end, top + 14),
+                          IM_COL32(23, 10, 21, 230), 4.f * sc);
+        xd::ui::Text(dl, end - width - 2, top, m.caption, xd::ui::kGold, .55f, width);
       }
     } else if (m.kind != 0) {
       const ImU32 col = m.kind == 2 ? IM_COL32(0xB0, 0x6C, 0xFF, 255) : IM_COL32(0x98, 0xEC, 0x98, 255);
@@ -2065,6 +2251,7 @@ void DrawPcPick() {
       dl->AddRectFilled(xd::ui::At(x + 17.f - w - 4.f, y + 4.f), xd::ui::At(x + 17.f, y + 18.f), IM_COL32(0, 0, 0, 190), 3.f * sc);
       xd::ui::Text(dl, x + 17.f - w - 2.f, y + 3.f, m.text, xd::ui::kGood, 0.6f);
     }
+    if (m.summits && m.box > 0) DrawSummit(dl, x + 22, y - 21, 8);
     if (m.box > 0) dl->PopClipRect();
   }
   if (s.details && cunder != nullptr && !partyList && cholding == 0) {
@@ -2312,6 +2499,7 @@ Value BattleRulesTable(const std::string& mod, const std::vector<Value>& args, s
 
 void RegisterApis(engine::script::Host& host) {
   host.SetApi("name_entry", ApiNameEntry);
+  host.SetApi("pc_summary", ApiPcSummary);
   host.SetApi("pc_pick", ApiPcPick);
   host.SetApi("value_get", ApiValueGet);
   host.SetApi("value_set", ApiValueSet);

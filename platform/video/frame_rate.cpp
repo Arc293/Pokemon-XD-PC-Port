@@ -30,6 +30,8 @@ void (*sPresentAndBegin)(void) = nullptr;
 constexpr double kGameHz = 60000.0 / 1001.0;
 double sPerField = 1.0;
 double sCarry = 0.0;
+double sFieldDuration = 1.0;
+double sExactInterval = 0.0;
 int sHighHz = 0;
 bool sExactNext = false;
 uint32_t (*sField)(void) = nullptr;
@@ -265,7 +267,9 @@ static void FollowSetting() {
   const int hz = WantedHz();
   const bool want = hz != 0;
   if (want) {
-    const double now = PerFieldFor(hz);
+    const float speed = aurora::time::scale();
+    sFieldDuration = speed > 0.f && speed < 1.f ? 1.0 / std::max(speed, 0.25f) : 1.0;
+    const double now = PerFieldFor(hz) * sFieldDuration;
     if (now != sPerField || hz != sHighHz) {
       sPerField = now;
       sHighHz = hz;
@@ -393,7 +397,7 @@ void PortFrameRate_BeforePresent(void) {
   const uint32_t fresh = pictures - sPictures;
   sPictures = pictures;
   if (fresh == 0) {
-    if (sExactNext && sPerField > 1.0) PortVideo_PresentsComing(1, false);
+    if (sExactNext) PortVideo_PictureComing(false, sExactInterval);
     sExactNext = false;
     return;
   }
@@ -435,7 +439,7 @@ void PortFrameRate_BeforePresent(void) {
     Why("next picture begun", field, fresh, gap, info);
     return;
   }
-  if ((aurora::time::scale() > 1.5f || (aurora::time::scale() > 0.0f && aurora::time::scale() < 1.0f)) && !sFastToo) {
+  if (aurora::time::scale() > 1.5f && !sFastToo) {
     sCounts.fast++;
     return;
   }
@@ -462,8 +466,9 @@ void PortFrameRate_BeforePresent(void) {
       if (const char* colon = std::strchr(e, ':')) sTestCostEvery = static_cast<uint32_t>(std::max(1, std::atoi(colon + 1)));
     }
   }
-  if (high && sBudgetMs > 0.0 && sPerPictureMs > 0.0) {
-    const uint32_t afford = std::max<uint32_t>(1, static_cast<uint32_t>(sBudgetMs / sPerPictureMs));
+  const double budget = sBudgetMs * sFieldDuration;
+  if (high && budget > 0.0 && sPerPictureMs > 0.0) {
+    const uint32_t afford = std::max<uint32_t>(1, static_cast<uint32_t>(budget / sPerPictureMs));
     if (total - 1 > afford) {
       sCounts.budgetHooks++;
       sCounts.budgetDropped += total - 1 - afford;
@@ -471,10 +476,11 @@ void PortFrameRate_BeforePresent(void) {
     }
   }
   const uint32_t count = total - 1;
-  double hookBudget = sBudgetMs;
+  sExactInterval = high && sFieldDuration > 1.0 ? 2.0 * sFieldDuration / total : 0.0;
+  double hookBudget = budget;
   if (high && sCut && hookBudget > 0.0) {
     const int queued = PortAudio_QueuedMs();
-    if (queued >= 0) hookBudget = std::clamp((static_cast<double>(queued) - 20.0) * 0.5, 2.0, sBudgetMs);
+    if (queued >= 0) hookBudget = std::clamp((static_cast<double>(queued) - 20.0) * 0.5, std::min(2.0, budget), budget);
   }
   if (!PortFreeze_RedrawBegin()) {
     sCounts.busy++;
@@ -504,7 +510,7 @@ void PortFrameRate_BeforePresent(void) {
     }
     const double start = NowMs();
     const float before = high ? AuroraGetFrameBufferUse() : 0.f;
-    if (high) PortVideo_PresentsComing(1, j == 1);
+    if (high) PortVideo_PictureComing(j == 1, sExactInterval);
     AuroraInterpSetMode(AURORA_INTERP_REPLAY, high ? static_cast<float>(j) / static_cast<float>(total) : sBlend);
     PortFreeze_DrawPicture();
     if (testSlow) {
@@ -520,6 +526,16 @@ void PortFrameRate_BeforePresent(void) {
       perPicture = std::max(perPicture, lastAfter - before);
     }
     spent += NowMs() - start;
+  }
+  if (sLogFields && sExactInterval > 0.0 && drawn) {
+    static double lastDuration = 0;
+    static int lastHz = 0;
+    if (lastDuration != sFieldDuration || lastHz != sHighHz) {
+      std::fprintf(stderr, "[frame rate] slow motion %gx at %d: drew %u in-between pictures, spacing %.2f ms\n",
+                   1.0 / sFieldDuration, sHighHz, drawn, sExactInterval * 1000.0 / kGameHz);
+      lastDuration = sFieldDuration;
+      lastHz = sHighHz;
+    }
   }
   sBetween = true;
   sBetweenShown = true;
@@ -546,13 +562,15 @@ void PortFrameRate_AfterBegin(void) {
   const double took = NowMs() - start;
   sCounts.ms += took;
   if (sLogPictures >= 1) std::fprintf(stderr, "[frame rate] cost: %.2f ms for %u in-between drawings (of it handing over %.2f), %.2f ms for the exact one\n", sBetweenStart, sBetweenDraws, sHandoverMs, took);
-  if (sBetweenStart + took > kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1) && !sFastToo) {
+  const double extraMs = (sFieldDuration - 1.0) * 2000.0 / kGameHz;
+  const double slowLimit = kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1) + std::min(sHandoverMs, extraMs);
+  if (sBetweenStart + took > slowLimit && !sFastToo) {
     static uint32_t said = 0;
     const bool pausing = Strike("an in-between drawing took too long, twice within 60 pictures");
     if (said < 30) {
       said++;
       std::fprintf(stderr, "[frame rate] too dear: %u in-between drawings took %.1f ms (of it handing over %.1f ms), the exact one %.1f ms; limit %.1f ms%s\n",
-                   sBetweenDraws, sBetweenStart, sHandoverMs, took, kSlowMs * 0.5 * static_cast<double>(sBetweenWanted + 1),
+                   sBetweenDraws, sBetweenStart, sHandoverMs, took, slowLimit,
                    pausing ? "; second time lately: in-between pictures pause for 150 game pictures" : "; first time: forgiven");
     }
   }

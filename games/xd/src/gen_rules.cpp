@@ -87,6 +87,8 @@ constexpr MoveExtra kMoveExtras[] = {
     {6, 7, 335, "Block", "mamoru", 0},
     {6, 6, 0, "Water Shuriken", "pad37", 1},
     {4, 7, 57, "Surf", "rangeId", 6},
+    {4, 7, 0, "Discharge", "rangeId", 6},
+    {4, 7, 0, "Lava Plume", "rangeId", 6},
     {4, 7, 127, "Waterfall", "seqId", kSeqBiteFlinch},
     {4, 7, 127, "Waterfall", "addFightKoukaAvg", 20},
     {4, 7, 51, "Acid", "seqId", kSeqSpDefDown},
