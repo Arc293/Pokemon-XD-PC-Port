@@ -1,0 +1,17 @@
+Custom Mega example for XD, targeting port 0.9.18
+
+Use this as a starting point. Change the mod ID, author and name before sharing your own version.
+Replace the test data in data/mega.json. The example deliberately reuses the base model and stats.
+Use a new playthrough with the Gen 5-7 pack and Mega Evolution enabled.
+
+The new species copies the base Pokemon. Its mega_stone field must exactly match the key of a held
+item added by this same mod. Give that item to the base Pokemon. Select Mega Evolution in battle.
+Use a different stone for each Mega of the same base. Leave HP and dex marks shared with the base.
+
+For this example, Rayquazanite should trigger TEST MEGA even when Rayquaza knows Dragon Ascent.
+Remove the stone and Dragon Ascent should trigger the original Mega. Without either, no Mega is offered.
+Check the battle log for the species row change. The sample includes no custom model or animations.
+
+To use your own battle model, add a model field to the new species row and point it to your .pkx
+inside this folder. Check both colors, attack animations, damage, switching, fainting and battle end.
+Run xd_mod_check on your mod with --disc and --strict before packing.

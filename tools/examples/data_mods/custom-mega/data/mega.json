@@ -1,0 +1,18 @@
+{
+  "add": {
+    "items": {
+      "Rayquazanite": {
+        "copy": "Moon Stone",
+        "coupon": 12000,
+        "text": { "name": "RAYQUAZANITE", "doc": "A Mega Stone for{00}RAYQUAZA." }
+      }
+    },
+    "pokemon": {
+      "Rayquaza (Test Mega)": {
+        "copy": "Rayquaza",
+        "mega_stone": "Rayquazanite",
+        "text": { "name": "TEST MEGA" }
+      }
+    }
+  }
+}

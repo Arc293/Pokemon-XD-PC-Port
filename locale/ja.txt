@@ -13466,3 +13466,61 @@
 
 = A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
 > ひんしになったポケモンは、途中で戻されるのではなく、きぜつのアニメを最後まで見せてからボールに戻ります。バトルが少し長くなります。オンライン対戦とバトルのリプレイでは使いません(両側の進行をそろえるため)。
+= room
+> ルーム
+
+= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
+> XGルール。ニューゲームでGen 5-7のポケモンと一緒にメガシンカを選んでください。
+
+= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
+> XGのバトルルールと、使える最新のポケモン。どちらのパックもメガシンカが有効になります。
+
+= XG
+> XG
+
+= Select the Pokemon generations and Mega Evolution on the Pokemon page.
+> ポケモンのページでポケモンの世代とメガシンカを選びます。
+
+= XG uses its own Poke Spots.
+> XGは独自のポケスポットを使います。
+
+= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
+> Gen 6とGen 7のポケモンと一緒に使えます（「どのポケモン」で選びます）。
+
+= OTHER MODES
+> その他のモード
+
+= VS MODE
+> 対戦モード
+
+= Choose a mode.
+> モードを選んでください。
+
+= Play a Quick Battle or Group Battle.
+> クイックバトルかグループバトルを選びます。
+
+= Field    %d / %d
+> フィールド    %d / %d
+
+= No portrait yet
+> まだポートレートがありません
+
+= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
+> MOD「%s」は%sルール用ですが、このプレイは%sルールを使っています。正しく動かないことがあります。
+
+= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
+> これらのMODは、このプレイのルール（%s）とは別のルール用です。正しく動かないことがあります。
+
+= Uncheck a move first.
+> 先にわざのチェックを外してください。
+
+= %s saved as %s. Restart and choose CONTINUE to see the change.
+> %sを%sとして保存しました。再起動してCONTINUEを選ぶと変更が見られます。
+
+= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
+> ニューゲーム画面の最初のルールセット：XDオリジナル、またはGen 4-7（Gen 4パックが必要）。プレイごとに別々に保存されます。
+
+= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
+> ニューゲーム画面の最初のポケモン：Gen 1-3（XD本来）からGen 1-7まで（対応するパックが必要）。プレイごとに別々に保存されます。
+
+> 画像なし

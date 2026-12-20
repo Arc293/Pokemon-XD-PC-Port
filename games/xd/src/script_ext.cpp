@@ -1620,28 +1620,36 @@ Value ApiNameEntry(const std::string& mod, const std::vector<Value>& args, std::
   return Value::Text(typed);
 }
 
+Value ApiAddMode(const std::string& mod, const std::vector<Value>& args, std::string& error) {
+  if (args.size() != 1 || args[0].kind != Value::Kind::Table) {
+    error = "add_mode needs a table with id, label and room";
+    return Value();
+  }
+  xd::modmode::Entry m;
+  m.mod = mod;
+  if (!Text(args[0], "id", m.id, 40) || m.id.empty() || !Text(args[0], "label", m.label, 20) || m.label.empty() || !Text(args[0], "room", m.room, 60)) {
+    error = "add_mode{id = \"run\", label = \"BATTLE RUN\", info = \"one line\", room = \"my_room\", entrance = 0, story = 25}";
+    return Value();
+  }
+  Text(args[0], "info", m.info, 60);
+  if (const Value* v = Field(args[0], "entrance"); v != nullptr && v->kind == Value::Kind::Int) m.entrance = static_cast<int>(v->integer);
+  if (const Value* v = Field(args[0], "story"); v != nullptr && v->kind == Value::Kind::Int) m.story = static_cast<int>(v->integer);
+  std::string why;
+  if (!xd::modmode::Add(m, why)) {
+    std::fprintf(stderr, "[script %s] add_mode(\"%s\") refused: %s\n", mod.c_str(), m.id.c_str(), why.c_str());
+    return Value::Bool(false);
+  }
+  std::fprintf(stderr, "[script %s] OTHER MODES row \"%s\" (%s) -> the mode's own save, room %s\n", mod.c_str(), m.label.c_str(), m.id.c_str(), m.room.c_str());
+  return Value::Bool(true);
+}
+
 Value ApiAddMenuEntry(const std::string& mod, const std::vector<Value>& args, std::string& error) {
   const char* usage = "add_menu_entry{id = \"tower\", label = \"BATTLE TOWER\", run = \"story function\"}";
   if (args.size() != 1 || args[0].kind != Value::Kind::Table) { error = usage; return Value(); }
   MenuEntry e;
   e.mod = mod;
   if (const Value* where = Field(args[0], "where"); where != nullptr && where->kind == Value::Kind::String && where->text == "vs_mode") {
-    xd::modmode::Entry m;
-    m.mod = mod;
-    if (!Text(args[0], "id", m.id, 40) || !Text(args[0], "label", m.label, 20) || m.label.empty() || !Text(args[0], "room", m.room, 60)) {
-      error = "add_menu_entry{where = \"vs_mode\", id = \"run\", label = \"BATTLE RUN\", info = \"one line\", room = \"my_room\", entrance = 0, story = 25}";
-      return Value();
-    }
-    Text(args[0], "info", m.info, 60);
-    if (const Value* v = Field(args[0], "entrance"); v != nullptr && v->kind == Value::Kind::Int) m.entrance = static_cast<int>(v->integer);
-    if (const Value* v = Field(args[0], "story"); v != nullptr && v->kind == Value::Kind::Int) m.story = static_cast<int>(v->integer);
-    std::string why;
-    if (!xd::modmode::Add(m, why)) {
-      std::fprintf(stderr, "[script %s] add_menu_entry(\"%s\", vs_mode) refused: %s\n", mod.c_str(), m.id.c_str(), why.c_str());
-      return Value::Bool(false);
-    }
-    std::fprintf(stderr, "[script %s] VS MODE row \"%s\" (%s) -> the mode's own save, room %s\n", mod.c_str(), m.label.c_str(), m.id.c_str(), m.room.c_str());
-    return Value::Bool(true);
+    return ApiAddMode(mod, args, error);
   }
   if (!Text(args[0], "id", e.id, 40) || !Text(args[0], "label", e.label, 30) || !Text(args[0], "run", e.run, 60) || e.label.empty()) { error = usage; return Value(); }
   if (const auto* where = Field(args[0], "where"); where && where->text == "mode_save") {
@@ -2554,6 +2562,7 @@ void RegisterApis(engine::script::Host& host) {
   xd::minigame::RegisterApis(host);
   xd::modsound::RegisterApis(host);
   host.SetApi("exp_rules", ApiExpRules);
+  host.SetApi("add_mode", ApiAddMode);
   host.SetApi("add_menu_entry", ApiAddMenuEntry);
   host.SetApi("save_game", ApiSaveGame);
   host.SetApi("mode_rules", [](const std::string& mod, const std::vector<Value>& a, std::string&) {

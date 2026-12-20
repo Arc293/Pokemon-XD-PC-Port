@@ -93,6 +93,7 @@ er::Choice FromLegacy(const std::vector<std::string>& challenges, const std::str
   if (rules) c.mechanics[kSplit] = "player";
   (void)split;
   if (Has(challenges, "modern_types")) c.mechanics[kModernTypes] = "on";
+  if (gen57 && Has(challenges, "mega_evolution")) c.mechanics[kMegaEvolution] = "on";
   if (rules && Has(challenges, "gen_learnsets")) c.mechanics[kLearnsets] = "on";
   if (pokemon && Has(challenges, "gen4_spots")) c.pokemonOptions.push_back(kOptionSpots);
   if (Has(challenges, "models_usum")) {
@@ -174,7 +175,7 @@ void NewPlaythroughDefaults(er::Choice& c) {
   c.mechanics[kLearnsets] = "on";
 }
 
-er::Choice LauncherDefaults(bool gen4Ready) {
+er::Choice LauncherDefaults(bool gen4Ready, bool gen57Ready, bool xg) {
   const er::Registry& reg = Registry();
   er::Choice c = er::Default(reg);
   const engine::settings::Registry& st = engine::settings::Global();
@@ -186,8 +187,15 @@ er::Choice LauncherDefaults(bool gen4Ready) {
   std::string looks = text("playthrough.new_looks");
   const engine::settings::BoolSetting br = st.Bool("video.battle_revolution_models");
   if ((looks.empty() || looks == "original_xd") && br.Valid() && br.Get()) looks = "br_first";
-  if (gen4Ready && pk == "4") c.gens = {3, 4};
-  if (gen4Ready && rs == "gen4") { c.ruleSet = "gen4"; c.gens = {3, 4}; }
+  if (gen4Ready) {
+    if (!xg && reg.FindRuleSet(rs) != nullptr) c.ruleSet = rs;
+    int top = pk.size() == 1 && pk[0] >= '3' && pk[0] <= '7' ? pk[0] - '0' : 3;
+    if (top > 4 && !gen57Ready) top = 4;
+    if (c.ruleSet != "xd" && top < 4) top = 4;
+    c.gens = {3};
+    for (int g = 4; g <= top; ++g) c.gens.push_back(g);
+    if (xg && top >= 6) c.mechanics[kMegaEvolution] = "on";
+  }
   if (const er::LooksPreset* p = reg.FindPreset(looks.empty() ? "original_xd" : looks)) { c.looks.preset = p->id; c.looks.sources = p->sources; }
   c.present = true;
   return er::Normalize(c, reg);

@@ -74,6 +74,10 @@ void SetGens(int top) {
   if (top < 3 || top > 7) return;
   s.choice.gens.clear();
   for (int g = 3; g <= top; g++) s.choice.gens.push_back(g);
+  if (xd::xg::On()) {
+    if (top >= 6) s.choice.mechanics[xd::rulesets::kMegaEvolution] = "on";
+    else s.choice.mechanics.erase(xd::rulesets::kMegaEvolution);
+  }
   if (top == 3) {
     s.choice.SetOption(xd::rulesets::kOptionSpots, false);
     if (s.choice.ruleSet != "xd") s.choice.ruleSet = "xd", s.choice.mechanics.clear();
@@ -91,6 +95,7 @@ int NextTop(bool left) {
 }
 
 std::string RuleSetValue() {
+  if (xd::xg::On()) return Tr("XG");
   std::string v = tx::RuleSetShort(s.choice.ruleSet);
   if (s.choice.MechanicOn(xd::rulesets::Registry(), xd::rulesets::kModernTypes)) v += std::string(" + ") + Tr("Fairy type");
   return v;
@@ -103,10 +108,10 @@ std::string PokemonValue() {
 std::string LooksValue() { return StyleOf(s.choice.looks) == "custom" ? Tr("Custom...") : tx::StyleName(StyleOf(s.choice.looks)); }
 
 std::string SummaryLine() {
-  return std::string(tx::RuleSetShort(s.choice.ruleSet)) + " - " + tx::PokemonShort(TopGen()) + " - " + tx::StyleShort(StyleOf(s.choice.looks));
+  return std::string(xd::xg::On() ? Tr("XG") : tx::RuleSetShort(s.choice.ruleSet)) + " - " + tx::PokemonShort(TopGen()) + " - " + tx::StyleShort(StyleOf(s.choice.looks));
 }
 std::string FitNote() {
-  if (s.choice.HasGen(4) && s.choice.ruleSet == "xd") return Tr("Gen 4 Pokemon under XD rules: some of their moves and abilities work differently (see the list).");
+  if (!xd::xg::On() && s.choice.HasGen(4) && s.choice.ruleSet == "xd") return Tr("Gen 4 Pokemon under XD rules: some of their moves and abilities work differently (see the list).");
   return "";
 }
 

@@ -125,6 +125,10 @@ uint16_t pokemonBiosGetCatchFloorId(void* pokemon);
 uint32_t pokemon_GetRnd(void* pokemon);
 uint32_t pokemon_GetCatchTrainerRnd(void* pokemon);
 void pokemonBiosSetRnd(void* pokemon, uint32_t rnd);
+void pokemonSetStatus(void* pokemon, uint32_t a, uint16_t kind, uint32_t b, uint32_t value);
+void pokemonDoItemSoubi(void* pokemon, uint16_t item, uint8_t equip);
+void pokemonResetBasisStatus(void* pokemon);
+void* itemDataBiosGetPtr(uint16_t index);
 int32_t GSfloorGetCurrent(void);
 extern uint32_t* fight_encount_data_number;
 extern uint32_t* deckdata_virtual_number;
@@ -548,8 +552,38 @@ void* FindGift(int32_t r, int32_t species) {
   return nullptr;
 }
 
-Value ApiGivePokemon(const std::string& mod, const std::vector<Value>& args, std::string& error) {
-  if (args.size() < 2 || args.size() > 8) { error = "give_pokemon(species, level [, move1, move2, move3, move4 [, party_only [, shiny]]])"; return Value(); }
+static const Value* Field(const Value& table, const char* name);
+static bool ReadSix(const Value* v, uint8_t* out, int64_t lo, int64_t hi, const char* what, std::string& why);
+
+Value ApiGivePokemon(const std::string& mod, const std::vector<Value>& argsIn, std::string& error) {
+  std::vector<Value> args = argsIn;
+  bool haveOpts = false, haveItem = false, haveIvs = false, haveEvs = false;
+  uint16_t item = 0;
+  uint8_t ivs[6] = {0, 0, 0, 0, 0, 0}, evs[6] = {0, 0, 0, 0, 0, 0};
+  if (args.size() >= 3 && args.back().kind == Value::Kind::Table) {
+    haveOpts = true;
+    const Value& o = args.back();
+    for (const std::string& k : o.fieldNames) {
+      if (k != "item" && k != "ivs" && k != "evs") { error = "give_pokemon: the options table has a field \"" + k + "\" that the game does not know (item, ivs, evs)"; return Value(); }
+    }
+    if (const Value* v = Field(o, "item"); v != nullptr && v->kind != Value::Kind::Nil) {
+      if (v->kind != Value::Kind::Int || v->integer < 0 || v->integer > 0xFFFF) { error = "give_pokemon: item must be an item number (ITEM.ORAN_BERRY), or 0 for none"; return Value(); }
+      if (v->integer != 0 && itemDataBiosGetPtr(static_cast<uint16_t>(v->integer)) == nullptr) { error = "give_pokemon: item " + std::to_string(v->integer) + " is not a real item"; return Value(); }
+      item = static_cast<uint16_t>(v->integer), haveItem = item != 0;
+    }
+    std::string why;
+    const Value* iv = Field(o, "ivs");
+    const Value* ev = Field(o, "evs");
+    if (!ReadSix(iv, ivs, 0, 31, "ivs", why) || !ReadSix(ev, evs, 0, 255, "evs", why)) { error = "give_pokemon: " + why; return Value(); }
+    haveIvs = iv != nullptr && iv->kind != Value::Kind::Nil, haveEvs = ev != nullptr && ev->kind != Value::Kind::Nil;
+    if (haveEvs) {
+      int total = 0;
+      for (uint8_t e : evs) total += e;
+      if (total > 510) { error = "give_pokemon: the six evs together are at most 510 (these add up to " + std::to_string(total) + ")"; return Value(); }
+    }
+    args.pop_back();
+  }
+  if (args.size() < 2 || args.size() > 8) { error = "give_pokemon(species, level [, move1, move2, move3, move4 [, party_only [, shiny]]] [, {item = ITEM.X, ivs = {...}, evs = {...}}])"; return Value(); }
   int32_t v[8] = {0, 0, 0, 0, 0, 0, 0, 0};
   for (size_t i = 0; i < args.size(); i++) {
     if (args[i].kind == Value::Kind::Int) v[i] = static_cast<int32_t>(args[i].integer);
@@ -557,17 +591,26 @@ Value ApiGivePokemon(const std::string& mod, const std::vector<Value>& args, std
     else if (args[i].kind != Value::Kind::Nil) { error = "give_pokemon: whole numbers (SPECIES.EEVEE, 10, MOVE.TACKLE, ...), true / false last"; return Value(); }
   }
   const int32_t r = PortXD_GiftPokemon(v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
-  bool shiny = false;
-  if (v[7] != 0 && (r >= 0 || r == -1)) {
-    void* p = FindGift(r, v[0]);
-    shiny = p != nullptr && MakeShiny(p) && IsShiny(p);
+  void* gift = (r >= 0 || r == -1) ? FindGift(r, v[0]) : nullptr;
+  bool optionsDone = false;
+  if (haveOpts && gift != nullptr && (haveItem || haveIvs || haveEvs)) {
+    static const uint16_t kIvKinds[6] = {0x93, 0x94, 0x95, 0x96, 0x97, 0x98}, kEvKinds[6] = {0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
+    if (haveItem) pokemonDoItemSoubi(gift, item, 1);
+    if (haveIvs) for (int i = 0; i < 6; i++) pokemonSetStatus(gift, 0, kIvKinds[i], 0, ivs[i]);
+    if (haveEvs) for (int i = 0; i < 6; i++) pokemonSetStatus(gift, 0, kEvKinds[i], 0, evs[i]);
+    if (haveIvs || haveEvs) pokemonResetBasisStatus(gift);
+    optionsDone = true;
   }
+  bool shiny = false;
+  if (v[7] != 0 && gift != nullptr) shiny = MakeShiny(gift) && IsShiny(gift);
   Value out = Value::Table();
   out.Set("status", Value::Text(r >= 0 ? "party" : r == -1 ? "pc" : r == -2 ? "no_room" : "bad")).Set("slot", static_cast<int64_t>(r >= 0 ? r + 1 : 0));
   if (v[7] != 0) out.Set("shiny", Value::Bool(shiny));
-  std::fprintf(stderr, "[script %s] give_pokemon(%d, %d%s): %s%s\n", mod.c_str(), v[0], v[1], v[7] ? ", shiny" : "",
+  if (haveOpts) out.Set("options", Value::Bool(optionsDone));
+  std::fprintf(stderr, "[script %s] give_pokemon(%d, %d%s%s): %s%s%s\n", mod.c_str(), v[0], v[1], v[7] ? ", shiny" : "", haveOpts ? ", options" : "",
                r >= 0 ? "party" : r == -1 ? "party full, sent to the PC box" : r == -2 ? "no room (party and PC full)" : "bad species or level",
-               v[7] == 0 ? "" : shiny ? " (shiny)" : " (NOT made shiny: the gift was not found)");
+               v[7] == 0 ? "" : shiny ? " (shiny)" : " (NOT made shiny: the gift was not found)",
+               !haveOpts ? "" : optionsDone ? " (item / IVs / EVs set)" : " (options NOT applied)");
   return out;
 }
 
@@ -803,11 +846,11 @@ static bool ReadTeam(const Value& list, xd::teams::Team& team, std::string& why,
   if (list.kind != Value::Kind::List || list.fieldValues.empty()) { why = "the team must be a list of members: {{species = SPECIES.EEVEE, level = 50, moves = {MOVE.TACKLE}}, ...}"; return false; }
   for (const Value& m : list.fieldValues) {
     if (m.kind != Value::Kind::Table) { why = "every member of the team is a table: {species = ..., level = ..., moves = {...}}"; return false; }
-    static const char* const kKnown[] = {"species", "level", "item", "moves", "nature", "ability", "friendship", "ivs", "evs", "shadow", "shiny", "catch_rate"};
+    static const char* const kKnown[] = {"species", "level", "item", "moves", "nature", "ability", "friendship", "ivs", "evs", "shadow", "shiny", "catch_rate", "hp"};
     for (const std::string& k : m.fieldNames) {
       if (rental && k == "gender") continue;
       if (std::find_if(std::begin(kKnown), std::end(kKnown), [&](const char* n) { return k == n; }) == std::end(kKnown)) {
-        why = "a member has a field called \"" + k + "\" that the game does not know (species, level, item, moves, nature, ability, friendship, ivs, evs, shadow, shiny, catch_rate)";
+        why = "a member has a field called \"" + k + "\" that the game does not know (species, level, item, moves, nature, ability, friendship, ivs, evs, shadow, shiny, catch_rate, hp)";
         return false;
       }
     }
@@ -819,10 +862,16 @@ static bool ReadTeam(const Value& list, xd::teams::Team& team, std::string& why,
       dest = v->integer;
       return true;
     };
-    int64_t species = 0, level = 50, item = 0, nature = 0, ability = 0, friendship = 0, shadow = 0, catchRate = 0;
+    int64_t species = 0, level = 50, item = 0, nature = 0, ability = 0, friendship = 0, shadow = 0, catchRate = 0, hpWanted = 0;
     if (!whole("species", 1, 0xFFFF, species, true) || !whole("level", 1, 100, level, false) || !whole("item", 0, 0xFFFF, item, false) || !whole("nature", 0, 24, nature, false) ||
         !whole("ability", 0, 1, ability, false) || !whole("friendship", 0, 255, friendship, false) || !whole("shadow", 0, 0xFFFF, shadow, false) ||
-        !whole("catch_rate", 0, 255, catchRate, false)) return false;
+        !whole("catch_rate", 0, 255, catchRate, false) || !whole("hp", 1, 0x7FFFFFFF, hpWanted, false)) return false;
+    if (hpWanted != 0 && rental) { why = "hp is for set_trainer_team and lend_team members only"; return false; }
+    if (hpWanted > xd::teams::kMaxBattleHp) {
+      std::fprintf(stderr, "[script] hp = %lld is above the highest the battle can handle (%d): %d is used\n", static_cast<long long>(hpWanted), xd::teams::kMaxBattleHp, xd::teams::kMaxBattleHp);
+      hpWanted = xd::teams::kMaxBattleHp;
+    }
+    out.hp = static_cast<uint16_t>(hpWanted);
     if (catchRate != 0 && shadow == 0) { why = "catch_rate is for a Shadow member (shadow = <row>) only"; return false; }
     if (rental) {
       int64_t gender = 0;

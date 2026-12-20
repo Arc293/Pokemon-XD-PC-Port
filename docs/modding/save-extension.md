@@ -83,7 +83,7 @@ Gen 5-7 plan (800 and more) it can.
 
 Section `modstore` (required; `games/xd/src/script_store.cpp`): the records script mods keep with `store_put` (story-scripts.md "A mod's own
 storage"), per mod, per collection, per key: fields that are whole numbers or short texts. Written only when a mod has stored something. Tested by
-`tests/checks/climb_party_swap.txt` (a record stored, the game saved, the game started again and CONTINUEd: the record is back).
+a check that stores a record, saves, starts the game again and CONTINUEs: the record is back.
 
 ## For people who write code (a feature with extra data)
 

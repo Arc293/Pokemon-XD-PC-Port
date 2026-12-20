@@ -7611,7 +7611,22 @@ void App::DrawPresetPage() {
     if (ImGui::BeginTable("##newplay", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_PadOuterX)) {
       ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthStretch, 3.0f);
       ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-      for (size_t at : startRows) ui::DrawSettingRow(registry_, at, options_);
+      bool xg;
+      {
+        std::lock_guard<std::mutex> lock(editionMutex_);
+        xg = savesEdition_ == "xg";
+      }
+      for (size_t at : startRows) {
+        if (xg && at == registry_.Find("playthrough.new_rule_set")) {
+          ImGui::TableNextRow();
+          ImGui::TableNextColumn();
+          ImGui::TextUnformatted(Tr("Battle rules"));
+          ImGui::TableNextColumn();
+          ImGui::TextWrapped("%s", Tr("XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon."));
+        } else {
+          ui::DrawSettingRow(registry_, at, options_);
+        }
+      }
       ImGui::EndTable();
     }
   }

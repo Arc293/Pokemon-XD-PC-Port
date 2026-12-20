@@ -1,0 +1,10 @@
+{
+  "id": "custom-mega",
+  "name": "Custom Mega example",
+  "version": "1.0.0",
+  "needs_port": "0.9.18",
+  "author": "Pokemon XD PC port",
+  "description": "Example stone-triggered Mega using the base species model. Requires the Gen 5-7 pack and Mega Evolution rule.",
+  "game": ["xd"],
+  "applies": "new_playthrough"
+}

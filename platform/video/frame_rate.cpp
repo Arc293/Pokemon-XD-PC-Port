@@ -58,7 +58,12 @@ bool sBudgetRead = false;
 double sPerPictureMs = 0.0;
 constexpr uint32_t kPausePictures = 150;
 constexpr uint32_t kStrikePictures = 60;
+constexpr uint32_t kHoldFirst = 30;
+constexpr uint32_t kHoldAgain = 300;
 uint32_t sPause = 0;
+bool sPauseSoft = false;
+uint32_t sHoldLen = kHoldFirst;
+uint32_t sSinceHold = 1u << 30;
 const char* sPauseWhy = nullptr;
 uint32_t sStrikeAge = kStrikePictures;
 
@@ -76,14 +81,30 @@ struct FieldDelay {
 };
 FieldDelay sDelay;
 
-bool Strike(const char* why) {
+bool Strike(const char* why, bool soft = false) {
   const bool again = sStrikeAge < kStrikePictures;
   sStrikeAge = 0;
   if (again) {
-    sPause = kPausePictures;
+    if (soft) {
+      sHoldLen = sSinceHold < kHoldAgain ? std::min(sHoldLen * 2, kPausePictures) : kHoldFirst;
+      sPause = sHoldLen;
+    } else {
+      sPause = kPausePictures;
+    }
+    sPauseSoft = soft;
     sPauseWhy = why;
   }
   return again;
+}
+bool AdvanceHold(uint32_t fresh) {
+  if (sPause == 0) {
+    sSinceHold = sSinceHold + fresh < (1u << 30) ? sSinceHold + fresh : (1u << 30);
+    return false;
+  }
+  sPause = fresh >= sPause ? 0 : sPause - fresh;
+  if (sPause != 0) return false;
+  sSinceHold = 0;
+  return true;
 }
 struct Switch {
   uint32_t field;
@@ -177,7 +198,7 @@ void SoundCheck(uint32_t fresh) {
 
 struct Counts {
   uint32_t fields = 0, pictures = 0, between = 0;
-  uint32_t rhythm = 0, partial = 0, unmatched = 0, fast = 0, busy = 0, full = 0, slow = 0;
+  uint32_t rhythm = 0, partial = 0, unmatched = 0, fast = 0, busy = 0, full = 0, slow = 0, held = 0;
   uint32_t budgetHooks = 0, budgetDropped = 0, cutShort = 0;
   uint64_t blended = 0, plain = 0;
   float use = 0.f;
@@ -210,17 +231,17 @@ void Log(uint32_t field) {
   }
   if (field - sLogField < sLogFields) return;
   const Counts& c = sCounts;
-  if (sQuietLog && c.slow + c.budgetHooks + c.full + c.busy == 0) {
+  if (sQuietLog && c.slow + c.held + c.budgetHooks + c.full + c.busy == 0) {
     sCounts = Counts{};
     sLogField = field;
     return;
   }
   std::fprintf(stderr,
                "[frame rate] %u fields: %u game pictures, %u in-between pictures (%.0f%%); none because: rhythm %u, "
-               "next picture begun %u, no match %u, fast-forward %u, frozen %u, no room %u, PC too slow %u; left out for the sound budget: %u pictures in %u hooks (%u hooks cut short while drawing); per in-between picture %.0f draws "
+               "next picture begun %u, no match %u, fast-forward %u, frozen %u, no room %u, PC too slow %u, short hold after late pictures %u; left out for the sound budget: %u pictures in %u hooks (%u hooks cut short while drawing); per in-between picture %.0f draws "
                "blended, %.0f as they are, %.2f ms of extra work; fullest frame buffer %.0f%%; last comparison: %u transform sets, %u 3D, %u found, %u moved, %u jumped, %u new, %u unknown, %u unsteady; slipped %u\n",
                c.fields, c.pictures, c.between, c.pictures ? 100.0 * c.between / c.pictures : 0.0, c.rhythm, c.partial,
-               c.unmatched, c.fast, c.busy, c.full, c.slow, c.budgetDropped, c.budgetHooks, c.cutShort, c.between ? static_cast<double>(c.blended) / c.between : 0.0,
+               c.unmatched, c.fast, c.busy, c.full, c.slow, c.held, c.budgetDropped, c.budgetHooks, c.cutShort, c.between ? static_cast<double>(c.blended) / c.between : 0.0,
                c.between ? static_cast<double>(c.plain) / c.between : 0.0, c.between ? c.ms / c.between : 0.0, c.use * 100.0, c.last.draws, c.last.perspective,
                c.last.matched, c.last.moved, c.last.jumped, c.last.fresh, c.last.unknown, c.last.unsteady, c.last.slipped);
   std::fflush(stderr);
@@ -348,6 +369,29 @@ bool PortFrameRate_Init(uint32_t (*field)(void)) {
     for (uint32_t gap : {3u, 2u, 3u, 2u}) sustained += slow.Late(hz, true, 1, gap);
     std::fprintf(stderr, "[frame rate] test %.3f Hz: %d slips, %d counted, %d sustained delays counted\n", hz, slips, lost, sustained);
   }
+  if (const char* lateTest = std::getenv("XD_FRAME_RATE_TEST_LATE")) {
+    uint32_t every = 40, count = 2;
+    std::sscanf(lateTest, "%u:%u", &every, &count);
+    if (every == 0) every = 1;
+    sStrikeAge = kStrikePictures; sPause = 0; sPauseSoft = false; sHoldLen = kHoldFirst; sSinceHold = 1u << 30;
+    uint32_t holds = 0, longest = 0, heldPictures = 0, lates = 0;
+    const uint32_t totalPictures = every * count + 1200;
+    for (uint32_t pic = 1; pic <= totalPictures; ++pic) {
+      sStrikeAge = sStrikeAge > kStrikePictures ? sStrikeAge : sStrikeAge + 1;
+      if (sPause > 0) {
+        ++heldPictures;
+        AdvanceHold(1);
+        continue;
+      }
+      AdvanceHold(1);
+      if (pic % every == 0 && lates < count) {
+        ++lates;
+        if (Strike("test", true)) { ++holds; longest = std::max(longest, sPause); }
+      }
+    }
+    std::fprintf(stderr, "[frame rate] late test %u:%u: %u holds, longest %u pictures, %u pictures held back\n", every, count, holds, longest, heldPictures);
+    sStrikeAge = kStrikePictures; sPause = 0; sPauseSoft = false; sHoldLen = kHoldFirst; sSinceHold = 1u << 30; sPauseWhy = nullptr;
+  }
   if (const char* pics = std::getenv("XD_FRAME_RATE_LOG_PICTURES"); pics != nullptr) sLogPictures = std::atoi(pics);
   if (const char* fast = std::getenv("XD_FRAME_RATE_FAST"); fast != nullptr && (fast[0] == '1' || fast[0] == '2')) {
     sFastToo = true;
@@ -388,6 +432,7 @@ void PortFrameRate_BeforePresent(void) {
   sCounts.use = std::max(sCounts.use, use);
   if (use > 0.6f && sPause < kPausePictures) {
     sPause = kPausePictures;
+    sPauseSoft = false;
     sPauseWhy = "a frame's buffers over 60 % full";
     sCounts.full++;
     std::fprintf(stderr, "[frame rate] in-between pictures left out for %u game pictures: a frame's buffers were %.0f%% full\n", kPausePictures, use * 100.0);
@@ -413,19 +458,20 @@ void PortFrameRate_BeforePresent(void) {
   SoundCheck(fresh);
   if (sPause > 0) {
     sDelay = {};
-    sPause = fresh >= sPause ? 0 : sPause - fresh;
-    if (sPause == 0 && sPauseWhy != nullptr) {
+    const bool soft = sPauseSoft;
+    if (AdvanceHold(fresh) && sPauseWhy != nullptr) {
       std::fprintf(stderr, "[frame rate] in-between pictures back (the pause because of: %s ended)\n", sPauseWhy);
       sPauseWhy = nullptr;
     }
-    sCounts.slow++;
-    Why("PC too slow: pause", field, fresh, gap, info);
+    (soft ? sCounts.held : sCounts.slow)++;
+    Why(soft ? "short hold after late pictures" : "PC too slow: pause", field, fresh, gap, info);
     return;
   }
+  AdvanceHold(fresh);
   if (sDelay.Late(PortVideo_MonitorHz(), lastHadBetween, fresh, gap) &&
-      Strike("the game's picture came a field late right after an in-between picture, twice within 60 pictures")) {
-    sCounts.slow++;
-    std::fprintf(stderr, "[frame rate] in-between pictures left out for %u game pictures: the game's picture came a field late right after an in-between picture, twice within %u pictures\n", kPausePictures, kStrikePictures);
+      Strike("the game's picture came a field late right after an in-between picture, twice within 60 pictures", true)) {
+    sCounts.held++;
+    std::fprintf(stderr, "[frame rate] in-between pictures left out for %u game pictures: the game's picture came a field late right after an in-between picture, twice within %u pictures\n", sPause, kStrikePictures);
     Why("late picture, twice", field, fresh, gap, info);
     return;
   }

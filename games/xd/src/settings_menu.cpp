@@ -123,7 +123,6 @@ void PortInput_LatchHeld(void);
 s16 menuTitleGetSelect(s32 index);
 void* menuItemBiosGetPtr(s32 menuID, u32 index);
 void* menuDataBiosGetPtr(s32 menuID);
-void PortXD_VsRowPad(PADStatus* status, void* window);
 s32 menuIsCheck(s32 id);
 s32 menuCloseCustom(s32 id, u32 flags, u8 wait);
 void menuSetDisp(s32 id, u8 enable);
@@ -1016,7 +1015,7 @@ void DrawEntry(ImDrawList* dl, const Capture& cap, int sel) {
 }
 
 struct TitleCapture {
-  Shot box, frame, text, info;
+  Shot box, frame, text, info, vs;
   uint32_t flip = 0;
   bool any = false;
 };
@@ -5382,6 +5381,8 @@ const PortMenuPage kPage{"extras", Open, Frame, Close, nullptr, DrawPicture};
 
 }
 
+#include "other_modes.inc"
+
 constexpr u16 kUp = PAD_BUTTON_UP, kDown = PAD_BUTTON_DOWN, kLeft = PAD_BUTTON_LEFT, kRight = PAD_BUTTON_RIGHT;
 u16 sPrevDirs = 0, sPrevButtons = 0;
 
@@ -5466,7 +5467,6 @@ void Filter(PADStatus* status) {
     return;
   }
   const auto* w = static_cast<const WinWorkLayout*>(windowSearchID(windowGetActiveID()));
-  PortXD_VsRowPad(status, const_cast<WinWorkLayout*>(w));
   if (ol::D.on) ol::Drive(status, w);
   if (xd::replay::Watching() || xd::replay::KeysScripted()) xd::replay::PadPoll(status, IsTitleMenu(w) && w->state == 2 && w->pad_a4 == 0);
   ol::lr::PcBoxTick();
@@ -5507,6 +5507,7 @@ void Filter(PADStatus* status) {
       return;
     }
   }
+  if (other::FilterTitle(status, w, newButtons)) return;
   EntryFilter(status);
 }
 
@@ -5826,7 +5827,7 @@ void PortXD_SettingsMenuInit(void) {
   } else {
     sOn = true;
   }
-  if (!xd::modmode::Active().empty() || sOn || xd::pt::ScreenEnabled() || xd::pt::ChallengesPossible() || xd::pt::EngineQuestionPossible() || xd::pt::TimerWatch() || xd::pt::PickerPossible() || xd::pt::ContinueWatch() || std::getenv("XD_ONLINE_ROOM_RESUME") != nullptr ||
+  if (other::Enabled() || !xd::modmode::Active().empty() || sOn || xd::pt::ScreenEnabled() || xd::pt::ChallengesPossible() || xd::pt::EngineQuestionPossible() || xd::pt::TimerWatch() || xd::pt::PickerPossible() || xd::pt::ContinueWatch() || std::getenv("XD_ONLINE_ROOM_RESUME") != nullptr ||
       xd::picker::Current() != xd::picker::Intent::None || xd::replay::Watching() || xd::replay::KeysScripted() || std::getenv("XD_LOCAL_BATTLE_TEST") != nullptr) {
     PortInput_SetPadFilter(Filter);
   }
@@ -5866,7 +5867,7 @@ void PortXD_MenuWinSpriteDraw(void* window, void* sprite) {
 static void MenuWinSpriteDraw(void* window, void* sprite) {
   LogSprite(static_cast<const WinWorkLayout*>(window), static_cast<const SpriteWorkLayout*>(sprite));
   if (MenuLayerMissing(window, sprite)) return;
-  if (sOn && IsTitleMenu(window)) {
+  if ((sOn || other::Enabled()) && IsTitleMenu(window)) {
     auto* w = static_cast<WinWorkLayout*>(window);
     auto* sp = static_cast<SpriteWorkLayout*>(sprite);
     const uint32_t flip = PortVI_GetFlipCount();
@@ -5876,10 +5877,12 @@ static void MenuWinSpriteDraw(void* window, void* sprite) {
     }
     KeepOptionsPictures();
     const s16 id = sp->id, y = sp->y;
+    if (id == 70 && other::Enabled()) sp->y = -4000;
     if (sTitleSelected && id == kOptFrame) sp->y = -4000;
     winSpriteDraw(window, sprite);
     sp->y = y;
     TitleCapture& c = sTitleBuilding;
+    if (id == 70) c.vs = ShotOf(w, sp, y);
     if (id == kOptBox) c.box = ShotOf(w, sp, y);
     else if (id == kOptFrame) c.frame = ShotOf(w, sp, y);
     else if (id == kOptText) c.text = ShotOf(w, sp, y);
@@ -5943,7 +5946,7 @@ s32 PortXD_FieldMenuPrint2(s32 layer, s32 x, s32 y, s32 color, u32 msg) {
 }
 
 void PortXD_TitleMenuPrint2(s32 layer, s32 x, s32 y, s32 color, s32 msg) {
-  if (sOn && sTitleSelected && static_cast<u32>(msg) == kOptionsInfoMsg) {
+  if ((sOn && sTitleSelected && static_cast<u32>(msg) == kOptionsInfoMsg) || (msg == 0x444E && other::Enabled())) {
     color = static_cast<s32>(static_cast<u32>(color) & 0xFFFFFF00u);
   }
   GSmsgPrint2(layer, x, y, static_cast<u32>(color), static_cast<u32>(msg));
@@ -6014,13 +6017,34 @@ void PortXD_SettingsMenuOverlay(void) {
   }
   pn::Draw();
   if (!PortMenu_Active()) ls::CoverDraw();
-  if ((!sOn && !ModeMenu()) || PortMenu_Active()) return;
+  if ((!sOn && !ModeMenu() && !other::Enabled()) || PortMenu_Active()) return;
   const uint32_t flip = PortVI_GetFlipCount();
   if (sTitleBuilding.any) sTitleShown = sTitleBuilding;
   const auto* active = static_cast<const WinWorkLayout*>(windowSearchID(windowGetActiveID()));
   const bool titleInFront = active == nullptr || IsTitleMenu(active);
   if (sTitleShown.any && flip <= sTitleShown.flip + 2 && titleInFront) {
-    DrawTitleEntry(port_imgui::Background(), sTitleShown, sTitleSelected && !sTitleMods);
+    if (sOn) DrawTitleEntry(port_imgui::Background(), sTitleShown, sTitleSelected && !sTitleMods);
+    if (other::Enabled() && sTitleShown.vs.seen) {
+      const auto& v = sTitleShown.vs;
+      const auto sc = ScreenNow();
+      auto* dl = port_imgui::Background();
+      const uint8_t ink[] = {255,255,255,v.winColor[3]};
+      const float x = v.offX + v.sp.x + v.sp.w*.5f, y = v.offY + v.sp.y;
+      const std::string label = Tr("OTHER MODES");
+      const auto split = label.find(' ');
+      {
+        UseFont font(kTitleFont);
+        if (split == std::string::npos) DrawTextCentred(dl,sc,x-56,y-2,112,21,label.c_str(),ink);
+        else {
+          DrawTextCentred(dl,sc,x-56,y-14,112,21,label.substr(0,split).c_str(),ink);
+          DrawTextCentred(dl,sc,x-56,y+10,112,21,label.substr(split+1).c_str(),ink);
+        }
+      }
+      if (IsTitleMenu(active) && active->cursor>=0 && active->cursor<5 && menuTitleGetSelect(active->cursor)==ol::kTitleVs) {
+        const auto& info = sTitleShown.info;
+        if (info.seen) DrawText(dl,sc,info.offX+info.sp.x,info.offY+info.sp.y-8,Tr("Choose a mode."),ink);
+      }
+    }
   } else {
     sTitleShown.any = false;
   }
@@ -6058,13 +6082,8 @@ bool PortXD_OpenNewGameSetup() {
 }
 bool PortXD_OpenSavePicker() { return sp::Open() && PortMenu_Open(&sp::kPage); }
 extern "C" {
-bool PortXD_VsRowEnabled(void) { return sOn && ex::sBattle != nullptr; }
-int PortXD_VsRowChosenMode(void);
-void PortXD_VsRowPad(PADStatus* status, void* window);
+bool PortXD_VsRowEnabled(void) { return sOn && ex::sBattle != nullptr && !other::Enabled(); }
 int32_t PortXD_VsMenuExtraSelected(void) {
-  if (const int mode = PortXD_VsRowChosenMode(); mode >= 0) {
-    return xd::modmode::Enter(static_cast<size_t>(mode)) ? 1 : 0;
-  }
   if (!PortXD_VsRowEnabled()) return 0;
   if (menuIsCheck(0x118) == 1) menuCloseCustom(0x118, 2, 1);
   sPageFromTitle = true;

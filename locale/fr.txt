@@ -13467,3 +13467,61 @@
 
 = A Pokemon that faints plays its whole fainting animation before it goes back into its ball, instead of being called back part way through. The battle takes a little longer. Never in online battles or battle replays (both sides must stay in step).
 > Un Pokémon qui tombe K.O. joue toute son animation avant de retourner dans sa Ball, au lieu d'être rappelé en plein milieu. Le combat dure un peu plus longtemps. Jamais dans les combats en ligne ni les replays de combat (les deux côtés doivent rester synchronisés).
+= room
+> salle
+
+= XG rules. Choose Mega Evolution in New Game with Gen 5-7 Pokemon.
+> Règles XG. Choisissez l'Évolution Méga dans Nouvelle partie avec des Pokémon de la Gen 5-7.
+
+= Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.
+> Avec les règles de combat XG et les Pokémon les plus récents disponibles. Les deux packs activent l'Évolution Méga.
+
+= XG
+> XG
+
+= Select the Pokemon generations and Mega Evolution on the Pokemon page.
+> Choisissez les générations de Pokémon et l'Évolution Méga sur la page Pokémon.
+
+= XG uses its own Poke Spots.
+> XG utilise ses propres Poké Spots.
+
+= Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).
+> Vient avec les Pokémon des Gen 6 et Gen 7 (choisissez-les sous Quels Pokémon).
+
+= OTHER MODES
+> AUTRES MODES
+
+= VS MODE
+> MODE VS
+
+= Choose a mode.
+> Choisissez un mode.
+
+= Play a Quick Battle or Group Battle.
+> Lancez un Combat Rapide ou en Groupe.
+
+= Field    %d / %d
+> Terrain    %d / %d
+
+= No portrait yet
+> Pas encore de portrait
+
+= The mod "%s" is made for the %s rules, but this playthrough uses the %s rules. It may not work as it should.
+> Le mod « %s » est fait pour les règles %s, mais cette partie utilise les règles %s. Il peut ne pas fonctionner correctement.
+
+= These mods are made for other rules than this playthrough uses (%s). They may not work as they should.
+> Ces mods sont faits pour d'autres règles que celles de cette partie (%s). Ils peuvent ne pas fonctionner correctement.
+
+= Uncheck a move first.
+> Décochez d'abord une capacité.
+
+= %s saved as %s. Restart and choose CONTINUE to see the change.
+> %s enregistré comme %s. Redémarrez et choisissez CONTINUER pour voir le changement.
+
+= The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.
+> Le jeu de règles avec lequel l'écran Nouvelle partie commence : XD original ou Gen 4-7 (demande le pack Gen 4). Chaque partie garde le sien.
+
+= Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.
+> Les Pokémon avec lesquels l'écran Nouvelle partie commence : Gen 1-3 (ceux de XD) jusqu'à Gen 1-7 avec les packs correspondants. Chaque partie garde les siens.
+
+> Aucun portrait

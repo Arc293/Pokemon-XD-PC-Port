@@ -202,17 +202,22 @@ bool KnowsMove(void* fop, uint32_t move) {
   return false;
 }
 
-const xd::forms::Form* MegaFormFor(void* fop) {
-  if (fop == nullptr || !fightOutPokemonCheckFightOut(fop)) return nullptr;
-  if (fightOutPokemonIsUseHensinBuff(fop)) return nullptr;
-  const uint32_t base = xd::forms::SpeciesBaseOf(figthOutPokemonGetPokemonDataId(fop));
-  if (const xd::forms::Form* mf = xd::forms::MoveMegaOf(base); mf != nullptr && KnowsMove(fop, mf->move)) return mf;
+const xd::forms::Form* ResolveMega(void* fop, bool showCurrent) {
+  const uint32_t sp = figthOutPokemonGetPokemonDataId(fop);
+  const uint32_t base = xd::forms::SpeciesBaseOf(sp);
   const uint32_t item = fightOutPokemonGetSoubiItemDataId(fop);
-  if (item == 0) return nullptr;
   for (const auto& f : xd::forms::All()) {
-    if (f.kind == xd::forms::Kind::Mega && f.stone == item && f.base == base) return &f;
+    if (f.kind != xd::forms::Kind::Mega) continue;
+    if (f.row == sp) return showCurrent ? &f : nullptr;
+    if (item && f.stone == item && f.base == base) return &f;
   }
-  return nullptr;
+  const auto* mf = xd::forms::MoveMegaOf(base);
+  return mf && KnowsMove(fop, mf->move) ? mf : nullptr;
+}
+
+const xd::forms::Form* MegaFormFor(void* fop) {
+  if (!fop || !fightOutPokemonCheckFightOut(fop) || fightOutPokemonIsUseHensinBuff(fop)) return nullptr;
+  return ResolveMega(fop, false);
 }
 
 void GiveBossStone(void* fop) {
@@ -676,19 +681,6 @@ std::string Utf8Of(const uint16_t* t) {
   return out;
 }
 
-const xd::forms::Form* StoneForm(void* fop) {
-  if (fop == nullptr) return nullptr;
-  const uint32_t sp = figthOutPokemonGetPokemonDataId(fop);
-  const uint32_t base = xd::forms::SpeciesBaseOf(sp);
-  if (const xd::forms::Form* mf = xd::forms::MoveMegaOf(base); mf != nullptr && (mf->row == sp || KnowsMove(fop, mf->move))) return mf;
-  const uint32_t item = fightOutPokemonGetSoubiItemDataId(fop);
-  if (item == 0) return nullptr;
-  for (const auto& f : xd::forms::All()) {
-    if (f.kind == xd::forms::Kind::Mega && f.stone == item && (f.base == base || f.row == sp)) return &f;
-  }
-  return nullptr;
-}
-
 void ShiftItems(bool on) {
   if (on) {
     sSavedY.clear();
@@ -729,7 +721,7 @@ extern "C" int32_t PortXD_RealMenuFightOpenWaza(void* trainer, void* status, uin
 extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uint32_t b, int32_t c) {
   if (xd::forms::MegaRule() && status != nullptr && !sShifted) {
     void* fop = static_cast<MenuWazaStatus*>(status)->fightOutPokemon;
-    const xd::forms::Form* f = fop != nullptr && fightOutPokemonIsGcHeroFightOutPokemon(fop) ? StoneForm(fop) : nullptr;
+    const xd::forms::Form* f = fop != nullptr && fightOutPokemonIsGcHeroFightOutPokemon(fop) ? ResolveMega(fop, true) : nullptr;
     if (f != nullptr) {
       std::string stone;
       if (f->move != 0) {

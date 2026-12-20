@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace xd::modmode {
 
@@ -12,6 +13,7 @@ struct Entry {
   int story = 0;
 };
 
+void SetOrder(const std::vector<std::string>& ids);
 bool Add(const Entry& e, std::string& why);
 void ClearMod(const std::string& mod);
 size_t Count();

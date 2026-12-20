@@ -1,6 +1,7 @@
 #include "../src/xd_rulesets.h"
 
 #include <playthrough.h>
+#include <settings.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -67,6 +68,33 @@ ep::Setup Made(const std::vector<std::string>& ids, const std::string& split = "
 }
 
 int main(int argc, char** argv) {
+  {
+    namespace es = engine::settings;
+    auto& settings = es::Global();
+    settings.Add(es::Definition::Enum("playthrough.new_rule_set", es::Category::System, "Rules", "",
+                                      {{"xd", "XD"}, {"gen7", "Gen 7"}}, "gen7", "gen7"));
+    settings.Add(es::Definition::Enum("playthrough.new_pokemon", es::Category::System, "Pokemon", "",
+                                      {{"3", "Gen 1-3"}, {"7", "Gen 1-7"}}, "7", "7"));
+    auto retail = xr::LauncherDefaults(true, true, false);
+    check(retail.ruleSet == "gen7" && retail.HasGen(7), "retail Gen 7 launcher defaults");
+    check(!xr::LauncherDefaults(true, false).HasGen(5), "missing Gen 5-7 pack");
+    check(xr::LauncherDefaults(false, true).ruleSet == "xd", "missing Gen 4 pack");
+    auto xg = xr::LauncherDefaults(true, true, true);
+    check(xg.ruleSet == "xd" && xg.HasGen(7), "XG keeps its rules and the selected Pokemon");
+    check(xg.MechanicOn(xr::Registry(), xr::kMegaEvolution), "XG: Mega Evolution comes on with the Gen 6 and 7 Pokemon");
+    check(!xr::LauncherDefaults(true, false, true).MechanicOn(xr::Registry(), xr::kMegaEvolution), "XG: no Mega Evolution without the Gen 5-7 pack");
+    xg.mechanics[xr::kMegaEvolution] = "on";
+    ep::Setup setup, restored;
+    xr::Apply(setup, xg);
+    std::string error;
+    check(ep::FromJson(ep::ToJson(setup), restored, error), "read XG Mega setup");
+    xr::Resolve(restored);
+    check(Has(restored.challenges, "mega_evolution") && !Has(restored.challenges, "gen7_rules") &&
+          !Has(restored.challenges, "gen4_rules"), "Mega without retail rules survives reload");
+    check(Has(xr::LegacyIds(xr::FromLegacy(restored.challenges, "")), "mega_evolution"), "legacy XG Mega setup");
+    xg.gens = {3, 4};
+    check(!Has(xr::LegacyIds(xg), "mega_evolution"), "no Mega without later Pokemon");
+  }
   const std::vector<const char*> six = {"gen4_pokemon", "gen4_rules", "gen4_spots", "modern_types", "models_br", "models_usum"};
 
   int combos = 0, bad = 0;

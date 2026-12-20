@@ -9,6 +9,7 @@ both folders: each edition reads its own. Tags everywhere mods are listed: `XD`,
 The same program plays Pokemon XG (a romhack of XD, same game id). `xd_xg.h` decides what is on. ON in XG: texture packs, data
 mods that CHANGE existing rows, Luau battle scripts, story scripts using existing flags (untested on XG), Battle Revolution models, randomizer.
 The Gen 4 POKEMON (not the Gen 4 rules) also work on XG since 0.6.1: the pack is translated by name to XG's moves and abilities (docs/GEN4.md 0c).
+Since 0.9.18 the New Game page and the launcher can pick Gen 1-5, 1-6 or 1-7 Pokemon on XG (with the packs); XG keeps its own rules. Mega Evolution comes on with the Gen 6 and 7 Pokemon (no switch of its own), so a mod's Mega stones and `mega_stone` forms work there when the Gen 5-7 pack is on.
 Mods can add rows on XG too (0.7.0, DRAFT, tried on the real XG disc: add, save, CONTINUE, a battle with the new species and move, refused without the mod):
 `add` blocks for `pokemon`, `moves` and `items`, and since 0.9.3 for every other table too: story flags (`flags`), mails, rooms, battle floors,
 battles, trainers (xd_xg.h `DataAddRows`; tried with the Battle Tower and the Safari Zone on the XG disc). XG's room, door, flag, battle floor,

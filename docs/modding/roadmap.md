@@ -10,7 +10,7 @@
 - Adding, moving and removing people with a tool that places them; building a new place in a 3D program and bringing it in.
 - A higher-level language for story scripts, instead of raw instructions.
 - Better names for the script's commands. A script's own variables and about 610 story flags have guessed names only.
-- Menu entries other than the field menu (the shop, the PC, the PDA).
+- Menu entries in the game's own shop, PC and PDA screens. Entries exist for the field menu, for the SAVE place of a mode and for the title's OTHER MODES list ([your-own-mode.md](your-own-mode.md)); a mod can also make the PC box screen a chooser (`pc_pick`).
 
 ## Pokémon, moves and items
 
@@ -24,22 +24,22 @@
 
 ## Scripts and battles
 
-- Hooks that let a script make the trainer AI choose something, and hooks for the effects of other abilities.
+- Hooks that let a script make the trainer AI choose a move. A script can already veto a switch or an item the AI wants (`battle.ai_switch`, `battle.ai_item`) and answer for an ability (`battle.ability`: [battle-scripts.md](battle-scripts.md)).
 - A Luau route that returns battle effect blocks, `force_double`, bag items banned by a rule set, and field states that change damage by themselves.
 - Writing the game's tables from a script at run time. A save and a replay depend on those tables, so only the named, checked writes exist.
-- PC and PDA menu entries, and a different mod version per save.
+- Entries in the game's PDA screens, and a different mod version per save.
 - Starting a song from Luau (a story script can start one).
 - Reloading data values while the game runs. The game reads its tables once at start-up.
 
 ## Sound and looks
 
 - Songs the game plays from music instructions instead of a recording, and a check that listens (the checker looks at the files, not at the sound).
-- Models and animations of your own for new trainers and for world objects. Replacing an existing model works today. Also a model that the port builds
+- Models and animations of your own for new trainers and for world objects. Replacing an existing model, hair pieces that come and go with the story and hero looks work today. Also a model that the port builds
   from the player's disc when the game starts, so that it can be shared.
 
 ## Mod management
 
-- Story-object checks in the mod checker.
+- More story-object checks in the mod checker. Today it checks that the story functions named by `talk_lua` and `run_lua` exist, and that the files parse.
 - More permissions in the launcher, as more kinds of mods can do more.
 - The same tools for Colosseum, and one mod for XD and Colosseum. The format is ready, and Colosseum itself comes after XD 1.0. Colosseum's table and field
   names, its hooks, and a check of whether people, chests, doors and memo formats match XD's are still to do.

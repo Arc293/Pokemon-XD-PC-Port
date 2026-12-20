@@ -2,7 +2,7 @@
 
 > Early version: the mod format can still change.
 
-**What this page covers:** what a mod can do in version 0.9.0, and how settled each part is. "Available" means it works and is not expected to
+**What this page covers:** what a mod can do in version 0.9.18, and how settled each part is. "Available" means it works and is not expected to
 change. "Experimental" means it works but is new, so it may change or have rough edges. "Not available yet" means it is only planned (see
 [roadmap.md](roadmap.md)).
 
@@ -46,6 +46,10 @@ change. "Experimental" means it works but is new, so it may change or have rough
 | One mod folder for more than one game | Experimental | [two-games.md](two-games.md) |
 | Mods on Pokémon XG (change rows; add Pokémon, moves and items) | Experimental | [two-games.md](two-games.md) |
 | New rooms with a floor plan of their own, drawn with the look of the game's rooms | Experimental | [rooms.md](rooms.md) |
+| A mode of your own: a scrolling OTHER MODES entry, its own save, rooms, a way out (`add_mode`, `modes` in `mod.json`) | Experimental | [your-own-mode.md](your-own-mode.md) |
+| A mod's own storage (`store_put`), currencies, pages, picks, shops and a corner box (`mod_hud`) | Experimental | [story-scripts.md](story-scripts.md) |
+| Party, PC box and bag from scripts: gifts made to measure (`give_party_pokemon`, `give_pokemon` options), eggs, stashes, healing, purifying, evolving, the PC box as a chooser (`pc_pick`), `hp` of a team member | Experimental | [story-scripts.md](story-scripts.md) |
+| A full-screen minigame of your own (`minigame`, `mg_*`) | Experimental | [minigames.md](minigames.md) |
 | Outdoor maps; models and animations of your own for new trainers and the world | Not available yet | [roadmap.md](roadmap.md) |
 | Other new game mechanics beyond the hooks | Not available yet | [roadmap.md](roadmap.md) |
 

@@ -34,12 +34,12 @@ void Register(es::Registry& registry) {
                    .ForGames({kGameId})
                    .Implemented());
   registry.Add(D::Enum("playthrough.new_rule_set", C::System, "New playthroughs: rule set",
-                       "The rule set the New Game screen starts with: XD original (the GameCube game's battle rules) or Gen 4 (needs the Gen 4 pack). Each playthrough keeps its own.",
-                       {{"xd", "XD original (Gen 3)"}, {"gen4", "Gen 4"}}, "xd", "xd")
+                       "The rule set the New Game screen starts with: XD original or Gen 4-7 (requires the Gen 4 pack). Each playthrough keeps its own.",
+                       {{"xd", "XD original (Gen 3)"}, {"gen4", "Gen 4"}, {"gen5", "Gen 5"}, {"gen6", "Gen 6"}, {"gen7", "Gen 7"}}, "xd", "xd")
                    .Preference().ForGames({kGameId}).Implemented());
   registry.Add(D::Enum("playthrough.new_pokemon", C::System, "New playthroughs: Pokemon",
-                       "Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) or Gen 1-4 (needs the Gen 4 pack). Each playthrough keeps its own.",
-                       {{"3", "Gen 1-3"}, {"4", "Gen 1-4"}}, "3", "3")
+                       "Which Pokemon the New Game screen starts with: Gen 1-3 (XD's own) through Gen 1-7 with the corresponding packs. Each playthrough keeps its own.",
+                       {{"3", "Gen 1-3"}, {"4", "Gen 1-4"}, {"5", "Gen 1-5"}, {"6", "Gen 1-6"}, {"7", "Gen 1-7"}}, "3", "3")
                    .Preference().ForGames({kGameId}).Implemented());
   registry.Add(D::Enum("playthrough.new_looks", C::System, "New playthroughs: looks",
                        "Whose models the New Game screen starts with: the original XD look, the most modern models you have, or Battle Revolution first. Only pictures change. Each playthrough keeps its own.",

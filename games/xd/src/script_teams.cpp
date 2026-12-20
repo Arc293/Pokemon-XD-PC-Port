@@ -67,6 +67,8 @@ void PortXD_RealCreateTrainerHero(u16 id, s32 allowNoAi, void* hero, u16 encount
 struct Pokemon;
 extern "C" {
 void* heroBiosGetPokemonPtr(void* hero, s32 index);
+void pokemonBiosSetMaxHp(Pokemon*, u16);
+void pokemonBiosSetHp(Pokemon*, s16);
 uintptr_t heroGetStatus(void* hero, uint32_t selector, uint16_t index);
 u32 pokemonBiosGetRnd(Pokemon*);
 void pokemonBiosSetRnd(Pokemon*, u32);
@@ -154,6 +156,15 @@ uint32_t TakeRow() {
     if (free.empty()) return 0;
     sState.claimed.insert(free[0]);
     return free[0];
+}
+
+void ApplyHp(void* hero, size_t index, uint16_t hp, const char* what) {
+    if (hp == 0 || hero == nullptr) return;
+    Pokemon* p = static_cast<Pokemon*>(heroBiosGetPokemonPtr(hero, static_cast<s32>(index)));
+    if (p == nullptr) { std::fprintf(stderr, "[teams] %s: member %zu: hp %u not set (no Pokemon in that slot)\n", what, index + 1, hp); return; }
+    pokemonBiosSetMaxHp(p, hp);
+    pokemonBiosSetHp(p, static_cast<s16>(hp));
+    std::fprintf(stderr, "[teams] %s: member %zu has %u HP for this battle\n", what, index + 1, hp);
 }
 
 void Restore() {
@@ -403,7 +414,10 @@ extern "C" void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi
             if (!fightTrainerCreateFightTrainerPokemonDataIdToPokemon(static_cast<u16>(row), pokemon, 0, 0, enc)) continue;
             deckCreate(static_cast<u16>(row), Be16(r), pokemon);
             pokemon_SetFightTrainerPokemonDataId(pokemon, static_cast<u16>(row));
-            if (heroCatchPokemon(hero, pokemon, 0, fightTrainerPokemonDB_GetItemBallId(static_cast<u16>(row)), 0) >= 0) made++;
+            if (heroCatchPokemon(hero, pokemon, 0, fightTrainerPokemonDB_GetItemBallId(static_cast<u16>(row)), 0) >= 0) {
+                ApplyHp(hero, static_cast<size_t>(made), m.hp, "lend_team");
+                made++;
+            }
         }
         std::fprintf(stderr, "[teams] lend_team: the player's side fights with %d lent Pokemon (the party is untouched)\n", made);
         return;
@@ -490,6 +504,9 @@ extern "C" void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi
     }
     std::fprintf(stderr, "[teams] set_trainer_team: trainer %u (place %d of battle %u) builds a team of %zu\n", id, slot, enc, team.members.size());
     PortXD_RealCreateTrainerHero(id, allowNoAi, hero, encountId);
+    for (size_t j = 0; j < team.members.size() && j < 6; j++) {
+        if (rows[j] != 0) ApplyHp(hero, j, team.members[j].hp, "set_trainer_team");
+    }
     for (size_t j = 0; j < team.members.size() && j < 6; j++) {
         if (!team.members[j].shiny || rows[j] == 0 || hero == nullptr) continue;
         void* p = heroBiosGetPokemonPtr(hero, static_cast<s32>(j));

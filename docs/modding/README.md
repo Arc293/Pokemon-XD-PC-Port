@@ -1,6 +1,6 @@
 # Modding Pokémon XD (Pokemon XD PC)
 
-> For Pokemon XD PC 0.9.0. The mod format is still young: parts marked "Experimental" can change.
+> For Pokemon XD PC 0.9.18. The mod format is still young: parts marked "Experimental" can change.
 >
 > Some pages name helper scripts in `tools/story/` and `tools/examples/` (story scripts, rooms, worked examples). They are in the public
 > repository. Run the Python ones with `python -I`. Anything that reads a disc asks for your own disc on the command line.
@@ -72,6 +72,7 @@ Using an AI helper? It has its own guide: [../modding-ai/README.md](../modding-a
 | [model-looks.md](model-looks.md) | Hair and other optional model pieces that come and go with the story, changed trainer teams |
 | [room-format.md](room-format.md) | The room recipe format (for a program that makes rooms) |
 | [building-from-the-disc.md](building-from-the-disc.md) | Make scripts: how a mod builds pieces from the player's own disc |
+| [your-own-mode.md](your-own-mode.md) | Making your own mode: an OTHER MODES entry, its own save, a room, a way out (one complete small example) |
 | [minigames.md](minigames.md) | A full-screen minigame of your own (slots, roulette, cards): pictures, buttons, sounds, a result |
 | [safari-zone.md](safari-zone.md) | The Safari Zone optional mod: a whole new place, as an example |
 | [hero-looks.md](hero-looks.md) | The More Player Models optional mod: New Game choices and a make step, as an example |

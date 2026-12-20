@@ -96,10 +96,13 @@ void Load(const engine::mods::LoadResult& result) {
   if (!in) return;
   std::map<std::string, uint32_t> species, items, baseOfRow, moves;
   std::vector<std::vector<std::string>> megaMoves;
+  std::map<std::pair<std::string, std::string>, uint32_t> modItems;
   for (const auto& r : result.addedRows) {
+    if (r.table == "item_data_prime") modItems[{r.mod, r.key}] = r.id;
     if (r.table == "waza_data") {
       moves[r.key] = r.id;
     } else if (r.table == "pokemon_data") {
+      if (r.assets.count("mega_stone")) continue;
       species[r.key] = r.id;
       baseOfRow[r.key] = r.copyOf;
     } else if (r.table.find("item") != std::string::npos) {
@@ -204,6 +207,21 @@ void Load(const engine::mods::LoadResult& result) {
       if (sBase.find(from) == sBase.end()) pairs += " " + std::to_string(from) + "<->" + std::to_string(to);
     }
     std::fprintf(stderr, "[forms] Reveal Glass: item %u, %zu species with a Therian Forme:%s\n", sGlass, sGlassPair.size() / 2, pairs.c_str());
+  }
+  for (const auto& r : result.addedRows) {
+    if (r.table != "pokemon_data") continue;
+    const auto key = r.assets.find("mega_stone");
+    if (key == r.assets.end()) continue;
+    const auto stone = modItems.find({r.mod, key->second});
+    const uint32_t base = r.copiedAdded ? r.copiedAdded : r.copyOf;
+    if (stone == modItems.end() || !stone->second || !base || IsForm(base) || IsForm(r.id)) {
+      std::fprintf(stderr, "[forms] %s: cannot register Mega %s: check base species and stone\n", r.mod.c_str(), r.key.c_str());
+      continue;
+    }
+    sBase[r.id] = base;
+    sForms.push_back({r.id, base, Kind::Mega, stone->second, 0, 0, r.key});
+    std::fprintf(stderr, "[forms] %s: custom Mega %s, base %u, row %u, stone %u (%s)\n",
+                 r.mod.c_str(), r.key.c_str(), base, r.id, stone->second, key->second.c_str());
   }
   sLoaded = !sForms.empty();
   size_t megas = 0, alola = 0;

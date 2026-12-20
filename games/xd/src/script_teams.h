@@ -5,6 +5,8 @@
 
 namespace xd::teams {
 
+constexpr uint16_t kMaxBattleHp = 32767;
+
 struct Member {
   uint16_t species = 0;
   uint8_t level = 50;
@@ -18,6 +20,7 @@ struct Member {
   uint16_t shadow = 0;
   uint8_t catchRate = 0;
   uint8_t rentalGender = 0;
+  uint16_t hp = 0;
   bool shiny = false;
 };
 

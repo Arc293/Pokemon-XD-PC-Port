@@ -639,8 +639,11 @@ void AfterModsLoaded(const em::LoadResult& result, const fs::path& modsFolder, c
   std::vector<std::string> warnings;
   em::ReadModListFile(listFile, list, warnings);
   for (const auto& [id, on] : list.Active().mods) {
-    if (on && FoundMod(id) != nullptr) sLibraryOn.push_back(id);
+    if (on) {
+      if (const auto* mod = FoundMod(id)) sLibraryOn.push_back(mod->manifest.id);
+    }
   }
+  xd::modmode::SetOrder(sLibraryOn);
   for (const std::string& id : sLibraryOn) {
     const em::ModFolder* f = FoundMod(id);
     const bool loaded = std::any_of(result.active.begin(), result.active.end(), [&](const em::Manifest& a) { return Lower(a.id) == Lower(id); });
@@ -649,8 +652,8 @@ void AfterModsLoaded(const em::LoadResult& result, const fs::path& modsFolder, c
       xd::modmode::Entry e;
       e.mod = f->manifest.id, e.id = d.id, e.label = d.label.substr(0, 20), e.info = d.info.substr(0, 60), e.room = d.room, e.entrance = d.entrance, e.story = d.story;
       std::string why;
-      if (xd::modmode::Add(e, why)) std::fprintf(stderr, "[mode] VS MODE row \"%s\" (%s/%s) from mod.json: the mod is not loaded in this run\n", e.label.c_str(), e.mod.c_str(), e.id.c_str());
-      else std::fprintf(stderr, "[mode] VS MODE row of %s refused: %s\n", e.mod.c_str(), why.c_str());
+      if (xd::modmode::Add(e, why)) std::fprintf(stderr, "[mode] OTHER MODES row \"%s\" (%s/%s) from mod.json: the mod is not loaded in this run\n", e.label.c_str(), e.mod.c_str(), e.id.c_str());
+      else std::fprintf(stderr, "[mode] OTHER MODES row of %s refused: %s\n", e.mod.c_str(), why.c_str());
     }
   }
   for (size_t i = 0; i < result.active.size(); i++) {
@@ -900,7 +903,7 @@ Defaults NewGameDefaults() {
   if (from != nullptr) d.challenges = from->challenges;
   else if (xd::xg::On() && xd::xg::kMoveFixesDefaultOn) d.challenges.push_back(xd::xg::kMoveFixesRule);
   d.options = from != nullptr ? from->options : TestOptions();
-  d.rules = from != nullptr ? xd::rulesets::ChoiceOf(*from) : xd::rulesets::LauncherDefaults(xd::gen4::PackPresent());
+  d.rules = from != nullptr ? xd::rulesets::ChoiceOf(*from) : xd::rulesets::LauncherDefaults(xd::gen4::PackPresent(), xd::gen57::PackPresent(), xd::xg::On());
   if (from != nullptr) d.pcBoxes = from->pcBoxes, d.speedrun = from->speedrun, d.hasSpeedrun = true;
   std::vector<std::string> ids = sLibraryOn;
   for (const ep::ModUse& l : sLoaded) {

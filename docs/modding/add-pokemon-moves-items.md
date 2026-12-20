@@ -234,6 +234,46 @@ picture of its own (Munchlax's row on the disc is an empty one: it has no face a
 - Two species may use the same file; it is stored once.
 - A shiny of a new species uses the same model with the game's usual shiny colours.
 
+## Custom Mega Evolutions
+
+From port 0.9.18, use `"needs_port": "0.9.18"` and `"applies": "new_playthrough"` in mod.json.
+Enable the Gen 5-7 pack and the Mega Evolution rule. The example in `tools/examples/data_mods/custom-mega`
+uses Rayquaza's normal appearance and stats so you can test the trigger before adding your own assets.
+
+```json
+{
+  "add": {
+    "items": {
+      "Rayquazanite": {
+        "copy": "Moon Stone",
+        "coupon": 12000,
+        "text": { "name": "RAYQUAZANITE", "doc": "A Mega Stone for{00}RAYQUAZA." }
+      }
+    },
+    "pokemon": {
+      "Rayquaza (Test Mega)": {
+        "copy": "Rayquaza",
+        "mega_stone": "Rayquazanite",
+        "text": { "name": "TEST MEGA" }
+      }
+    }
+  }
+}
+```
+
+- Add a holdable item and an extra species in your mod. Put the item's exact key in `mega_stone`.
+  The displayed name and runtime item number are separate. The two rows may live in different files of the same mod.
+- Copy the base species directly. You can also copy an earlier species added by your mod.
+  Give each Mega of one species a different stone. Keep the base HP and shared dex marks. Omit `dex` or use `"copy"`.
+- Add the form's model, stats and ability to the new species row. For example, use `"model": "models/ultimate.pkx"`
+  once the battle model is ready. A stone mesh alone cannot trigger a transformation.
+- Give the base species the stone and use the normal Mega command. A matching stone wins over a known move.
+  Rayquaza without its matching stone can still Mega Evolve via Dragon Ascent. The ordinary once-per-side limit applies.
+  The battle uses the new form while the party record keeps the original species.
+- Run `xd_mod_check <mod folder> --disc <disc image> --strict`. Test with and without the stone, then with
+  the Mega rule disabled. For a move-triggered species, also try the move alone and both triggers together.
+  Look for `custom Mega` at load and the species row change in the battle log. A checker pass cannot verify animations.
+
 ## Its own cry
 ```json
 "cry": "sounds/quillfox.wav"

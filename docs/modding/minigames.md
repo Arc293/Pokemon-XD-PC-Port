@@ -57,6 +57,7 @@ line. Things are drawn in the order you call them (the last on top). You draw th
 |---|---|
 | `mg_rect(x, y, w, h [, color [, alpha]])` | a solid rectangle. |
 | `mg_image("name.png", x, y [, w, h [, sx, sy, sw, sh [, alpha [, flip]]]])` | a picture of your `minigame/` folder, stretched to `w` x `h` (left out or 0: its own size). `sx, sy, sw, sh` pick a piece of a sheet. `flip` = 1 mirrors it left to right. Returns `false` when the file is missing. |
+| `mg_pokemon(row, x, y, size [, shiny])` | the small face of a Pokémon, as the Pokédex and PC screens draw it, with its middle at `x, y`. `row` is the species number (1 to 65535), `size` is 1 to 480 (a face made from the game's own pictures is drawn at most 96 wide), a true last word draws the shiny colours. Returns false when a number is out of range. |
 | `mg_image_size("name.png")` | `{ w = ..., h = ... }`, or nil when there is no such picture. |
 | `mg_text(x, y, "text" [, color [, scale [, font [, alpha]]]])` | text in the game's font. `font` 0 is the field menu's, 1 the bold title font. |
 | `mg_text_center(x, y, width, "text" [, color [, scale [, font [, alpha]]]])` | the same, centred inside `width`. |

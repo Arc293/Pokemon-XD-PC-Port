@@ -264,6 +264,32 @@ int main() {
       check(false, "step: an unexpected file " + o.discPath);
     }
   }
+  {
+    std::vector<em::AddedRow> forms;
+    auto mega = [&](uint32_t id, const char* key, const char* stone) {
+      forms.push_back({"pokemon_data", id, id, 1, key, "example"});
+      forms.back().assets["mega_stone"] = stone;
+    };
+    mega(4, "First", "Stone A");
+    mega(5, "Second", "Stone B");
+    mega(6, "Conflict", "Stone A");
+    mega(7, "Foreign", "Stone C");
+    mega(8, "Nested", "Stone D");
+    forms.back().copiedAdded = 4;
+    mega(9, "NoStone", "Missing");
+    mega(10, "SeparateDex", "Stone D");
+    forms.back().assets["dex"] = "own";
+    forms.push_back({"item_data_prime", 801, 700, 1, "Stone A", "example"});
+    forms.push_back({"item_data_prime", 802, 701, 1, "Stone B", "example"});
+    forms.push_back({"item_data_prime", 803, 702, 1, "Stone C", "other"});
+    forms.push_back({"item_data_prime", 804, 703, 1, "Stone D", "example"});
+    job.rows = &forms;
+    said.clear();
+    xd::species::BuildSpecies(job);
+    check(forms[0].assets.count("mega_stone") && forms[1].assets.count("mega_stone"), "Mega: multiple stones for a base");
+    check(said.size() == 5, "Mega: five invalid declarations diagnosed");
+    for (size_t i = 2; i <= 6; ++i) check(!forms[i].assets.count("mega_stone"), "Mega: invalid trigger discarded");
+  }
   fs::remove_all(root, ec);
   std::printf(sOk ? "xd_species_test: all passed\n" : "xd_species_test: FAILED\n");
   return sOk ? 0 : 1;

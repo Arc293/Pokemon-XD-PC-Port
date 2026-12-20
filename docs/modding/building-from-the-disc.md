@@ -98,6 +98,11 @@ a backstop (nothing the script makes depends on it). A normal run (More Player M
 
 `need_make_api(4)`, mod.json `"make_api": 4`. `model.graft_hair{...}` adds a donor model's hair as an optional piece to a person's or trainer's model: see [model-looks.md](model-looks.md).
 
+`model_fit_rider(scene, scene_name, body, body_name)` (same interface) puts another person's body on a rider in a model scene, such as the
+hero on the world map's bike: `scene` and `body` are model files' bytes (from `disc.extract` / `disc.read`), the two names are the
+joint-tree names inside them (`"bike_hizuki"`, `"mana_0000"`). It answers the fitted scene's bytes, to write with `out.write`. More Player
+Models uses it for its riders (`tools/mods/hero-looks/make/make.luau`).
+
 ### The plan language of `tiga.edit`
 
 A plan holds no game data: the instructions to put into a room's script and the new words. First line `plan 1`; then `text <name> <words>`,
@@ -138,7 +143,7 @@ the place of the script's own function of that name (callers of the old one go t
 end). Calls by name inside the plan reach the new function of that name first, else the script's own. Two more instruction lines: `store SCOPE INDEX`
 and `jnz LABEL` (`plan_ops` in `tools/story/examples/plan_common.py` writes both). A plan with a `replace` needs no `preprocess` start (unless it
 also has a `reach`, which is not allowed together with `replace`). A jump into a function the plan replaces, from outside it, stops the make with "wrong disc".
-Interface 1 and 2 plans work as before. A battle-run example mod's rooms use it (its make script, plans written by `tools/story/examples/battle_run.py --static`): the same bytes as the story tool's whole rooms, 11 of 11.
+Interface 1 and 2 plans work as before.
 
 ## Example: the Battle Tower (`tools/mods/battle-tower/make/make.luau`)
 

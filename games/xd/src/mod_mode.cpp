@@ -46,6 +46,8 @@ namespace fs = std::filesystem;
 namespace {
 
 std::vector<Entry> sEntries;
+std::vector<std::string> sOrder;
+auto Rank(const std::string& mod) { return std::find(sOrder.cbegin(), sOrder.cend(), mod); }
 
 void SetEnv(const char* name, const char* value) {
 #ifdef _WIN32
@@ -111,22 +113,24 @@ void StartThread(int story, int floor, int entrance) {
 
 }
 
+void SetOrder(const std::vector<std::string>& ids) {
+  sOrder = ids;
+  std::stable_sort(sEntries.begin(), sEntries.end(), [](const Entry& a, const Entry& b) { return Rank(a.mod) < Rank(b.mod); });
+}
+
 bool Add(const Entry& e, std::string& why) {
+  if (e.room.empty()) {
+    why = "a mode needs a room";
+    return false;
+  }
   for (auto it = sEntries.begin(); it != sEntries.end(); ++it) {
     if (it->mod == e.mod && it->id == e.id) {
       *it = e;
       return true;
     }
   }
-  if (sEntries.size() >= 2) {
-    why = "at most 2 VS MODE rows in all (the menu's window has room for no more)";
-    return false;
-  }
-  if (e.room.empty()) {
-    why = "a mode needs room = \"<one of the mod's own rooms>\"";
-    return false;
-  }
-  sEntries.push_back(e);
+  const auto rank = Rank(e.mod);
+  sEntries.insert(std::find_if(sEntries.begin(), sEntries.end(), [&](const Entry& other) { return rank < Rank(other.mod); }), e);
   return true;
 }
 
@@ -159,11 +163,11 @@ bool Enter(size_t i) {
   std::error_code ec;
   fs::create_directories(root, ec);
   const bool hasSave = HasSave(root);
-  std::fprintf(stderr, "[mode] VS MODE > %s chosen: starting again in the mode \"%s\" (%s; card %s)\n", e->label.c_str(), key.c_str(),
-               hasSave ? "CONTINUE" : "NEW GAME", root.u8string().c_str());
+  std::fprintf(stderr, "[mode] OTHER MODES > %s chosen: starting again in the mode \"%s\" (%s; card %s)\n", e->label.c_str(), key.c_str(),
+               hasSave ? "CONTINUE" : "NEW GAME", reinterpret_cast<const char*>(root.u8string().c_str()));
   SetEnv("XD_MOD_MODE", key.c_str());
   xd::picker::SetForRestart(hasSave ? xd::picker::Intent::Continue : xd::picker::Intent::NewGame);
-  xd::pt::RestartNow("a mod's mode chosen on VS MODE");
+  xd::pt::RestartNow("a mod's mode chosen on OTHER MODES");
   return true;
 }
 

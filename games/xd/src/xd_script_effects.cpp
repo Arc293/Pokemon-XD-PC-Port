@@ -39,7 +39,7 @@ const std::map<std::string, Effect>& Functions() {
       {"trainer_profile", Effect::Place}, {"mode_rename_trainer", Effect::Place}, {"mode_trainer_look", Effect::Place},
       {"save_game", Effect::Place}, {"field_pokemon_y64", Effect::LooksOnly}, {"field_pokemon_xz64", Effect::LooksOnly}, {"field_pokemon", Effect::Place}, {"field_pokemon_sleep", Effect::Place}, {"field_pokemon_hide", Effect::Place}, {"field_pokemon_clear", Effect::Place}, {"field_pokemon_release", Effect::Place}, {"field_pokemon_capacity", Effect::LooksOnly}, {"field_pokemon_memory", Effect::LooksOnly},
       {"field_walk", Effect::Place}, {"mod_page", Effect::Place}, {"mod_pick", Effect::Place}, {"mod_pick_append", Effect::Place}, {"mod_shop", Effect::Place},
-      {"add_menu_entry", Effect::Place}, {"story_function", Effect::Place}, {"enter_room", Effect::Place},
+      {"add_mode", Effect::Place}, {"add_menu_entry", Effect::Place}, {"story_function", Effect::Place}, {"enter_room", Effect::Place},
       {"minigame", Effect::Place}, {"minigame_result", Effect::LooksOnly}, {"mg_rect", Effect::LooksOnly}, {"mg_image", Effect::LooksOnly},
       {"mg_pokemon", Effect::LooksOnly}, {"mg_image_size", Effect::LooksOnly}, {"mg_text", Effect::LooksOnly}, {"mg_text_center", Effect::LooksOnly}, {"mg_window", Effect::LooksOnly},
       {"mg_button", Effect::LooksOnly}, {"mg_sound", Effect::LooksOnly}, {"mg_menu_sound", Effect::LooksOnly}, {"mg_cue", Effect::LooksOnly}, {"mg_end", Effect::LooksOnly},

@@ -7,6 +7,16 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.18
+
+- **Other Modes on the title screen.** When a mod adds its own game mode, VS MODE becomes OTHER MODES and lists VS MODE, ONLINE and each mode the mods add. Without such a mod the title stays as it was. Mod makers: register a mode with `add_mode` (older registrations still work).
+- Story mods can give boss Pokemon more HP for one battle (a boss with 700 or 2000 HP, for example): a team member in `set_trainer_team` or `lend_team` can now have its own `hp`. Your save is never touched.
+- Story mods can give Pokemon with a held item and fixed IVs and EVs: `give_pokemon` takes a table of options (`item`, `ivs`, `evs`) at the end. Old calls work as before.
+- **Smoother 60 fps:** a late game picture no longer drops the in-between pictures for 5 seconds. The pause after repeated late pictures is now 1 second and only grows when it happens again soon (up to 5 seconds on a PC that really cannot keep up).
+- **Custom Mega Evolutions for mods.** A mod can add its own Mega form: a new species with a Mega Stone that the same mod adds. The stone holder gets the usual Mega command in battle and changes into the new species for the fight; the saved Pokemon stays the original. Needs the Gen 5-7 pack and the Mega Evolution rule. A stone wins over a move-triggered Mega, and Rayquaza's Dragon Ascent still works without the stone. See [Custom Mega Evolutions](modding/add-pokemon-moves-items.md#custom-mega-evolutions). Online battles are unchanged (mods must match in a room, as before).
+- **Newer Pokemon from the start, also on XG.** The launcher's "New playthroughs start with" card now goes up to Gen 7 rules and Gen 1-7 Pokemon (when the packs are there), and the New Game screen starts with them. Pokemon XG keeps its own battle rules and Poke Spots and takes over the Pokemon choice. Mega Evolution is not a switch of its own: it comes on with the Gen 6 and 7 Pokemon, on XD and XG alike. The Modern preset on XG now picks the newest Pokemon your packs allow. Your choices are kept when you reload.
+- **Modding guides:** checked against the game, with the missing story calls added, a new page "Making your own mode" and shorter pages for AI helpers. A check now makes sure every story call the game offers is named in the guides.
+
 ## 0.9.17
 
 - **Online battles** require 0.9.17 on both sides. Gen 4 to 7 battles now work out differently (battle X-items, No Guard with one-hit KO moves, stat moves) and Gen 7 move tutors changed what teams can learn. Trades are not affected.

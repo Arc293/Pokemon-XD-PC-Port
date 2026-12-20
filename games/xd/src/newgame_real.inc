@@ -121,7 +121,9 @@ const char* PresetName(int p) {
 std::string PresetInfo(int p) {
   switch (p) {
   case kClassic: return Tr("Classic GameCube: the game exactly as on the GameCube (Faithful, no mods).");
-  case kModern: return Tr("Modern rules: Enhanced with the newest battle rules this PC can have (Gen 7 with both packs, Gen 4 with the Gen 4 pack, else XD rules with the physical/special split and the Fairy type).");
+  case kModern:
+    if (xd::xg::On()) return Tr("Enhanced with XG battle rules and the newest available Pokemon. Both packs enable Mega Evolution.");
+    return Tr("Modern rules: Enhanced with the newest battle rules this PC can have (Gen 7 with both packs, Gen 4 with the Gen 4 pack, else XD rules with the physical/special split and the Fairy type).");
   case kRandomRun: return Tr("Randomizer run: the randomizer on Classic with a new code: other Pokemon, trainers' teams, items and moves.");
   case kNuzRun: return Tr("Nuzlocke run: a fainted Pokemon is lost, one catch per area, and level caps.");
   case kRandomNuz: return Tr("Randomizer Nuzlocke: the randomizer on Classic and the Nuzlocke rules with level caps.");
@@ -156,7 +158,10 @@ void ApplyPreset(int p, bool real) {
     if (p != kClassic) s.defaults.mods = mods;
     if (p == kModern) {
       s.engine = engine::playthrough::Engine::Enhanced;
-      if (rp::Gen57Ready()) rp::SetGens(7), rp::SetRuleSet("gen7");
+      if (xd::xg::On()) {
+        if (rp::Gen57Ready()) rp::SetGens(7);
+        else if (rp::Gen4Ready()) rp::SetGens(4);
+      } else if (rp::Gen57Ready()) rp::SetGens(7), rp::SetRuleSet("gen7");
       else if (rp::Gen4Ready()) rp::SetGens(4), rp::SetRuleSet("gen4");
       else s.choice.mechanics[xd::rulesets::kSplit] = "on", s.choice.mechanics[xd::rulesets::kModernTypes] = "on";
     }
@@ -351,7 +356,7 @@ NR SwitchRow(int sw) {
 
 std::vector<NR> RowsOf(int page) {
   std::vector<NR> v;
-  const bool xgRules = xd::xg::Off(xd::xg::Feature::Gen4Pokemon) != nullptr;
+  const bool xgRules = xd::xg::Off(xd::xg::Feature::Gen4) != nullptr;
   switch (page) {
   case kHome: {
     NR from;
@@ -395,7 +400,9 @@ std::vector<NR> RowsOf(int page) {
                (s.choice.ruleSet == "gen5" || s.choice.ruleSet == "gen6" || s.choice.ruleSet == "gen7" ? std::string(" ") + Tr("The Pokemon also learn their moves by level as in that generation.") : std::string());
       n.why = RulesWarning();
       if (xgRules) {
-        n.grey = true, n.why = rp::Gen4Why();
+        n.value = Tr("XG");
+        n.desc = Tr("Select the Pokemon generations and Mega Evolution on the Pokemon page.");
+        n.grey = true, n.why = rp::RulesWhy();
       } else {
         n.arrows = true;
         n.act = [](bool l, bool r, bool a) { bool c = false; return ActRow({Kind::RuleSet}, l, r && !a, false, c); };
@@ -419,9 +426,9 @@ std::vector<NR> RowsOf(int page) {
       NR n;
       bool changeable = false;
       n.label = Tr("Physical/special split");
-      n.value = rp::SplitValue(changeable);
+      n.value = xgRules ? Tr("XG") : rp::SplitValue(changeable);
       n.desc = Tr("Moves are physical or special by the move, not by its type (Gen 4 and later). Free with XD original; part of Gen 4.");
-      if (xgRules) n.grey = true, n.why = rp::Gen4Why();
+      if (xgRules) n.grey = true, n.why = rp::RulesWhy();
       else if (!Enhanced()) n.grey = true, n.why = NeedsEnhanced();
       else if (!changeable) n.grey = true, n.why = Tr("Part of the Gen 4 and later battle rules.");
       else {
@@ -438,12 +445,12 @@ std::vector<NR> RowsOf(int page) {
     }
     {
       NR n;
-      const bool on = s.choice.MechanicOn(xd::rulesets::Registry(), xd::rulesets::kModernTypes);
+      const bool on = xgRules || s.choice.MechanicOn(xd::rulesets::Registry(), xd::rulesets::kModernTypes);
       n.label = Tr("Fairy type");
       n.left = Tr("On"), n.right = Tr("Off"), n.set = on ? 0 : 1;
       n.desc = Tr("The Fairy type and the later games' type chart.");
       const std::vector<int> details = rp::DetailRows();
-      if (xgRules) n.grey = true, n.why = rp::Gen4Why();
+      if (xgRules) n.grey = true, n.why = rp::RulesWhy();
       else if (!Enhanced()) n.grey = true, n.why = NeedsEnhanced();
       else if (std::find(details.begin(), details.end(), 6) == details.end()) n.grey = true, n.why = Tr("Part of the Gen 6 and Gen 7 battle rules.");
       else n.act = [](bool, bool, bool) {
@@ -512,7 +519,8 @@ std::vector<NR> RowsOf(int page) {
       n.label = Tr("Also at the Poke Spots");
       n.left = Tr("On"), n.right = Tr("Off"), n.set = on ? 0 : 1;
       n.desc = Tr("The newer Pokemon also show up at the three Poke Spots.");
-      if (!s.choice.HasGen(4)) n.grey = true, n.why = Tr("Needs Gen 4 Pokemon or more: choose them in \"Which Pokemon\".");
+      if (xgRules) n.grey = true, n.set = 1, n.why = Tr("XG uses its own Poke Spots.");
+      else if (!s.choice.HasGen(4)) n.grey = true, n.why = Tr("Needs Gen 4 Pokemon or more: choose them in \"Which Pokemon\".");
       else n.act = [](bool, bool, bool) {
         s.choice.SetOption(xd::rulesets::kOptionSpots, !s.choice.HasOption(xd::rulesets::kOptionSpots));
         return static_cast<int>(kSoundMove);
@@ -521,11 +529,12 @@ std::vector<NR> RowsOf(int page) {
     }
     {
       NR n;
-      const bool on = s.choice.MechanicOn(xd::rulesets::Registry(), xd::rulesets::kMegaEvolution);
+      const bool on = s.choice.HasGen(5) && s.choice.MechanicOn(xd::rulesets::Registry(), xd::rulesets::kMegaEvolution);
       n.label = Tr("Mega Evolution");
       n.left = Tr("On"), n.right = Tr("Off"), n.set = on ? 0 : 1;
       n.grey = true;
-      n.why = Tr("Comes with the Gen 6 and Gen 7 battle rules and the Gen 5-7 Pokemon.");
+      n.why = xgRules ? Tr("Comes with the Gen 6 and Gen 7 Pokemon (choose them under Which Pokemon).")
+                      : Tr("Comes with the Gen 6 and Gen 7 battle rules and the Gen 5-7 Pokemon.");
       n.desc = Tr("Mega Evolution in battle, with the Mega Stones.");
       v.push_back(n);
     }

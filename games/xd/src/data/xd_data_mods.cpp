@@ -1222,7 +1222,7 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
       t.addable = true;
       t.addMax = XD_PC_SPARE_SPECIES;
       t.idList = "species";
-      t.assetKeys = {"face", "icon", "model", "cry", "dex"};
+      t.assetKeys = {"face", "icon", "model", "cry", "dex", "mega_stone"};
       t.editAssetKeys = {"face", "icon"};
       t.textFields = {"name", "typeName", "doc"};
       t.primaryText = "name";

@@ -251,6 +251,30 @@ void BuildSpecies(em::RowsJob& job) {
     Say(c, em::Message::Level::Problem, std::string("The mod \"") + r.mod + "\", the " + what + " of \"" + r.key + "\" (" + r.where + "): " + text);
   };
 
+  std::map<std::pair<std::string, std::string>, uint32_t> items;
+  std::set<uint32_t> megaRows;
+  for (const auto& r : c.rows) {
+    if (r.table == "item_data_prime") items[{r.mod, r.key}] = r.id;
+    if (r.table == "pokemon_data" && r.assets.count("mega_stone")) megaRows.insert(r.id);
+  }
+  std::set<std::pair<uint32_t, uint32_t>> triggers;
+  for (size_t index : species) {
+    auto& r = c.rows[index];
+    const auto key = r.assets.find("mega_stone");
+    if (key == r.assets.end()) continue;
+    const auto stone = items.find({r.mod, key->second});
+    const uint32_t base = r.copiedAdded ? r.copiedAdded : r.copyOf;
+    std::string why;
+    if (!base || megaRows.count(base)) why = "copy a base species, not another Mega or an empty row";
+    else if (stone == items.end() || !stone->second) why = "expected the exact key of an item added by this mod, got \"" + key->second + "\"";
+    else if (r.assets.count("dex") && Lower(r.assets.at("dex")) == "own") why = "a Mega shares its base species' dex marks, omit dex or use \"copy\"";
+    else if (!triggers.emplace(base, stone->second).second) why = "another Mega already uses this base species and stone";
+    if (!why.empty()) {
+      problem(r, "mega_stone", why);
+      r.assets.erase(key);
+    }
+  }
+
   const std::string tocPath = TocPath(job);
   xd::toc::Toc toc;
   std::vector<uint8_t> tocBytes;
