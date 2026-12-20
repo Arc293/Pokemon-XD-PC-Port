@@ -1,0 +1,11 @@
+{
+  "id": "sim-trainer-links",
+  "name": "Battle Sim trainer links",
+  "version": "1.1.0",
+  "author": "Example",
+  "game": "GXXE01",
+  "applies": "new_playthrough",
+  "description": "Adds a practice lesson and a story choice menu. Requires a build with start_tutorial, allyTrainer and enemyTrainer.",
+  "scripts": true,
+  "script_api": 1
+}

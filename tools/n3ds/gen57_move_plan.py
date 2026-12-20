@@ -68,7 +68,7 @@ ANIM = {
     'Kings Shield': 'Protect', "King's Shield": 'Protect', 'Spiky Shield': 'Protect', 'Baneful Bunker': 'Protect', 'Mat Block': 'Protect',
     'Wide Guard': 'Protect', 'Quick Guard': 'Protect', 'Crafty Shield': 'Protect', 'Grassy Terrain': 'Ingrain',
     'Misty Terrain': 'Mist', 'Electric Terrain': 'Charge', 'Psychic Terrain': 'Calm Mind', 'Aurora Veil': 'Light Screen',
-    'Sticky Web': 'String Shot', 'Play Rough': 'Body Slam', 'Moonblast': 'Magical Leaf', 'Draining Kiss': 'Sweet Kiss',
+    'Sticky Web': 'String Shot', 'Play Rough': 'Body Slam', 'Moonblast': 'Mist Ball', 'Fairy Wind': 'Silver Wind', 'Draining Kiss': 'Sweet Kiss',
     'Boomburst': 'Hyper Voice', 'Hurricane': 'Gust', 'Scald': 'Water Pulse', 'Wild Charge': 'Volt Tackle',
     'Foul Play': 'Faint Attack', 'Psyshock': 'Psychic', 'Psystrike': 'Psychic', 'Secret Sword': 'Aeroblast', 'Fire Lash': 'Vine Whip',
 

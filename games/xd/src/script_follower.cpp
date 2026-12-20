@@ -108,6 +108,8 @@ std::string sMod;
 int sP2Slot = 0;
 uint32_t sP2Obj = 0;
 int sP2Row = 0;
+int sStoryPlace = 0;
+bool sP2BesideStory = false;
 bool sP2Defer = false;
 
 struct SavedRecord { uint8_t id, level; uint32_t grp, res; bool taken; };
@@ -115,6 +117,7 @@ SavedRecord sSaved{0, 0, 0, 0, false};
 void SaveBegin() {
   Hero* hero = Hero::getHeroPtr();
   if (hero == nullptr || (sSlot == 0 && sP2Slot == 0)) return;
+  if (hero->getFollowerID() == 0 || (hero->getFollowerID() != sP2Slot && hero->getFollowerID() != sSlot)) return;
   sSaved = {hero->getFollowerID(), hero->getFollowerModelLevel(), hero->getFollowerGrpID(), hero->getFollowerResID(), true};
   hero->setFollowerID(0), hero->setFollowerModelLevel(0), hero->setFollowerGrpID(0), hero->setFollowerResID(0), hero->setFollowerObjID(0);
   std::fprintf(stderr, "[follower] save: the mod's follower is left out of the save image\n");
@@ -363,6 +366,8 @@ int SetSlotImpl(const std::string& mod, int slot, int row, std::string& why, int
 }
 
 void JoinP2() {
+  const bool restoring = sP2BesideStory;
+  sP2BesideStory = false;
   const int slot = sP2Slot;
   const uint32_t obj = sP2Obj;
   if (slot < 1 || slot > 3) return;
@@ -379,6 +384,7 @@ void JoinP2() {
   peopleReadObject(0, kRes[slot], obj);
   CheckModelHeld(old, "Player 2 joins");
   peopleSetDisp(0, kRes[slot], 1);
+  if (restoring) std::fprintf(stderr, "[player2] normal walk restored after story partner\n");
   Dump("after Player 2 join");
 }
 
@@ -398,7 +404,7 @@ int SetPlayer2(const std::string& mod, int slot, int row, std::string& why, int 
     std::fprintf(stderr, "[script %s] player2_enable: not in a room yet\n", mod.c_str());
     return why = "no_room", 1;
   }
-  if (const int story = StoryFollower(); story != 0 && story != sP2Slot) {
+  if (const int story = StoryFollower(); story == slot || (story && (RoomMask() & (1u << slot)))) {
     std::fprintf(stderr, "[script %s] player2_enable(%d, %d) refused: the story has follower %d now (a mod never takes a slot the story uses)\n", mod.c_str(), slot, row, story);
     return why = "story", 1;
   }
@@ -411,8 +417,9 @@ int SetPlayer2(const std::string& mod, int slot, int row, std::string& why, int 
     if (free == 0) sDefer = false, xd::puppet::Stop();
     sSlot = free;
   }
+  if (sStoryPlace == slot) sStoryPlace = 0;
   sP2Slot = slot, sP2Obj = obj, sP2Row = row, SaveHooksOn();
-  if (xd::player2::Settling()) {
+  if (xd::player2::Settling() || StoryFollower() != 0) {
     sP2Defer = true;
     xd::player2::WantTick();
     std::fprintf(stderr, "[script %s] follower_set: slot %d takes the model of people row %d (0x%08X) a moment after the room is ready (Player 2)\n", mod.c_str(), slot, row, obj);
@@ -840,9 +847,10 @@ void CompanionStart(const std::string& mod, int species) {
 }
 
 void StoryTakes(uint8_t id) {
-  if (id != 0 && sP2Slot != 0) {
+  sStoryPlace = id;
+  if (id != 0 && id == sP2Slot) {
     std::fprintf(stderr, "[follower] the story puts partner %d in; Player 2 (place %d) steps aside\n", id, sP2Slot);
-    sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false;
+    sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false, sP2BesideStory = false;
   }
   if (id == 0 || sSlot == 0) return;
   const bool pokemon = sPokemon > 0 && !Away();
@@ -983,6 +991,12 @@ void ScriptTouch(int32_t group, int32_t id, int show, const GSvec* at) {
   const unsigned bit = 1u << m;
   if (show == 0) {
     sUseMask &= ~bit;
+    return;
+  }
+  if (m == sP2Slot && StoryFollower() != 0) {
+    sUseMask |= bit;
+    if (sP2BesideStory) Release(m, true);
+    sP2BesideStory = false;
     return;
   }
   if ((sUseMask & bit) != 0 || StoryFollower() != 0) return;
@@ -1149,6 +1163,7 @@ void PuppetFrame() {
 }
 
 void RoomReady() {
+  sP2BesideStory = false;
   sReadyFloor = GSfloorGetCurrent();
   if (sReadyFloor != sUseFloor) sUseFloor = sReadyFloor, sUseMask = 0;
   sTrail = Trail{};
@@ -1174,12 +1189,7 @@ void RoomReady() {
 void ApplyPending() {
   if (sP2Defer) {
     sP2Defer = false;
-    if (const int story = StoryFollower(); story != 0) {
-      std::fprintf(stderr, "[follower] Player 2: the story has follower %d now: Player 2 waits\n", story);
-      sP2Slot = 0, sP2Obj = 0, sP2Row = 0;
-    } else {
-      JoinP2();
-    }
+    if (StoryFollower() == 0) JoinP2();
   }
   if (!sDefer) return;
   sDefer = false;
@@ -1226,6 +1236,42 @@ bool PutLookBack(const char* when) {
   return true;
 }
 void PutLookBackAtRoomReady() { PutLookBack(" at once (the room was just made)"); }
+bool StoryOwnsPlace(int slot) {
+  return slot && ((sStoryPlace == slot && slot != sP2Slot && slot != sSlot) ||
+                  (slot == sP2Slot && (RoomMask() & (1u << slot)) && sStoryPlace));
+}
+bool BesideStory(int slot) {
+  return sP2BesideStory && slot == sP2Slot && slot != 0;
+}
+bool SyncStoryPlayer() {
+  if (!sP2Slot || sP2Defer) return false;
+  const int story = StoryFollower();
+  if (!story) {
+    if (sP2BesideStory) {
+      JoinP2();
+      return true;
+    }
+    return false;
+  }
+  const int slot = sP2Slot;
+  if (story == slot || (RoomMask() & (1u << slot)) || !Hero::getHeroPtr()) return false;
+  auto* person = static_cast<PeopleView*>(peopleGet(0, kRes[slot]));
+  if (!person) return false;
+  if (sP2BesideStory && person->unkD && person->objID == sP2Obj && !heroMoveIsMember(slot)) return false;
+  if (heroMoveIsMember(slot)) heroMoveDismissMember(slot);
+  if (person->objID != sP2Obj) {
+    if (person->objID) sOwnModel[slot] = person->objID;
+    const uint32_t old = KeepSharedModel(slot, sP2Obj);
+    peopleReadObject(0, kRes[slot], sP2Obj);
+    CheckModelHeld(old, "Player 2 beside story");
+  }
+  peopleSetDisp(0, kRes[slot], 1);
+  sP2BesideStory = true;
+  std::fprintf(stderr, "[player2] independent place %d beside story partner %d (record %d)\n",
+               slot, story, Hero::getHeroPtr()->getFollowerID());
+  return true;
+}
+
 void Reapply() {
   if (sP2Slot != 0) {
     if (sP2Defer || StoryFollower() != 0) return;
@@ -1255,9 +1301,10 @@ void KeepBeside() {
 void ClearPlayer2(const std::string& mod) {
   if (sP2Slot == 0) return ClearSlot(mod);
   const int had = sP2Slot;
-  sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false;
-  heroSetFollowerWithID(0, 0);
-  Release(had, false);
+  const bool story = StoryFollower() != 0;
+  sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false, sP2BesideStory = false;
+  if (!story) heroSetFollowerWithID(0, 0);
+  if (!(RoomMask() & (1u << had))) Release(had, false);
   if (sSlot != 0 && !sDefer && !(sPokemon > 0 && Away()) && StoryFollower() == 0) Join(sSlot, sObj, sPokemon > 0);
 }
 
@@ -1344,11 +1391,12 @@ Value ApiGet(const std::string& mod, const std::vector<Value>&, std::string&) {
 }
 
 void Reset() {
+  sStoryPlace = 0;
   xd::puppet::Stop(), sPokemon = 0;
   sNormalNext = sTiredNext = 0;
   sTalk = false, sTalkText.clear(), sTalkState = Talk::Idle, sTalkRecall = false, sRecalling = false;
   sSlot = 0, sObj = 0, sMod.clear(), sSaved.taken = false;
-  sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false;
+  sP2Slot = 0, sP2Obj = 0, sP2Row = 0, sP2Defer = false, sP2BesideStory = false;
   sComp = 0, sCompMod.clear(), sCompTrail.clear();
   sMenuAction = 0, sSwapTo = 0;
   PortXD_SaveBegin = nullptr, PortXD_SaveEnd = nullptr;

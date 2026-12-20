@@ -118,7 +118,46 @@ void Time(const fs::path& path, uint16_t* time, uint16_t* date) {
   *date = static_cast<uint16_t>(((year - 1980) << 9) | ((local.tm_mon + 1) << 5) | local.tm_mday);
 }
 
-bool Store(const fs::path& zip, const std::vector<File>& files) {
+static bool StreamFile(std::ofstream& out, const fs::path& path, Entry& e) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) return false;
+  std::vector<Bytef> input(65536), output(65536);
+  z_stream z{};
+  e.method = CompressedAlready(e.name) ? 0 : 8;
+  if (e.method && deflateInit2(&z, Z_BEST_SPEED, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) return false;
+  bool ok = true;
+  while (ok && !in.eof()) {
+    in.read(reinterpret_cast<char*>(input.data()), input.size());
+    const auto count = static_cast<uInt>(in.gcount());
+    if (in.bad() || (in.fail() && !in.eof()) || count >= 0xFFFFFFFFu - e.size) { ok = false; break; }
+    e.size += count;
+    e.crc = static_cast<uint32_t>(crc32(e.crc, input.data(), count));
+    if (!e.method) {
+      out.write(reinterpret_cast<char*>(input.data()), count);
+      e.packed = e.size;
+      ok = out.good();
+      continue;
+    }
+    z.next_in = input.data();
+    z.avail_in = count;
+    do {
+      z.next_out = output.data();
+      z.avail_out = static_cast<uInt>(output.size());
+      const int result = deflate(&z, in.eof() ? Z_FINISH : Z_NO_FLUSH);
+      if (result != Z_OK && result != Z_STREAM_END) { ok = false; break; }
+      const auto n = static_cast<uint32_t>(output.size() - z.avail_out);
+      if (n >= 0xFFFFFFFFu - e.packed) { ok = false; break; }
+      out.write(reinterpret_cast<char*>(output.data()), n);
+      e.packed += n;
+      if (!out) { ok = false; break; }
+      if (result == Z_STREAM_END) break;
+    } while (z.avail_in || in.eof());
+  }
+  if (e.method) deflateEnd(&z);
+  return ok;
+}
+
+static bool StoreImpl(const fs::path& zip, const std::vector<File>& files, const std::vector<fs::path>* paths) {
   std::error_code ec;
   std::ofstream out(zip, std::ios::binary | std::ios::trunc);
   if (!out) {
@@ -149,8 +188,18 @@ bool Store(const fs::path& zip, const std::vector<File>& files) {
     Common(header, e);
     header += e.name;
     out.write(header.data(), static_cast<std::streamsize>(header.size()));
-    out.write(body.data(), static_cast<std::streamsize>(body.size()));
-    offset += header.size() + body.size();
+    if (paths && f.data.empty()) {
+      if (!StreamFile(out, (*paths)[entries.size()], e)) { ok = false; break; }
+      const auto end = out.tellp();
+      out.seekp(static_cast<std::streamoff>(offset + 4));
+      std::string fields;
+      Common(fields, e);
+      out.write(fields.data(), static_cast<std::streamsize>(fields.size()));
+      out.seekp(end);
+    } else {
+      out.write(body.data(), static_cast<std::streamsize>(body.size()));
+    }
+    offset += header.size() + e.packed;
     entries.push_back(std::move(e));
   }
   if (ok && offset < 0xFFFFFFFFull) {
@@ -188,6 +237,10 @@ bool Store(const fs::path& zip, const std::vector<File>& files) {
   return true;
 }
 
+bool Store(const fs::path& zip, const std::vector<File>& files) {
+  return StoreImpl(zip, files, nullptr);
+}
+
 }
 
 extern "C" bool PortZip_StoreFolder(const wchar_t* folder, const wchar_t* zipPath) {
@@ -204,16 +257,18 @@ extern "C" bool PortZip_StoreFolder(const wchar_t* folder, const wchar_t* zipPat
   std::sort(paths.begin(), paths.end());
   std::vector<port_zip::File> files;
   for (const fs::path& path : paths) {
-    std::ifstream in(path, std::ios::binary);
     port_zip::File f;
-    f.data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    if (!in.good() && !in.eof()) {
-      return false;
+    const auto size = fs::file_size(path, ec);
+    if (ec) return false;
+    if (size && size < 256 * 1024) {
+      std::ifstream in(path, std::ios::binary);
+      f.data.resize(static_cast<size_t>(size));
+      if (!in.read(f.data.data(), static_cast<std::streamsize>(size))) return false;
     }
     const std::u8string u8 = path.filename().u8string();
     f.name.assign(reinterpret_cast<const char*>(u8.data()), u8.size());
     port_zip::Time(path, &f.time, &f.date);
     files.push_back(std::move(f));
   }
-  return port_zip::Store(fs::path(zipPath), files);
+  return port_zip::StoreImpl(fs::path(zipPath), files, &paths);
 }

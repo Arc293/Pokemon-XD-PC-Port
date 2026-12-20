@@ -206,6 +206,48 @@ int main(int argc, char** argv) {
   const EntryReader read = disc_reader(disc);
 
   {
+    DataCatalog c = catalog;
+    DataTable& t = c.tables.front();
+    t.levelMoves = true;
+    t.fields.clear();
+    t.count = 1;
+    t.entrySize = 80;
+    t.places.resize(1);
+    t.places.front().offset = 0;
+    t.fields.push_back({"waza.level", 1, 0, 20, 4});
+    t.fields.push_back({"waza.dataId", 2, 2, 20, 4});
+    t.fields.back().values = "colour";
+    EntryReader bytes = [](const auto&, const auto&, std::vector<uint8_t>& b) {
+      b.assign(80, 0);
+      b[0] = 3;
+      b[3] = 1;
+      return true;
+    };
+    auto file = [](std::string id, std::string fields) {
+      return DataModFile{id, id, "data/test.json", "{\"things\":{\"#0\":{" + fields + "}}}"};
+    };
+    auto full = [](int count) {
+      std::string s = "\"level_up_moves\":[";
+      for (int i = 0; i < count; ++i) s += (i ? ",[5,2]" : "[4,1]");
+      return s + "]";
+    };
+    std::vector<Message> m;
+    const auto add = file("second", R"("level_up_moves_add":[[26,"Blue"]])");
+    const auto base = ApplyDataMods(c, {add}, bytes, m);
+    check(!base.entries.empty() && base.entries.begin()->second[4] == 26, "append to game moves");
+    const auto r = ApplyDataMods(c, {file("first", full(63)), add}, bytes, m);
+    check(r.levelMoveTails.count(0) && r.levelMoveTails.at(0).size() == 44 &&
+          r.levelMoveTails.at(0).back().first == 26 && r.levelMoveTails.at(0).back().second == 1, "append by name up to 64");
+    const auto cleared = ApplyDataMods(c, {file("first", full(30)), file("next", full(0))}, bytes, m);
+    check(cleared.levelMoveTails.empty() && !cleared.entries.empty() && cleared.entries.begin()->second[0] == 0, "replace clears prefix and overflow");
+    check(ApplyDataMods(c, {file("first", full(64)), add}, bytes, m).rejectedMod == "second", "reject 65th move");
+    for (std::string bad : {"[0,1]", "[101,1]", "[1.5,2]", "[1,0]", "[1,true]", "[1,\"Missing\"]", "[5]"}) {
+      const auto invalid = file("invalid", "\"level_up_moves\":[" + bad + "]");
+      check(ApplyDataMods(c, {invalid}, bytes, m).rejectedMod == "invalid", "reject malformed move");
+    }
+  }
+
+  {
     std::vector<Message> m;
     const DataApplyResult r = ApplyDataMods(catalog, {}, read, m);
     check(r.entries.empty() && r.changes.empty() && m.empty(), "no data files: nothing changed, nothing said");

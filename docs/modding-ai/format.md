@@ -191,6 +191,16 @@ Message text (`"text": {"#N": "words"}`, `xd_data_mods <disc> --text <from> [to]
 Problems (unknown table, entry, field or name, a value that does not fit, a broken file) are reported at start-up and
 skipped. The rest applies. Setting a field to the disc's own value changes nothing.
 
+### Level-up moves
+
+In a `pokemon` or `add.pokemon` row, `"level_up_moves": [[1, "Tackle"], [5, 45]]` replaces the entire list.
+An empty replacement clears it. `"level_up_moves_add": [[26, "Surf"]]` appends in file order to the current list
+(disc, then rule set, then earlier mods). Levels are integers 1–100. Use a valid nonzero game move ID or a move
+name, including added rows. Limit 64 pairs per species after appending. Invalid lists disable the mod for that load.
+The raw `waza.level` and `waza.dataId` arrays expose only the first 20 slots. Use the paired fields for long lists.
+Inspect the disc plus enabled data mods with `xd_data_mods <disc> --show pokemon Eevee [mods-folder [mods.ini]]`.
+The tool doesn't select a playthrough's rule set.
+
 ## Finding names (do not use a stale copy)
 
 These are command-line programs built with the port (not in the player download). `<disc>` is the player's disc image:

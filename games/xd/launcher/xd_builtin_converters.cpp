@@ -243,9 +243,10 @@ int Run(const std::string& name, const std::vector<std::string>& arguments, cons
   std::vector<std::string> args = arguments;
   std::vector<int> openFds;
   for (size_t i = 0; i + 1 < args.size(); i++) {
-    if (args[i].compare(0, 2, "--") == 0 && args[i + 1].compare(0, 10, "content://") == 0) {
+    const std::string uri = ConverterDocument(args[i], args[i + 1]);
+    if (!uri.empty()) {
       int fd = -1;
-      const std::string real = PortAndroid_ResolveContent(args[i + 1], fd);
+      const std::string real = PortAndroid_ResolveContent(uri, fd);
       if (real.empty()) {
         for (int held : openFds) PortAndroid_CloseResolved(held);
         {
@@ -259,9 +260,9 @@ int Run(const std::string& name, const std::vector<std::string>& arguments, cons
       }
       {
         std::lock_guard<std::mutex> g(sResolvedLock);
-        sResolvedFrom[real] = args[i + 1];
+        sResolvedFrom[real] = uri;
       }
-      args[i + 1] = real;
+      args[i + 1].replace(args[i + 1].size() - uri.size(), uri.size(), real);
       openFds.push_back(fd);
     }
   }

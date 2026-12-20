@@ -3,6 +3,7 @@
 #include <controls.h>
 #include "button_label.h"
 #include "xd_shiny.h"
+#include "xd_hidden_ability.h"
 #include "xd_mod_mail.h"
 #include "i18n.h"
 #include "xd_added_rows.h"
@@ -12,6 +13,7 @@
 #include "xd_mod_battle.h"
 #include "xd_pokedex.h"
 #include "xd_scripts.h"
+#include "levelup_moves.h"
 #include "online_battle.h"
 #include "script_teams.h"
 #include "xd_rental_box.h"
@@ -125,6 +127,16 @@ uint32_t pokemon_GetCatchTrainerRnd(void* pokemon);
 void pokemonBiosSetRnd(void* pokemon, uint32_t rnd);
 int32_t GSfloorGetCurrent(void);
 extern uint32_t* fight_encount_data_number;
+extern uint32_t* deckdata_virtual_number;
+extern uint32_t* tutorialdata_number;
+extern uint16_t* tutorialdata;
+uint8_t fightIsFight(void);
+uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
+void* fightEncountDataBiosGetPtr(uint16_t);
+uint16_t fightEncountDataBiosGetDiskId(void*);
+void fightEncountDataBiosSetDiskId(void*, uint16_t);
+uint16_t fightEncountDataBiosGetFightFloorDataId(void*);
+void fightEncountDataBiosSetFightFloorDataId(void*, uint16_t);
 extern void (*PortXD_OnFloorReady)(uint32_t floorID, int32_t mode);
 extern void (*PortXD_OnBattleStart)(uint32_t battleID);
 extern void (*PortXD_OnBattleEnd)(uint32_t battleID, uint32_t result, int32_t lost);
@@ -241,7 +253,8 @@ struct LastBattle {
   int won = 0;
 } sLastBattle;
 struct PendingRoom { uint32_t floor = 0, entrancePlusOne = 0; } sPendingRoom;
-uint32_t sPendingBattle = 0;
+constexpr uint16_t kTutorialBattle = 13;
+struct PendingBattle { uint32_t id = 0; uint16_t lesson = 0; } sPendingBattle;
 int sItemCode = 0, sItemConsume = 0;
 
 engine::script::Value Battler(void* fop) {
@@ -579,6 +592,7 @@ Value ApiSpeciesInfo(const std::string&, const std::vector<Value>& args, std::st
     abilities.Add(Value::Int(static_cast<int64_t>(pokemonDB_GetTokuseiDataId(n, i) & 0xFF)));
   }
   v.Set("types", types).Set("abilities", abilities);
+  v.Set("hidden_ability", static_cast<int64_t>(xd::hidden::SlotsEnabled() ? xd::hidden::OfRow(n) : 0));
   Value eggs = Value::List();
   if (void* data = pokemonDataBiosGetPtr(n)) {
     for (uint16_t i = 0; i < 8 && !StandInEggMoves(data); i++) {
@@ -636,7 +650,7 @@ Value ApiLearnset(const std::string&, const std::vector<Value>& args, std::strin
   if (pokemon_data_number == nullptr || args[0].integer < 1 || args[0].integer >= static_cast<int64_t>(*pokemon_data_number)) return Value();
   Value out = Value::Table(), levels = Value::List(), machines = Value::List(), eggs = Value::List();
   if (void* data = pokemonDataBiosGetPtr(static_cast<uint16_t>(args[0].integer))) {
-    for (uint16_t i = 0; i < 20; i++) {
+    for (uint16_t i = 0; i < PortXD_LevelSlots(data); i++) {
       const uint16_t m = pokemonDataBiosGetGetWazaDataId(data, i);
       if (m == 0) continue;
       Value e = Value::Table();
@@ -757,7 +771,7 @@ Value ApiWildBattle(const std::string& mod, const std::vector<Value>& args, std:
                  static_cast<long long>(args[1].integer), static_cast<long long>(args[2].integer));
     return Value::Bool(false);
   }
-  sPendingBattle = row;
+  sPendingBattle = {row};
   std::fprintf(stderr, "[script %s] wild_battle(%lld, %lld, %lld): queued as battle row %u\n", mod.c_str(), static_cast<long long>(args[0].integer), static_cast<long long>(args[1].integer),
                static_cast<long long>(args[2].integer), row);
   return Value::Bool(true);
@@ -1030,14 +1044,14 @@ Value ApiSafariBattle(const std::string& mod, const std::vector<Value>& args, st
   if (const Value* sh = Field(t, "shiny"); sh != nullptr && sh->kind != Value::Kind::Nil)
     PortXD_WildArmShiny((sh->kind == Value::Kind::Bool && sh->boolean) || (sh->kind == Value::Kind::Int && sh->integer != 0) ? 1 : 0);
   xd::safari::Arm(static_cast<int>(balls->integer), catchPercent);
-  sPendingBattle = row;
+  sPendingBattle = {row};
   std::fprintf(stderr, "[script %s] safari_battle: species %lld level %lld, %lld balls, catch %d%%, battle row %u\n", mod.c_str(), static_cast<long long>(sp->integer),
                static_cast<long long>(lv->integer), static_cast<long long>(balls->integer), catchPercent, row);
   return Value::Bool(true);
 }
 
 Value ApiFieldPokemon(const std::string&, const std::vector<Value>& args, std::string& error) {
-  const char* use = "field_pokemon{slot = 1, species = SPECIES.EEVEE, x = 0, z = 0 [, y = 0, angle = 90, moving = true, running = false, speed = 45, height = 16, shiny = false]}";
+  const char* use = "field_pokemon{slot = 1, species = SPECIES.EEVEE, x = 0, z = 0 [, x64 = 0, z64 = 0, y = 0, y64 = 0, angle = 90, moving = true, running = false, speed = 45, height = 16, shiny = false]}";
   if (args.size() != 1 || args[0].kind != Value::Kind::Table) { error = use; return Value(); }
   const Value& t = args[0];
   const auto num = [&](const char* name, int64_t dflt, bool& ok) -> int64_t {
@@ -1056,12 +1070,23 @@ Value ApiFieldPokemon(const std::string&, const std::vector<Value>& args, std::s
   };
   const bool moving = flag("moving"), running = flag("running"), shiny = flag("shiny");
   const float speed = static_cast<float>(num("speed", 0, ok)) / 100.f;
+  const auto horizontal = [&](const char* name, int64_t whole) {
+    const Value* v = Field(t, name);
+    if (!v || v->kind == Value::Kind::Nil) return static_cast<float>(whole);
+    if (v->kind != Value::Kind::Int) { ok = false; return 0.f; }
+    return static_cast<float>(v->integer) / 64.f;
+  };
+  const float targetX = horizontal("x64", x), targetZ = horizontal("z64", z);
   if (!ok) { error = use; return Value(); }
-  if (y == INT64_MIN) {
+  const Value* y64 = Field(t, "y64");
+  const bool precise = y64 && y64->kind != Value::Kind::Nil;
+  if (precise && y64->kind != Value::Kind::Int) { error = use; return Value(); }
+  if (!precise && y == INT64_MIN) {
     float p[3] = {0, 0, 0};
     y = HeroPosition(p) ? static_cast<int64_t>(std::lround(p[1])) : 0;
   }
-  return Value::Int(xd::fieldmon::Show(static_cast<int>(slot), static_cast<int>(species), static_cast<float>(x), static_cast<float>(y), static_cast<float>(z),
+  return Value::Int(xd::fieldmon::Show(static_cast<int>(slot), static_cast<int>(species), targetX,
+                                       precise ? static_cast<float>(y64->integer) / 64.f : static_cast<float>(y), targetZ,
                                        static_cast<float>(angle), moving || running, static_cast<float>(height), shiny, running, speed));
 }
 
@@ -1203,6 +1228,31 @@ Value ApiRandomInt(const std::string& mod, const std::vector<Value>& args, std::
   return Value::Int(lo + static_cast<int64_t>(x % static_cast<uint64_t>(hi - lo + 1)));
 }
 
+Value ApiStartTutorial(const std::string& mod, const std::vector<Value>& args, std::string& error) {
+  if (args.size() != 1 || (args[0].kind != Value::Kind::String && args[0].kind != Value::Kind::Int)) {
+    error = "start_tutorial(lesson): a deckdata_virtual row number or added lesson name";
+    return Value();
+  }
+  if (!xd::scriptext::InStoryThread() || fightIsFight() || sPendingBattle.id || !tutorialdata || !tutorialdata_number ||
+      !deckdata_virtual_number || !fight_encount_data_number || *fight_encount_data_number <= kTutorialBattle)
+    return Value::Bool(false);
+  int64_t id = 0;
+  if (args[0].kind == Value::Kind::String) {
+    const auto* row = OwnRow(mod, "deckdata_virtual", args[0].text);
+    if (!row) return Value::Bool(false);
+    id = row->id;
+  } else {
+    id = args[0].integer;
+  }
+  if (id <= 0 || id >= *deckdata_virtual_number || id > 255) return Value::Bool(false);
+  for (uint32_t i = 0; i < *tutorialdata_number; ++i) {
+    if (tutorialdata[i] != id) continue;
+    sPendingBattle = {kTutorialBattle, static_cast<uint16_t>(id)};
+    return Value::Bool(true);
+  }
+  return Value::Bool(false);
+}
+
 Value ApiStartBattle(const std::string& mod, const std::vector<Value>& args, std::string& error) {
   if (args.size() != 1) { error = "start_battle(battle): a battle number or the name of one of this mod's battles"; return Value(); }
   uint32_t id = 0;
@@ -1220,7 +1270,7 @@ Value ApiStartBattle(const std::string& mod, const std::vector<Value>& args, std
     std::fprintf(stderr, "[script %s] start_battle(%u): there is no such battle row\n", mod.c_str(), id);
     return Value::Bool(false);
   }
-  sPendingBattle = id;
+  sPendingBattle = {id};
   return Value::Bool(true);
 }
 
@@ -1532,7 +1582,7 @@ void Install(const engine::mods::LoadResult& result) {
   sLoadProblems.clear();
   sNames = engine::script::Names();
   sActiveText.clear();
-  sPendingBattle = 0, sLastBattle = LastBattle{}, sPendingRoom = PendingRoom{};
+  sPendingBattle = {}, sLastBattle = LastBattle{}, sPendingRoom = PendingRoom{};
   PortXD_OnFloorReady = nullptr, PortXD_OnBattleStart = nullptr, PortXD_OnBattleEnd = nullptr, PortXD_FieldItemUseFunc = nullptr, PortXD_OnHeroStep = nullptr;
   PortXD_ScriptOnFlag = nullptr, PortXD_ScriptOnMoney = nullptr, PortXD_ScriptOnCaught = nullptr, PortXD_ScriptOnMenu = nullptr;
   PortXD_FieldItemUseFunc = PortXD_HiddenItemUse;
@@ -1606,6 +1656,8 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("safari_battle", ApiSafariBattle);
   sHost->SetApi("safari_result", ApiSafariResult);
   sHost->SetApi("field_pokemon", ApiFieldPokemon);
+  sHost->SetApi("field_pokemon_y64", [](const std::string&, const std::vector<Value>&, std::string&) { return Value::Bool(true); });
+  sHost->SetApi("field_pokemon_xz64", [](const std::string&, const std::vector<Value>&, std::string&) { return Value::Bool(true); });
   sHost->SetApi("field_pokemon_sleep", ApiFieldPokemonSleep);
   sHost->SetApi("field_pokemon_hide", ApiFieldPokemonHide);
   sHost->SetApi("field_walk", ApiFieldWalk);
@@ -1628,6 +1680,7 @@ void Install(const engine::mods::LoadResult& result) {
   sHost->SetApi("rental_update", ApiRentalUpdate);
   sHost->SetApi("random_int", ApiRandomInt);
   sHost->SetApi("start_battle", ApiStartBattle);
+  sHost->SetApi("start_tutorial", ApiStartTutorial);
   sHost->SetApi("enter_room", ApiEnterRoom);
   sHost->SetApi("battle_id", ApiBattleId);
   sHost->SetApi("battle_result", ApiBattleResult);
@@ -1715,10 +1768,24 @@ int32_t PortXD_ScriptLuaCall(const char* name, int32_t a, int32_t b, int32_t c, 
   return 1;
 }
 
-uint32_t PortXD_TakePendingBattle(void) {
-  const uint32_t id = sPendingBattle;
-  sPendingBattle = 0;
-  return id;
+void PortXD_RunPendingBattle(void) {
+  const PendingBattle next = sPendingBattle;
+  sPendingBattle = {};
+  if (!next.id || fightIsFight()) return;
+  if (!next.lesson) {
+    scriptEncount(static_cast<uint16_t>(next.id), 1, 0);
+    return;
+  }
+  void* data = fightEncountDataBiosGetPtr(kTutorialBattle);
+  if (!data) return;
+  const uint16_t disk = fightEncountDataBiosGetDiskId(data);
+  const uint16_t floor = fightEncountDataBiosGetFightFloorDataId(data);
+  fightEncountDataBiosSetDiskId(data, next.lesson);
+  std::fprintf(stderr, "[script] starting Battle Sim lesson %u\n", next.lesson);
+  scriptEncount(kTutorialBattle, 1, 0);
+  fightEncountDataBiosSetDiskId(data, disk);
+  fightEncountDataBiosSetFightFloorDataId(data, floor);
+  std::fprintf(stderr, "[script] returned from Battle Sim lesson %u\n", next.lesson);
 }
 
 int32_t PortXD_TakePendingRoom(int32_t* floor, int32_t* entrance) {

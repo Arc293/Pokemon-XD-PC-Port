@@ -41,9 +41,8 @@ u8 fightIsFight(void);
 void PortXD_ScriptRunPending(void);
 s32 menuScriptTutorial(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
-u32 PortXD_TakePendingBattle(void);
+void PortXD_RunPendingBattle(void);
 void PortXD_StorySetFollowerWithID(u8 id, u8 variant);
-u32 scriptEncount(u16 id, u8 fade, s32 noFade);
 FightEncountData* fightEncountDataBiosGetPtr(u16 id);
 u32 fightEncountDataBiosGetFightName(FightEncountData* data);
 u32 fightEncountDataBiosGetFightKind(FightEncountData* data);
@@ -106,6 +105,10 @@ void pokemon_SetHp(void* p, u16 v);
 void* itemDataBiosGetItemEffectParam(void* item);
 void* itemParamGetPtr(void* effect);
 u8 itemParamGetLevelUpFlag(u8* p);
+u32 pokemonGetLevelToExp(void*, u8);
+void pokemonBiosSetExp(void*, u32);
+u8 pokemonGetOboeWazaDataBanme(void*, u8);
+u16 pokemonGetOboeWazaDataId(void*, u8, u8*);
 void* pcboxGetPokemonBoxName(void* pcbox, s8 box);
 s32 pcboxAddPokemon(void* pcbox, void* pokemon, s8 box);
 void pcboxDebugPokemonSetupFull(void);
@@ -494,9 +497,7 @@ void Perform(const std::string& action) {
     const bool called = PortXD_ScriptLuaCall(w[1].c_str(), static_cast<s32>(Num(w, 2, 0)), static_cast<s32>(Num(w, 3, 0)), static_cast<s32>(Num(w, 4, 0)), &out) != 0;
     std::fprintf(stderr, "[devmenu] lua %s: %s, answer %d\n", w[1].c_str(), called ? "called" : "no such function (or no script mods)", out);
     PortXD_ScriptRunPending();
-    if (const u32 battle = PortXD_TakePendingBattle()) {
-      if (fightIsFight() == 0) scriptEncount(static_cast<u16>(battle), 1, 0);
-    }
+    PortXD_RunPendingBattle();
     sStatus = "lua " + w[1];
   } else if (k == "kit") {
     dbgMenuDbgPokemonGet();
@@ -675,7 +676,7 @@ void Perform(const std::string& action) {
     const engine::pokedex::Species* dex = xd::pokedex::Find(static_cast<uint16_t>(species));
     int agree = 0, differ = 0, able = 0;
     const auto* tutors = static_cast<const uint8_t*>(wazaoshie_data);
-    for (s32 row = 0; tutors != nullptr && wazaoshie_data_number != nullptr && row < static_cast<s32>(*wazaoshie_data_number) && row < 12; row++) {
+    for (s32 row = 0; tutors != nullptr && wazaoshie_data_number != nullptr && row < static_cast<s32>(*wazaoshie_data_number); row++) {
       uint16_t move = 0;
       std::memcpy(&move, tutors + row * 12, sizeof move);
       const s32 mark = PortXD_TeachWazaIndex(move);
@@ -689,7 +690,7 @@ void Perform(const std::string& action) {
       static const u16 kOldDexMark[12] = {3, 5, 2, 7, 6, 4, 8, 0, 11, 9, 1, 10};
       const s32 oldMark = scriptPokemonTeachWazaIndex(move);
       const bool oldTutor = oldMark >= 0 && pokemonDB_GetTeachWaza(static_cast<u16>(species), static_cast<u16>(oldMark)) != 0;
-      const bool oldDex = pokemonDB_GetTeachWaza(static_cast<u16>(species), kOldDexMark[row]) != 0;
+      const bool oldDex = row < 12 && pokemonDB_GetTeachWaza(static_cast<u16>(species), kOldDexMark[row]) != 0;
       std::fprintf(stderr, "[devmenu] tutorcheck species %ld row %d move %u mark %d: tutor %s, Pokedex %s (before: mark %d, tutor %s, Pokedex %s)\n",
                    species, static_cast<int>(row), move, static_cast<int>(mark), tutor ? "ABLE" : "NOT ABLE", listed ? "lists it" : "doesn't list it",
                    static_cast<int>(oldMark), oldTutor ? "ABLE" : "NOT ABLE", oldDex ? "listed it" : "didn't list it");
@@ -804,6 +805,20 @@ void Perform(const std::string& action) {
     }
     heroItemAddItemDataId(nullptr, id, static_cast<u32>(count), static_cast<u32>(-1));
     sStatus = "give_item: " + std::to_string(count) + " x item " + std::to_string(id);
+  } else if (k == "leveloffer") {
+    const long slot = Num(w, 1);
+    void* p = slot >= 1 && slot <= 6 ? reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<u16>(slot - 1))) : nullptr;
+    if (!p || !pokemonBiosGetPokemonDataId(p) || pokemonIsDarkPokemon(p) || pokemonBiosGetLevel(p) >= 100) {
+      sStatus = "leveloffer: choose a non-Shadow party member below level 100";
+      return;
+    }
+    const u8 level = pokemonBiosGetLevel(p) + 1;
+    pokemonBiosSetExp(p, pokemonGetLevelToExp(p, level));
+    pokemonResetBasisStatus(p);
+    u8 cursor = pokemonGetOboeWazaDataBanme(p, level);
+    const u16 move = pokemonGetOboeWazaDataId(p, level, &cursor);
+    sStatus = "leveloffer: slot " + std::to_string(slot) + " level " + std::to_string(pokemonBiosGetLevel(p)) +
+              " move " + std::to_string(move) + " index " + std::to_string(cursor);
   } else if (k == "candy") {
     const long count = std::clamp(Num(w, 1, 99), 1L, 999L);
     u16 candy = 0;

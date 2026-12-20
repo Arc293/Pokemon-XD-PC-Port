@@ -153,7 +153,7 @@ public:
     }
   }
 
-  void Run() {
+  void Run(const std::set<std::string>& rejected) {
     FindMods();
     ModList list = ReadList();
     CollectExtraLayers();
@@ -161,6 +161,7 @@ public:
       if (const FoundMod* f = Find(listed)) mScriptsOff.insert(f->manifest.id);
     }
     std::vector<const FoundMod*> on = ChooseMods(list);
+    std::erase_if(on, [&](const FoundMod* mod) { return rejected.count(mod->manifest.id) != 0; });
     for (const FoundMod* mod : on) {
       mResult.active.push_back(mod->manifest);
       mResult.modFolders.emplace_back(mod->manifest.id, mod->folder);
@@ -169,6 +170,7 @@ public:
       if (!mod->texturePack) CollectFiles(*mod);
     }
     ApplyData(on);
+    if (!rejectedMod.empty()) return;
     Build();
     FinishRows(on);
     for (const auto& [layerName, count] : mBigCount) {
@@ -181,6 +183,9 @@ public:
     }
   }
 
+private:
+public:
+  std::string rejectedMod;
 private:
   const LoadOptions& mOpt;
   LoadResult& mResult;
@@ -772,6 +777,9 @@ private:
       if (files.empty()) return;
     }
     DataApplyResult applied = ApplyDataMods(*catalog, files, reader, mResult.messages);
+    rejectedMod = applied.rejectedMod;
+    if (!rejectedMod.empty()) return;
+    mResult.levelMoveTails = std::move(applied.levelMoveTails);
     mResult.catalog = catalog;
     std::map<std::pair<std::string, std::string>, std::set<std::string>> fromMods;
     std::set<std::string> tables;
@@ -1607,7 +1615,16 @@ std::vector<std::string> AddedRooms(const ModFolder& mod) {
 
 LoadResult Load(const LoadOptions& options) {
   LoadResult result;
-  Loader(options, result).Run();
+  std::set<std::string> rejected;
+  for (;;) {
+    Loader loader(options, result);
+    loader.Run(rejected);
+    if (loader.rejectedMod.empty() || !rejected.insert(loader.rejectedMod).second) break;
+    auto messages = std::move(result.messages);
+    result = LoadResult{};
+    for (auto& message : messages)
+      if (message.level == Message::Level::Problem) result.messages.push_back(std::move(message));
+  }
   return result;
 }
 

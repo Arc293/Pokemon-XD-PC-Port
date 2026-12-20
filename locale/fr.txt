@@ -7248,8 +7248,8 @@
 = Level caps
 > Niveaux maximum
 
-= Your Pokemon can't grow past the level of the next story boss's strongest Pokemon: at the cap they gain no experience, and Rare Candy has no effect. The cap rises when the boss is beaten.
-> Vos Pokémon ne peuvent pas dépasser le niveau du Pokémon le plus fort du prochain boss de l'histoire: au niveau maximum, ils ne gagnent plus d'expérience et le Super Bonbon n'a aucun effet. Le niveau maximum monte quand le boss est battu.
+= Your Pokemon stop gaining experience at the level of the next story boss's strongest Pokemon. Rare Candies can raise them above the cap. The cap rises when you beat the boss.
+> Vos Pokémon ne gagnent plus d’expérience à partir du niveau du Pokémon le plus fort du prochain boss de l’histoire. Les Super Bonbons permettent de dépasser cette limite. La limite augmente après la victoire contre le boss.
 
 = Level cap: lone bosses let go
 > Niveau max : boss solo exclus

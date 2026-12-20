@@ -524,6 +524,16 @@ uint8_t PortXD_XgAddKoukaAvg(uint16_t waza) {
   return chance;
 }
 
+uint8_t PortXD_OhkoAccuracy(uint16_t waza) {
+  if (Gen4On()) {
+    for (int side : {0x11, 0x12}) {
+      void* mon = fightTargetGetPtrAsNowFightType(side, 0);
+      if (mon && fightOutPokemonGetTokuseiDataId(mon) == kNoGuard) return 255;
+    }
+  }
+  return wazaDB_GetAvg(waza);
+}
+
 uint8_t PortXD_Gen4GetAvg(uint16_t waza) {
   uint8_t avg = wazaDB_GetAvg(waza);
   avg = xd::modbattle::Accuracy(waza, avg);
@@ -564,6 +574,21 @@ uint16_t PortXD_HeldHitChance(void* attacker, void* defender, uint16_t hit) {
     return static_cast<uint16_t>(hit * 6 / 5);
   return hit;
 }
+
+static uint8_t XItemStages(uint8_t stages) {
+  return stages == 1 && Gen4On() && xd::rulegen::AtLeast(7) ? 2 : stages;
+}
+
+uint8_t PortXD_RealAttackUp(uint8_t* param);
+uint8_t itemParamGetAttackUp(uint8_t* param) { return XItemStages(PortXD_RealAttackUp(param)); }
+uint8_t PortXD_RealDefenceUp(uint8_t* param);
+uint8_t itemParamGetDefenceUp(uint8_t* param) { return XItemStages(PortXD_RealDefenceUp(param)); }
+uint8_t PortXD_RealQuickUp(uint8_t* param);
+uint8_t itemParamGetQuickUp(uint8_t* param) { return XItemStages(PortXD_RealQuickUp(param)); }
+uint8_t PortXD_RealHitUp(uint8_t* param);
+uint8_t itemParamGetHitUp(uint8_t* param) { return XItemStages(PortXD_RealHitUp(param)); }
+uint8_t PortXD_RealSpAttackUp(uint8_t* param);
+uint8_t itemParamGetSpAttackUp(uint8_t* param) { return XItemStages(PortXD_RealSpAttackUp(param)); }
 
 uint8_t PortXD_HeldSpikesType(void* holder, uint32_t type) {
   return BalloonAirborne(holder) ? 1 : fightOutPokemonIsZokuseiDataId(holder, static_cast<uint16_t>(type));

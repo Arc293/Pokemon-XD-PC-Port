@@ -337,6 +337,16 @@ void test_ports_and_presets() {
   std::array<ControllerChoice, 4> choices = {DefaultChoice(0), DefaultChoice(1), DefaultChoice(2), DefaultChoice(3)};
   check(AssignControllers(choices, pads) == std::array<int, 4>{0, -1, -1, -1},
         "defaults: controller 1 gets the first one, 2-4 none (Aurora's defaults)");
+  {
+    const ConnectedPad pair{"030000007e0500000820000000000000", "Joy-Con (L/R)"};
+    auto ports = choices;
+    ports[0] = ports[1] = ControllerChoice::Pin(pair.guid, 0, pair.name);
+    check(AssignControllers(ports, {pair}) == std::array<int, 4>{0, -1, -1, -1}, "one Joy-Con pair pinned twice");
+    ports[0] = DefaultChoice(1);
+    check(AssignControllers(ports, {pair}) == std::array<int, 4>{-1, 0, -1, -1}, "keyboard P1 and a Joy-Con pair on P2");
+    ports[0] = ControllerChoice::Pin(pair.guid, 1, pair.name);
+    check(AssignControllers(ports, {pair, pair}) == std::array<int, 4>{1, 0, -1, -1}, "two distinct Joy-Con pairs");
+  }
   choices[0] = ControllerChoice::Pin(xbox, 0, "Xbox");
   choices[1] = ControllerChoice::Auto();
   choices[2] = ControllerChoice::Pin(adapter, 1, "");

@@ -75,7 +75,13 @@ int SetFieldText(std::string& text, const std::string& move, const std::string& 
             q++;
             while (q < text.size() && IsSpace(text[q])) q++;
             size_t r = q;
-            while (r < text.size() && text[r] != ',' && text[r] != '}' && !IsSpace(text[r])) r++;
+            if (q < text.size() && text[q] == '"') {
+              const auto end = StringEnd(text, q);
+              if (end == std::string::npos) return 0;
+              r = end + 1;
+            } else {
+              while (r < text.size() && text[r] != ',' && text[r] != '}' && !IsSpace(text[r])) r++;
+            }
             valueAt = q;
             valueEnd = r;
           }
@@ -113,6 +119,9 @@ int SetField(std::string& text, const std::string& move, const std::string& fiel
 int PatchPackAnimations(std::string& text) {
   static const char* const kCharm[] = {"Play Nice", "Baby-Doll Eyes", "Tearful Look", "Confide"};
   int changed = 0;
+  for (const char* old : {"\"Magical Leaf\"", "\"Razor Leaf\""})
+    changed += SetFieldText(text, "Fairy Wind", "animation", "\"Silver Wind\"", old);
+  changed += SetFieldText(text, "Moonblast", "animation", "\"Mist Ball\"", "\"Magical Leaf\"");
   for (const char* m : kCharm) changed += SetFieldText(text, m, "animation", "\"Charm\"", "\"Screech\"");
   return changed;
 }

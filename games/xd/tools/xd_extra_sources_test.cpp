@@ -1,4 +1,5 @@
 #include "../launcher/xd_extra_sources.h"
+#include "../launcher/xd_builtin_converters.h"
 #include "../launcher/xd_n3ds_dump.h"
 #include "../src/xd_battle_models.h"
 #include "../src/xd_settings.h"
@@ -70,6 +71,12 @@ int main() {
   check(pbr.converterFolder == "pbr_models" && pbr.converterStem == "pbr_models", "converter: <game folder>\\pbr_models\\pbr_models");
 
   check(pbr.needsPlainGameDisc, "Battle Revolution: needs the plain XD disc (an XG disc is refused as {game_disc})");
+  const std::string uri = "content://provider/document/Pok%C3%A9mon%20Colosseum.ciso?key=a=b";
+  check(xd::ConverterDocument("--disc", uri) == uri, "Android direct disc");
+  check(xd::ConverterDocument("--disc2", "colosseum=" + uri) == uri, "Android More Player Models named disc");
+  check(xd::ConverterDocument("--disc2", "colosseum=/games/colo.iso").empty() &&
+        xd::ConverterDocument("--disc2", "=" + uri).empty() &&
+        xd::ConverterDocument("--out", "other=" + uri).empty(), "leave paths and unrelated values alone");
   const auto& colo = sources[1];
   check(colo.id == "colosseum" && colo.gameIds == std::vector<std::string>{"GC6E01", "GC6P01"},
         "Colosseum: id colosseum, game IDs GC6E01 (USA) and GC6P01 (Europe), not GC6J01 (Japan)");

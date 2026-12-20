@@ -707,7 +707,7 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
       ShortMoveTexts(d.text);
       FitMoveDocs(d.text);
       if (const int a = xd::movetargets::PatchPackAnimations(d.text); a > 0)
-        std::fprintf(stderr, "[gen57] move animations: %d move(s) play Charm's animation instead of Screech's (a pack made before 0.8.13)\n", a);
+        std::fprintf(stderr, "[gen57] updated %d legacy move animation(s)\n", a);
     }
     if (!xd::xg::On()) {
       if (const int n = xd::gen4::SwapPackAbilityNumbers(d.text); n > 0)

@@ -84,10 +84,14 @@ int main() {
   Write(dir / "info.txt", "disc " + home + sep + "OneDrive" + sep + "Desktop" + sep + "xd.iso\r\nno folder " + home + sep + "Downloads\r\nset XD_REPLAY=" +
                               portable + sep + "reports" + sep + "r" + sep + "recording.txt\r\n");
   Write(dir / "log.txt", "[user folder] " + portable + "\r\n[settings] read " + portable + sep + "settings.ini\r\n[gen4] pack " + portable + sep + "extra_assets\r\n");
-  Write(dir / "recording.txt", "# disc " + home + sep + "OneDrive" + sep + "xd.iso\n");
   Write(dir / "settings.ini", "disc_path = " + home + sep + "Desktop" + sep + "xd.iso\n");
   Write(dir / "mods.ini", "profile = default\n");
+  const std::string lines = std::string(131070, 'a') + "\r\n";
+  Write(dir / "recording.txt", lines + home + sep + "game.iso\r\n" + lines + "MARK");
   xd::report::ScrubReportFolder(dir);
+  const std::string recording = Read(dir / "recording.txt");
+  Check(recording.find(lines) == 0 && recording.find("game.iso\r\n" + lines + "MARK") != std::string::npos &&
+        recording.back() == 'K', "batch boundaries and no final newline");
   for (const char* name : {"info.txt", "log.txt", "recording.txt", "settings.ini", "mods.ini"}) {
     Check(Read(dir / name).find("sample") == std::string::npos, std::string(name) + " holds no user name");
   }

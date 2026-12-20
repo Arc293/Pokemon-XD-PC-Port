@@ -49,6 +49,27 @@ several entries, the game tells you their numbers and you must use a number inst
 If you set a field to the number the disc already has, nothing changes. Numbers that cannot exist (a species number
 past the end of the table, a value too big for its field) are refused with a message. The rest of your mod still works.
 
+## Level-up moves
+
+To give Eevee one extra move at level 26, put this in a JSON file in your mod's `data` folder.
+
+```json
+{
+  "pokemon": {
+    "Eevee": {
+      "level_up_moves_add": [[26, "Surf"]]
+    }
+  }
+}
+```
+
+Use `"level_up_moves": [[1, "Tackle"], [5, "Growl"]]` to replace the whole list instead. Each pair gives the level (1–100)
+and a move name or number. You can use moves your mod adds. Keep moves at the same level in the order you want them offered.
+
+The game starts with the species' usual moves, applies the chosen rule set, then applies mods in order. Each species can have
+**64 entries total**, including earlier entries when you add moves. A bad name or too many moves turns the mod off for that load.
+Changing a list leaves moves already known in your save alone. See the [30-move example](../../tools/examples/data_mods/level-up-30/data/moves.json).
+
 ## Finding table, entry and field names
 
 Do not guess and do not trust a copy of a list on a web page. Ask the game's own tables, from your own disc. See
@@ -420,6 +441,16 @@ XD's numbers may not mean the same thing on XG, so test a mod on the disc it is 
 - [troubleshooting.md](troubleshooting.md): what the start-up messages mean
 
 ## Battle Sim titles and explanations
+
+### Linking teams to a lesson
+
+In builds that list `allyTrainer` and `enemyTrainer` under `--fields deckdata_virtual`, copy a lesson and set those two fields to the keys of your added `virtual_trainers`. Each trainer's `pokemonDataID` lists up to six `virtual_pokemon` keys or row numbers. Pad unused places with zero. See [the practice match](../../tools/examples/data_mods/sim-trainer-links/data/lesson.json).
+
+The two fields change only the trainer numbers. Copying lesson 56 preserves the virtual deck selector in each packed ID. For example, the USA disc's lesson 56 stores 262247 and 262248, which select deck 4 and trainers 103 and 104. Avoid also writing `allyDeck..flag` on the same row.
+
+The terminal lists the new lesson. Your own [story menu](story-scripts.md#launching-a-battle-sim-lesson) can also call `start_tutorial("practice")` directly. Use the lesson key here. The normal `start_battle` command takes a different kind of ID.
+
+### Lesson text
 
 In a mod's `data/lesson.json`, use `text` on any `deckdata_virtual` row. This example changes the first lesson on the US disc and adds one with the same teams.
 

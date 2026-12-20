@@ -1,4 +1,5 @@
 #include "online_battle.h"
+#include "levelup_moves.h"
 #include "xd_pokedex.h"
 #include "xd_mod_assets.h"
 #include "xd_ruleset_texts.h"
@@ -360,6 +361,7 @@ xd::online::Capabilities MyCapabilities() {
       c.tables = (c.tables ^ id) * 1099511628211ull;
     if (!c.tables) c.tables = 1;
   }
+  c.tables = xd::levelup::OnlineDigest(c.tables);
   c.numbers = std::to_string(xd::rulegen::NumbersLoaded()) + (xd::modern::Loaded() && xd::rulegen::NumbersLoaded() >= 6 ? "f" : "");
   return c;
 }

@@ -1,0 +1,8 @@
+Battle Sim menu example for XD
+Requires a build with start_tutorial, allyTrainer and enemyTrainer.
+
+Open scripts/practice.luau and data/lesson.json together. The first choice starts the added lesson by its key. The second starts built-in US lesson 56. B and Leave close the menu.
+
+To use your own menu, call start_tutorial("practice") inside its on_choice story function. To use the sample menu, set an NPC's talk_lua to practice_menu or run the dev action lua practice_menu in the field. This example adds a terminal lesson and the callable menu. It does not add an NPC.
+
+When copying into another mod, keep the script and lesson in the same mod and enable scripts and script_api 1 in mod.json. Copying a lesson also copies its completion flag. Give it a separate flag if you need independent tracking.

@@ -78,6 +78,18 @@ int main(int argc, char** argv) {
     Check(t.find("\"Tearful Look\": {\"copy\": \"Splash\"}") != std::string::npos, "a row without the field gets none");
     Check(t.size() == before.size() - 2 * (sizeof("Screech") - sizeof("Charm")), "only the two values changed");
     Check(PatchPackAnimations(t) == 0, "idempotent");
+    for (const char* animation : {"Magical Leaf", "Razor Leaf", "Gust"}) {
+      std::string wind = std::string(R"({"Fairy Wind":{"animation":")") + animation + R"(","power":40}})";
+      const auto original = wind;
+      const bool customWind = std::string(animation) == "Gust";
+      Check(PatchPackAnimations(wind) == (customWind ? 0 : 1) &&
+            wind == (customWind ? original : R"({"Fairy Wind":{"animation":"Silver Wind","power":40}})") &&
+            PatchPackAnimations(wind) == 0, "Fairy Wind legacy animations and custom overrides");
+    }
+    std::string moon = R"({"Moonblast":{"animation":"Magical Leaf","power":95}})";
+    Check(PatchPackAnimations(moon) == 1 && moon == R"({"Moonblast":{"animation":"Mist Ball","power":95}})", "Moonblast legacy animation");
+    std::string custom = R"({"Moonblast":{"animation":"Ice Beam"}})";
+    Check(PatchPackAnimations(moon) == 0 && PatchPackAnimations(custom) == 0, "preserve current and custom animations");
   }
   std::printf(sFailed == 0 ? "move_targets_test: all passed\n" : "move_targets_test: %d failed\n", sFailed);
   return sFailed == 0 ? 0 : 1;

@@ -135,16 +135,33 @@ void ScrubReportFolder(const std::filesystem::path& folder) {
     const std::filesystem::path file = folder / name;
     std::error_code ec;
     if (!std::filesystem::is_regular_file(file, ec)) continue;
-    std::string text;
-    {
-      std::ifstream in(file, std::ios::binary);
-      if (!in) continue;
-      text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    auto temp = file;
+    temp += ".scrubbing";
+    std::ifstream in(file, std::ios::binary);
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    std::string line, batch;
+    bool changed = false;
+    auto flush = [&] {
+      const std::string clean = Scrub(batch, who);
+      changed |= clean != batch;
+      out.write(clean.data(), static_cast<std::streamsize>(clean.size()));
+      batch.clear();
+    };
+    while (out && std::getline(in, line)) {
+      batch += line;
+      if (!in.eof()) batch += '\n';
+      if (batch.size() >= 128 * 1024) flush();
     }
-    const std::string clean = Scrub(text, who);
-    if (clean == text) continue;
-    std::ofstream out(file, std::ios::binary | std::ios::trunc);
-    out.write(clean.data(), static_cast<std::streamsize>(clean.size()));
+    if (!batch.empty()) flush();
+    const bool read = in.eof() && !in.bad();
+    in.close();
+    out.close();
+    if (read && out && changed) std::filesystem::rename(temp, file, ec);
+    else std::filesystem::remove(temp, ec);
+    if (!read || !out || ec) {
+      std::filesystem::remove(temp, ec);
+      std::filesystem::remove(file, ec);
+    }
   }
 }
 

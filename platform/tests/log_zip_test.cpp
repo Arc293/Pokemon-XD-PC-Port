@@ -173,7 +173,7 @@ static void TestZip() {
   fs::remove_all(dir, ec);
   fs::create_directories(dir / L"folder" / L"sub");
 
-  const std::string a = "hello\r\n", b(70000, 'x'), c(5000, 'p');
+  const std::string a = "hello\r\n", b(8 * 65536, 'x'), c(5000, 'p');
   std::ofstream(dir / L"folder" / L"a.txt", std::ios::binary) << a;
   std::ofstream(dir / L"folder" / L"b.bin", std::ios::binary) << b;
   std::ofstream(dir / L"folder" / L"c.png", std::ios::binary) << c;

@@ -7248,8 +7248,8 @@
 = Level caps
 > Limiti di livello
 
-= Your Pokemon can't grow past the level of the next story boss's strongest Pokemon: at the cap they gain no experience, and Rare Candy has no effect. The cap rises when the boss is beaten.
-> I tuoi Pokémon non possono superare il livello del Pokémon più forte del prossimo capo della storia: al limite non guadagnano esperienza e Caramella Rara non ha effetto. Il limite sale quando il capo viene sconfitto.
+= Your Pokemon stop gaining experience at the level of the next story boss's strongest Pokemon. Rare Candies can raise them above the cap. The cap rises when you beat the boss.
+> I tuoi Pokémon smettono di guadagnare esperienza al livello del Pokémon più forte del prossimo boss della storia. Le Caramelle Rare permettono di superare il limite. Il limite sale quando sconfiggi il boss.
 
 = Level cap: lone bosses let go
 > Limite: boss singoli esclusi

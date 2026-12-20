@@ -534,15 +534,15 @@ int main(int argc, char** argv) {
       fs::remove_all(b, ec);
     }
     {
-    CHECK(kBattleProtocol == 15);
+    CHECK(kBattleProtocol == 16);
     Fingerprint cur;
     cur.caps.protocol = kBattleProtocol;
     const std::vector<uint8_t> blob = Encode(cur);
-    CHECK(std::string(blob.begin(), blob.end()).find("cap=15\n") != std::string::npos);
+    CHECK(std::string(blob.begin(), blob.end()).find("cap=16\n") != std::string::npos);
     Fingerprint back4;
-    CHECK(Decode(blob, back4) && back4.caps.protocol == 15);
+    CHECK(Decode(blob, back4) && back4.caps.protocol == 16);
     Capabilities now, old3;
-    now.protocol = 15;
+    now.protocol = 16;
     old3.protocol = 3;
     RoomRules classic;
     for (const char* rs : {"classic", "gen4pokemon", "gen4", "gen4mt"}) {

@@ -63,7 +63,7 @@ std::vector<std::pair<uint32_t, uint32_t>> Build(const Raw& raw, const Moves& mo
     if (best) kept.push_back(x);
   }
   std::stable_sort(kept.begin(), kept.end(), [](const E& a, const E& b) { return a.level < b.level; });
-  if (kept.size() > static_cast<size_t>(kMaxEntries)) kept.erase(kept.begin() + 4, kept.end() - (kMaxEntries - 4));
+  if (kept.size() > kMaxEntries) kept.resize(kMaxEntries);
   std::vector<std::pair<uint32_t, uint32_t>> out;
   for (const E& x : kept) out.push_back({x.level, x.move});
   return out;

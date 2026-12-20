@@ -1,4 +1,5 @@
 #include "xd_pokedex.h"
+#include "levelup_moves.h"
 
 #include "xd_battles_won.h"
 #include "xd_forms.h"
@@ -52,6 +53,7 @@ uint8_t pokemonCheckValid(void* pokemon);
 uintptr_t heroGetStatus(void* hero, u32 selector, u16 index);
 int PortXD_IsXG(void);
 s32 scriptPokemonTeachWazaIndex(s32 waza);
+u8 pokemonDB_GetTeachWaza(u16, u16);
 s32 PortXD_TeachWazaIndex(s32 waza);
 extern void* zokusei_data;
 extern u32* zokusei_data_number;
@@ -349,7 +351,8 @@ void Build() {
     s.base[4] = d.basisStatus[0].speDef;
     s.base[5] = d.basisStatus[0].nimbleness;
     s.shadow = shadows.count(s.index) != 0;
-    for (const PokemonDataWaza& w : d.waza) {
+    for (unsigned i = 0, count = PortXD_LevelSlots(&d); i < count; ++i) {
+      const auto& w = xd::levelup::Entry(id, i);
       if (w.dataId == 0) continue;
       ep::LearnedMove m;
       m.source = ep::MoveSource::Level;
@@ -372,7 +375,7 @@ void Build() {
     for (int row = 0; row < 12 && wazaoshie_data != nullptr && wazaoshie_data_number != nullptr && row < *wazaoshie_data_number; row++) {
       if (tutors[row].id == 0) continue;
       const s32 mark = PortXD_TeachWazaIndex(static_cast<s32>(tutors[row].id));
-      if (mark < 0 || mark >= 12 || d.teachWaza[mark] == 0) continue;
+      if (mark < 0 || mark >= 12 || !pokemonDB_GetTeachWaza(static_cast<u16>(id), static_cast<u16>(mark))) continue;
       ep::LearnedMove m;
       m.source = ep::MoveSource::Tutor;
       m.number = static_cast<uint16_t>(row);

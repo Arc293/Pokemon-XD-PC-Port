@@ -385,6 +385,7 @@ void add_common_rel(CommonRel& c, em::DataCatalog& out, std::vector<Bank>& banks
     }
     if (!anyEditable) continue;
     if (t.name == "pokemon_data") {
+      t.levelMoves = true;
       static const char* const kStats[] = {"maxHp", "phyAtk", "phyDef", "speAtk", "speDef", "nimbleness"};
       for (uint32_t set = 0; set < 2; set++) {
         for (uint32_t s = 0; s < 6; s++) {
@@ -1262,6 +1263,16 @@ bool BuildDataCatalog(const em::EntryReader& read, em::DataCatalog& out, std::st
         }
       }
     } else if (t.name == "deckdata_virtual") {
+      em::DataField trainer;
+      trainer.name = "allyTrainer";
+      trainer.size = 2;
+      trainer.offset = 0x0A;
+      trainer.values = "virtual_trainer";
+      trainer.note = "Trainer row number or added virtual_trainers key. Copy a Battle Sim row to retain its deck.";
+      t.fields.push_back(trainer);
+      trainer.name = "enemyTrainer";
+      trainer.offset = 0x0E;
+      t.fields.push_back(trainer);
       t.addable = true;
       t.addMax = 64;
       t.editText = true;

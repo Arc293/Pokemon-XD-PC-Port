@@ -278,6 +278,7 @@ struct LoadResult {
   std::vector<DataChange> dataChanges;
   std::vector<AddedRow> addedRows;
   std::vector<AddedText> addedTexts;
+  LevelMoveTails levelMoveTails;
   std::vector<TextChange> longTexts;
   uint32_t addedTextGroup = 0;
   std::shared_ptr<const DataCatalog> catalog;

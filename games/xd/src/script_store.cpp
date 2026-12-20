@@ -48,9 +48,18 @@ uint32_t itemBiosGetItemDataId(uint8_t* p);
 uint8_t fightIsFight(void);
 uint8_t pokemonIsDarkPokemon(void*);
 uint8_t pokemonBiosGetTamagoFlag(void*);
+void pokemonBiosSetTamagoFlag(void*, bool);
+void pokemonBiosSetPokemonWazaPpCount(void*, uint32_t, uint8_t);
+uint8_t wazaGetMaxPP(uint16_t, uint8_t);
 void fadeSet(int32_t, float);
 void fadeCheck(int32_t);
 int32_t menuPokemonStatusOpenWazaMachine(void*, uint16_t);
+int32_t menuPokemonStatusOpenFromPcBox(void*, void* (*)(void*, int32_t, intptr_t), intptr_t);
+int32_t menuPokemonOpen(uint8_t, uint16_t, void*);
+int32_t GSfsysGetStatus(uint32_t);
+int32_t GSfsysReadWait(uint32_t);
+void GSfsysFree(uint32_t);
+void GSresFreeGroup(uint32_t);
 int32_t PortXD_TeachWazaIndex(int32_t);
 uint8_t pokemonDB_GetTeachWaza(uint16_t, uint16_t);
 int PortXD_SpeciesEvolvesInto(int id, uint16_t* out, int max);
@@ -357,6 +366,47 @@ Value ApiPartyBoxSwap(const std::string& mod, const std::vector<Value>& a, std::
   return Value::Bool(true);
 }
 
+Value ApiChoosePartySlot(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if (!a.empty()) { error = "choose_party_slot()"; return Value(); }
+  if (!xd::scriptext::InStoryThread() || fightIsFight() || !Valid(PartyRecord(0))) return Value::Int(0);
+  const int slot = menuPokemonOpen(6, 0, nullptr);
+  return Value::Int(slot >= 0 && slot < 6 && Valid(PartyRecord(slot)) ? slot + 1 : 0);
+}
+
+Value ApiShowPokemonSummary(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if ((a.size() != 1 && a.size() != 2) || a[0].kind != Value::Kind::Int ||
+      (a.size() == 2 && a[1].kind != Value::Kind::Int)) {
+    error = "show_pokemon_summary(party_slot) or show_pokemon_summary(box, place)";
+    return Value();
+  }
+  if (!xd::scriptext::InStoryThread() || fightIsFight()) return Value::Bool(false);
+  const auto index = a[0].integer;
+  uint8_t* rec = nullptr;
+  if (a.size() == 1 && index >= 1 && index <= 6) rec = PartyRecord(static_cast<int>(index - 1));
+  if (a.size() == 2 && index >= 1 && index <= pcboxCount() && a[1].integer >= 1 && a[1].integer <= 30)
+    rec = BoxRecord(static_cast<int>(index - 1), static_cast<int>(a[1].integer - 1));
+  if (!Valid(rec) || pokemonBiosGetTamagoFlag(rec)) return Value::Bool(false);
+
+  fadeSet(3, 0.25f);
+  fadeCheck(1);
+  constexpr uint32_t group = 0x66F;
+  const bool own = GSfsysGetStatus(group) == -1;
+  if (own || GSfsysGetStatus(group) == 1) GSfsysReadWait(group);
+  if (GSfsysGetStatus(group) != 0) {
+    fadeSet(2, 0.25f);
+    fadeCheck(1);
+    return Value::Bool(false);
+  }
+  menuPokemonStatusOpenFromPcBox(rec, nullptr, 0);
+  if (own) {
+    GSfsysFree(group);
+    GSresFreeGroup(group);
+  }
+  fadeSet(2, 0.25f);
+  fadeCheck(1);
+  return Value::Bool(true);
+}
+
 Value ApiBoxPokemon(const std::string&, const std::vector<Value>& a, std::string& error) {
   if (a.size() != 2 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int) { error = "box_pokemon(box, place 1-30)"; return Value(); }
   uint8_t* rec = BoxRecord(static_cast<int>(a[0].integer) - 1, static_cast<int>(a[1].integer) - 1);
@@ -419,13 +469,13 @@ void RestoreDarkWaza(uint32_t row) {
 void SetOwnMovePp(uint8_t* rec, uint32_t i, uint8_t pp) { if (i < 4) rec[0x80 + 4 * i + 2] = pp; }
 
 Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, std::string& error) {
-  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under", "friendship", "nature", "gender"};
+  static const char* const kKnown[] = {"species", "level", "shadow", "heart", "ivs", "moves", "shiny", "ability", "hidden_ability", "extra_move", "shadow_moves", "under", "friendship", "nature", "gender", "egg", "pp_max"};
   if (a.size() != 1 || a[0].kind != Value::Kind::Table) { error = "give_party_pokemon{species = ..., level = ..., [shadow, heart, ivs, moves, shiny]}"; return Value(); }
   const Value& t = a[0];
   for (const std::string& k : t.fieldNames) {
     bool ok = false;
     for (const char* n : kKnown) ok = ok || k == n;
-    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under, friendship, nature, gender)"; return Value(); }
+    if (!ok) { error = "give_party_pokemon: unknown field \"" + k + "\" (species, level, shadow, heart, ivs, moves, shiny, ability, hidden_ability, extra_move, shadow_moves, under, friendship, nature, gender, egg, pp_max)"; return Value(); }
   }
   auto num = [&](const char* name, int64_t lo, int64_t hi, int64_t def, int64_t& out) {
     const Value* v = Get(t, name);
@@ -478,6 +528,24 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
   if (const Value* sh = Get(t, "shiny")) {
     if (sh->kind != Value::Kind::Bool) { error = "give_party_pokemon: shiny is true or false"; return Value(); }
     shiny = sh->boolean;
+  }
+  const Value* egg = Get(t, "egg");
+  if (egg && (egg->kind != Value::Kind::Bool || (egg->boolean && shadow))) {
+    error = "give_party_pokemon: egg must be boolean and cannot be a Shadow";
+    return Value();
+  }
+  const Value* boosts = Get(t, "pp_max");
+  if (boosts) {
+    if (boosts->kind != Value::Kind::List || boosts->fieldValues.size() > 4) {
+      error = "give_party_pokemon: pp_max expects up to four move IDs";
+      return Value();
+    }
+    for (const auto& b : boosts->fieldValues) {
+      if (b.kind != Value::Kind::Int || b.integer <= 0 || b.integer > 65535) {
+        error = "give_party_pokemon: invalid pp_max move ID";
+        return Value();
+      }
+    }
   }
   bool hidden = false;
   if (const Value* hv = Get(t, "hidden_ability")) {
@@ -600,8 +668,34 @@ Value ApiGivePartyPokemon(const std::string& mod, const std::vector<Value>& a, s
       pokemon_SetPokemonWazaPp(p, at, wazaDB_GetPp(static_cast<uint16_t>(extraMove)));
     }
   }
+  if (boosts) {
+    for (uint32_t i = 0; i < 4; ++i) {
+      const uint16_t move = pokemon_GetPokemonWazaDataId(p, i + 4);
+      if (!move || wazaDB_GetPp(move) < 5) continue;
+      for (const auto& b : boosts->fieldValues) {
+        if (b.integer != move) continue;
+        pokemonBiosSetPokemonWazaPpCount(p, i + 4, 3);
+        SetOwnMovePp(p, i, wazaGetMaxPP(move, 3));
+        break;
+      }
+    }
+  }
+  if (egg && egg->boolean) pokemonBiosSetTamagoFlag(p, true);
   pokemonResetBasisStatus(p);
   return answer("party", r + 1);
+}
+
+Value ApiHatchPartyEgg(const std::string&, const std::vector<Value>& a, std::string& error) {
+  if (a.size() != 2 || a[0].kind != Value::Kind::Int || a[1].kind != Value::Kind::Int) {
+    error = "hatch_party_egg(slot, species)";
+    return Value();
+  }
+  if (fightIsFight() || a[0].integer < 1 || a[0].integer > 6) return Value::Bool(false);
+  auto* rec = PartyRecord(static_cast<int>(a[0].integer) - 1);
+  if (!Valid(rec) || U16(rec) != a[1].integer || !pokemonBiosGetTamagoFlag(rec)) return Value::Bool(false);
+  pokemonBiosSetTamagoFlag(rec, false);
+  pokemonResetBasisStatus(rec);
+  return Value::Bool(true);
 }
 
 Value ApiHealPartyPokemon(const std::string& mod, const std::vector<Value>& a, std::string& error) {
@@ -1084,11 +1178,6 @@ Value ApiBoxClear(const std::string& mod, const std::vector<Value>& a, std::stri
   return Value::Bool(true);
 }
 
-std::vector<uint16_t> sPurifyWanted;
-int8_t PurifyForget(Pokemon*, unsigned short waza, int32_t) {
-  sPurifyWanted.push_back(waza);
-  return -1;
-}
 extern "C" int32_t PortXD_FieldEvolve(void* pokemon, int32_t kind, int32_t item);
 uint8_t* StoryMember(int64_t slot) {
   if (slot < 1 || slot > 6 || !xd::scriptext::InStoryThread() || fightIsFight()) return nullptr;
@@ -1164,7 +1253,7 @@ Value ApiPurifyPartyPokemon(const std::string& mod, const std::vector<Value>& a,
     std::fprintf(stderr, "[script %s] purify_party_pokemon(%d): %s\n", mod.c_str(), slot + 1, status);
     return out;
   };
-  if (fightIsFight()) return answer("refused");
+  if (fightIsFight() || !xd::scriptext::InStoryThread()) return answer("refused");
   uint8_t* rec = slot >= 0 && slot < 6 ? PartyRecord(slot) : nullptr;
   if (!Valid(rec)) return answer("refused");
   const uint16_t darkId = pokemonBiosGetDarkpokemonDataId(rec);
@@ -1179,7 +1268,7 @@ Value ApiPurifyPartyPokemon(const std::string& mod, const std::vector<Value>& a,
   uint32_t gain = pokemonBiosGetPoolExp(rec) + DeckDarkPokemon::getDeckDarkPokemonObj(darkId)->getBonusExp();
   pokemonBiosSetFriend(rec, static_cast<uint16_t>(pokemonBiosGetFriend(rec) + pokemonBiosGetPoolFriend(rec) + 0x46));
   pokemonBiosSetPoolFriend(rec, 0);
-  sPurifyWanted.clear();
+  Value wanted = Value::List();
   const uint32_t gave = gain;
   for (;;) {
     if (gain == 0) { pokemonSetStatus(rec, 0, 0xC6, 0, 0); break; }
@@ -1197,8 +1286,12 @@ Value ApiPurifyPartyPokemon(const std::string& mod, const std::vector<Value>& a,
       uint8_t idx = 0, at = 0;
       uint16_t waza;
       while ((waza = pokemonGetOboeWazaDataId(rec, newLevel, &idx)) != 0) {
-        if (pokemonSearchWazaDataId(rec, waza) == -1 && evolutionWazaLearn(rec, waza, &at, 0, reinterpret_cast<void*>(&PurifyForget), nullptr) != 0) {
-          pokemonWazaCreate(rec, at, waza);
+        if (pokemonSearchWazaDataId(rec, waza) == -1) {
+          at = 4;
+          if (evolutionWazaLearn(rec, waza, &at, 0, reinterpret_cast<void*>(ChooseForgottenMove), nullptr) && at < 4)
+            pokemonWazaCreate(rec, at, waza);
+          else
+            wanted.Add(Value::Int(waza));
         }
         idx++;
       }
@@ -1207,14 +1300,13 @@ Value ApiPurifyPartyPokemon(const std::string& mod, const std::vector<Value>& a,
       pokemonSetStatus(rec, 0, 0x79, 0, exp);
     }
   }
-  Value learned = Value::List(), wanted = Value::List(), now = Value::List();
+  Value learned = Value::List(), now = Value::List();
   for (int i = 0; i < 4; i++) {
     const uint16_t w = pokemon_GetPokemonWazaDataId(rec, static_cast<uint32_t>(i));
     if (w == 0) continue;
     now.Add(Value::Int(w));
     if (std::find(before.begin(), before.end(), w) == before.end()) learned.Add(Value::Int(w));
   }
-  for (uint16_t w : sPurifyWanted) wanted.Add(Value::Int(w));
   out.Set("level_from", static_cast<int64_t>(levelFrom)).Set("level", static_cast<int64_t>(pokemonBiosGetLevel(rec))).Set("exp", static_cast<int64_t>(gave));
   out.Set("learned", std::move(learned)).Set("wanted", std::move(wanted)).Set("moves", std::move(now));
   std::fprintf(stderr, "[script %s] purify_party_pokemon(%d): Shadow row %u purified, %u EXP, Lv %d -> %d\n", mod.c_str(), slot + 1, darkId, gave, levelFrom,
@@ -1313,11 +1405,14 @@ void RegisterApis(engine::script::Host& host) {
   host.SetApi("store_count", ApiStoreCount);
   host.SetApi("party_box_swap", ApiPartyBoxSwap);
   host.SetApi("box_pokemon", ApiBoxPokemon);
+  host.SetApi("choose_party_slot", ApiChoosePartySlot);
+  host.SetApi("show_pokemon_summary", ApiShowPokemonSummary);
   host.SetApi("evolutions", ApiEvolutions);
   host.SetApi("first_evolution", ApiFirstEvolution);
   host.SetApi("evolution_items", ApiEvolutionItems);
   host.SetApi("evolves_by_friendship", ApiEvolvesByFriendship);
   host.SetApi("give_party_pokemon", ApiGivePartyPokemon);
+  host.SetApi("hatch_party_egg", ApiHatchPartyEgg);
   host.SetApi("release_party_pokemon", ApiReleasePartyPokemon);
   host.SetApi("heal_party_pokemon", ApiHealPartyPokemon);
   host.SetApi("reset_shadow_row", ApiResetShadowRow);

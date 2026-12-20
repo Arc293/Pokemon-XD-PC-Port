@@ -66,6 +66,9 @@ namespace xd::follower {
 int SetSlot(const std::string& mod, int slot, int row, std::string& why, int species);
 int SetPlayer2(const std::string& mod, int slot, int row, std::string& why, int species);
 void KeepBeside();
+bool SyncStoryPlayer();
+bool BesideStory(int slot);
+bool StoryOwnsPlace(int slot);
 void ClearPlayer2(const std::string& mod);
 bool ParseModel(const engine::script::Value& v, int& row, int& species);
 void PuppetFrame();
@@ -110,14 +113,17 @@ constexpr int kStickWalk = 40;
 
 void CheckP1Step();
 bool Pad2Here();
+int32_t sLastPadFrame = -100;
 int32_t P2Member() {
-  if (sMember == 0) return -1;
+  if (sMember == 0 || xd::follower::StoryOwnsPlace(sMember)) return -1;
   CheckP1Step();
-  if (!Pad2Here()) return -1;
+  if (!Pad2Here() && static_cast<uint32_t>(pokecoloFrameCounter - sLastPadFrame) > 6) return -1;
   return sMember;
 }
 
-bool Shown() { return sMember != 0 && heroGetFollower() == sMember; }
+bool Shown() {
+  return sMember != 0 && !xd::follower::StoryOwnsPlace(sMember) && (xd::follower::BesideStory(sMember) || heroGetFollower() == sMember);
+}
 
 int32_t sTickPass = -1;
 
@@ -351,13 +357,32 @@ void Tick() {
   } else if (sSettle == 0 && sMember != 0) {
     xd::follower::KeepBeside();
   }
+  static bool loggedStoryWalk = false;
+  if (sSettle == 0 && sMember && xd::follower::SyncStoryPlayer()) {
+    sP1Trail.clear();
+    loggedStoryWalk = false;
+    PlaceBeside();
+    sHaveAB = false;
+    sP2Walked = false;
+    sStuckRun = 0;
+  }
   if (!Shown()) return;
   sInTick = true;
   GSvec a, b;
   const bool both = Pos(0, &a) && Pos(sMember, &b);
   if (both) sFramed = GSvec{a.x + sAimOff.x, a.y + sAimOff.y, a.z + sAimOff.z};
   const bool pad2 = Pad2Here();
+  if (pad2) sLastPadFrame = pokecoloFrameCounter;
+  if (both && sHaveAB && (DistXZ(a, sA) >= kJump || DistXZ(b, sB) >= kJump ||
+                        (pokecoloFrameCounter - sABFrame > 15 && (DistXZ(a, sA) > 0.3f || DistXZ(b, sB) > 0.3f)))) {
+    sP1Trail.clear();
+    sStuckRun = 0;
+    sP2Walked = false;
+    sLastStep[0] = sLastStep[1] = 0;
+    if (std::getenv("XD_PLAYER2_LOG")) std::fprintf(stderr, "[player2] recovery rearmed after scripted relocation\n");
+  }
   if (!pad2) {
+    if (both && xd::follower::BesideStory(sMember) && DistXZ(a, b) > sTether) PlaceBeside();
     if (both) sA = a, sB = b, sHaveAB = true, sABFrame = pokecoloFrameCounter, sP1From = a;
     else sHaveAB = false;
   }
@@ -379,17 +404,25 @@ void Tick() {
       b2 = a, b2.x += 10.0f;
       peopleSetPos(0, kPeople[sMember], &b2);
     }
-    if (rawStep > 0.3f) sP2Walked = true;
+    if (rawStep > 0.3f && rawStep < kJump && PortInput_Pad2Stick() >= kStickWalk) sP2Walked = true;
     if (!sP2Walked && PortInput_Pad2Stick() >= kStickWalk && rawStep < 0.05f) {
       if (++sStuckRun >= kStuckFrames) {
-        sStuckRun = 0;
         for (auto it = sP1Trail.rbegin(); it != sP1Trail.rend(); ++it) {
           if (DistXZ(*it, a) < 10.0f || DistXZ(*it, b2) < 3.0f) continue;
           std::fprintf(stderr, "[player2] stuck: Player 2 could not move for %d field frames; put on Player 1's path (%.1f %.1f -> %.1f %.1f)\n", kStuckFrames,
                        b2.x, b2.z, it->x, it->z);
           b2 = *it;
           peopleSetPos(0, kPeople[sMember], &b2);
+          sStuckRun = 0;
+          sP2Walked = true;
           break;
+        }
+        if (sStuckRun >= 2 * kStuckFrames && DistXZ(a, b2) >= 3.0f) {
+          b2 = a;
+          peopleSetPos(0, kPeople[sMember], &b2);
+          sStuckRun = 0;
+          sP2Walked = true;
+          std::fprintf(stderr, "[player2] stuck after placement with no trail, returned to leader\n");
         }
       }
     } else {
@@ -400,6 +433,11 @@ void Tick() {
       if (sP1Trail.size() > 200) sP1Trail.erase(sP1Trail.begin());
     }
     sLastStep[1] = DistXZ(b, b2);
+    if (!loggedStoryWalk && xd::follower::BesideStory(sMember) && sLastStep[1] > 0.3f && sLastStep[1] < kJump &&
+        PortInput_Pad2Stick() >= kStickWalk && std::getenv("XD_PLAYER2_LOG")) {
+      loggedStoryWalk = true;
+      std::fprintf(stderr, "[player2] controller 2 walked beside story partner\n");
+    }
     sA = a, sB = b2, sHaveAB = true, sABFrame = pokecoloFrameCounter;
     sP1From = a;
   } else if (pad2) {
@@ -421,7 +459,7 @@ void Tick() {
 
 int32_t HeroMemberPad(int32_t member) {
   if (member == 0) Tick();
-  return member == sMember && member != 0 ? 2 : 1;
+  return member == sMember && member != 0 && !xd::follower::StoryOwnsPlace(member) ? 2 : 1;
 }
 
 constexpr int kHoldPasses = 45;
@@ -513,7 +551,7 @@ uintptr_t ThrowActor(void* trainer, void* fo, uint32_t kind) {
 
 int sBlendSlot = 0;
 int AlwaysBlend(uint32_t, const void* peopleWork) {
-  return sBlendSlot >= 1 && sBlendSlot <= 3 && peopleWork != nullptr && peopleWork == peopleGet(0, kPeople[sBlendSlot]) ? 1 : 0;
+  return sBlendSlot >= 1 && sBlendSlot <= 3 && !xd::follower::StoryOwnsPlace(sBlendSlot) && peopleWork != nullptr && peopleWork == peopleGet(0, kPeople[sBlendSlot]) ? 1 : 0;
 }
 
 void HooksOn() {
@@ -604,6 +642,7 @@ Value ApiDisable(const std::string& mod, const std::vector<Value>&, std::string&
   if (sMember == 0) return Status("none");
   HooksOff();
   sMember = 0;
+  sLastPadFrame = -100;
   sBlendSlot = 0;
   *XD_BLEND_HOOK = nullptr;
   xd::follower::ClearPlayer2(mod);
@@ -644,6 +683,7 @@ void Reset() {
   *XD_THROW_HOOK = nullptr;
   sBlendSlot = 0;
   *XD_BLEND_HOOK = nullptr;
+  sLastPadFrame = -100;
   sSettle = 0, sWantTick = false;
   sMember = 0;
   sTether = 45.0f;

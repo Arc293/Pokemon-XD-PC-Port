@@ -1,0 +1,38 @@
+{
+  "pokemon": {
+    "Eevee": {
+      "level_up_moves": [
+        [1, "Tackle"],
+        [2, "Growl"],
+        [3, "Ember"],
+        [4, "Water Gun"],
+        [5, "Vine Whip"],
+        [6, "ThunderShock"],
+        [7, "Quick Attack"],
+        [8, "Bite"],
+        [9, "Leer"],
+        [10, "Peck"],
+        [11, "Pound"],
+        [12, "Scratch"],
+        [13, "Double Kick"],
+        [14, "Absorb"],
+        [15, "Confusion"],
+        [16, "Gust"],
+        [17, "Swift"],
+        [18, "Flamethrower"],
+        [19, "Thunderbolt"],
+        [20, "Ice Beam"],
+        [26, "Surf"],
+        [27, "Fly"],
+        [28, "Cut"],
+        [29, "Strength"],
+        [30, "Flash"],
+        [31, "Dig"],
+        [32, "Rest"],
+        [33, "Protect"],
+        [34, "Toxic"],
+        [35, "Hyper Beam"]
+      ]
+    }
+  }
+}

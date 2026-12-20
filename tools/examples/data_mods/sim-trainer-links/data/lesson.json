@@ -1,0 +1,64 @@
+{
+  "add": {
+    "virtual_pokemon": {
+      "sim_swampert": {
+        "copy": 1,
+        "pokemonID": "Swampert",
+        "level": 50,
+        "wazaID": [
+          "Surf",
+          "Ice Beam",
+          "Earthquake",
+          "Protect"
+        ]
+      },
+      "sim_aggron": {
+        "copy": 2,
+        "pokemonID": "Aggron",
+        "level": 50,
+        "wazaID": [
+          "Iron Tail",
+          "Earthquake",
+          "Rock Slide",
+          "Protect"
+        ]
+      }
+    },
+    "virtual_trainers": {
+      "practice_player": {
+        "copy": 1,
+        "pokemonDataID": [
+          "sim_swampert",
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "practice_foe": {
+        "copy": 2,
+        "pokemonDataID": [
+          "sim_aggron",
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "deckdata_virtual": {
+      "practice": {
+        "copy": 56,
+        "allyTrainer": "practice_player",
+        "enemyTrainer": "practice_foe",
+        "text": {
+          "title": "Practice match",
+          "explanation1": "Try a single battle with a rental team.",
+          "explanation2": "Practice with Swampert against Aggron."
+        }
+      }
+    }
+  }
+}

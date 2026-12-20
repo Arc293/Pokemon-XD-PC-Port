@@ -341,22 +341,22 @@ void PrepareLearnsets(int gen, std::vector<engine::mods::DataModFile>& files) {
   }
   const std::vector<engine::mods::DataModFile> packs = files;
   std::string pokemon;
-  int n = 0, cut = 0;
+  int n = 0, extended = 0;
   for (const auto& [national, row] : lists) {
     const uint16_t gameRow = learnsets::GameRow(static_cast<uint16_t>(national));
     const std::string name = learnsets::Name(static_cast<uint16_t>(national));
     if (gameRow == 0 && !PackHas(packs, name)) continue;
     if (row.empty()) continue;
-    std::string lv, mv;
-    for (int k = 0; k < learnsets::kMaxEntries; k++) {
-      const bool have = k < static_cast<int>(row.size());
-      lv += std::string(k ? ", " : "") + std::to_string(have ? row[k].first : 0);
-      mv += std::string(k ? ", " : "") + std::to_string(have ? row[k].second : 0);
+    pokemon += std::string(pokemon.empty() ? "" : ",\n") + "  \"" + (gameRow != 0 ? "#" + std::to_string(gameRow) : name) + "\": {\"level_up_moves\": [";
+    bool first = true;
+    for (const auto& [level, move] : row) {
+      if (!first) pokemon += ", ";
+      first = false;
+      pokemon += "[" + std::to_string(level) + ", " + std::to_string(move) + "]";
     }
-    pokemon += std::string(pokemon.empty() ? "" : ",\n") + "  \"" + (gameRow != 0 ? "#" + std::to_string(gameRow) : name) + "\": {\"waza.level\": [" + lv +
-               "], \"waza.dataId\": [" + mv + "]}";
+    pokemon += "]}";
     n++;
-    if (row.size() == static_cast<size_t>(learnsets::kMaxEntries)) cut++;
+    if (row.size() > 20) extended++;
   }
   engine::mods::DataModFile f;
   f.mod = "gen_learnsets";
@@ -368,7 +368,7 @@ void PrepareLearnsets(int gen, std::vector<engine::mods::DataModFile>& files) {
            "\n }\n}\n";
   files.push_back(std::move(f));
   sLearnsets = gen;
-  std::fprintf(stderr, "[rules] gen %d level-up moves: %d species rows (%d at the 20-entry limit), source: %s\n", gen, n, cut,
+  std::fprintf(stderr, "[rules] gen %d level-up moves: %d species rows (%d species with more than 20), source: %s\n", gen, n, extended,
                gen == 7 ? sGen7Source.c_str() : gen == 4 ? sGen4Source.c_str() : "built in");
 }
 

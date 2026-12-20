@@ -330,6 +330,9 @@ int RunMain(const std::vector<std::string>& args, const fs::path& self) {
     Say("error The disc image was not found: " + disc);
     return 2;
   }
+  struct DiscSession {
+    ~DiscSession() { PortDisc_Close(); g_open.clear(); }
+  } session;
   engine::make::Env env;
   if (!MakeDiscAccess(disc, env.disc, error)) {
     Say("error The disc image can't be read: " + Collapse(error));
@@ -367,7 +370,6 @@ int RunMain(const std::vector<std::string>& args, const fs::path& self) {
   env.say = Say;
   env.log = [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); };
   const engine::make::Result r = engine::make::Run(env);
-  PortDisc_Close();
   if (!r.ok) {
     Say("error " + Collapse(r.error));
     return r.code == 2 ? 2 : 1;

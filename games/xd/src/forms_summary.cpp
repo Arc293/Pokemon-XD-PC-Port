@@ -8,6 +8,19 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+
+extern "C" void pokemonGetMezamerupower(void*, uint16_t*, uint16_t*);
+
+extern "C" uint16_t PortXD_ShownMoveType(void* pokemon, uint16_t move, uint16_t type) {
+    if (pokemon && move == 237 && type == 0) {
+        pokemonGetMezamerupower(pokemon, nullptr, &type);
+        if (std::getenv("XD_TRACE_MOVE_TYPE"))
+            std::fprintf(stderr, "[summary] Hidden Power type %u\n", unsigned(type));
+    }
+    return type;
+}
 
 extern "C" {
 void menuModelLoadPokemon(void* model, void* pokemon);

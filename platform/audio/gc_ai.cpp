@@ -328,8 +328,24 @@ bool out_dump_on() {
   return sOut.file != nullptr;
 }
 
+#ifdef __ANDROID__
+constexpr double kPhoneReserveMs = 100.0;
+double sPhonePullMs = 0;
+bool sPhonePriming = false;
+
+void phone_start_if_ready() {
+  if (!sPhonePriming || sPaused) return;
+  if (!sFrozen.load(std::memory_order_relaxed) &&
+      SDL_GetAudioStreamQueued(sStream) < static_cast<int>(kSampleRate * kPhoneReserveMs / 1000.0) * 4) return;
+  if (SDL_ResumeAudioStreamDevice(sStream)) sPhonePriming = false;
+}
+#endif
+
 void put_out(const void* samples, int bytes) {
   SDL_PutAudioStreamData(sStream, samples, bytes);
+#ifdef __ANDROID__
+  phone_start_if_ready();
+#endif
   out_dump(samples, static_cast<uint32_t>(bytes));
 }
 
@@ -437,6 +453,9 @@ void open_output() {
     SDL_AudioSpec dev{};
     int frames = 0;
     if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(sStream), &dev, &frames) && dev.freq > 0) {
+#ifdef __ANDROID__
+      sPhonePullMs = frames * 1000.0 / dev.freq;
+#endif
       std::fprintf(stderr, "[platform/audio] sound card: %d Hz, %d channels, %d sample frames a buffer (%.1f ms)\n", dev.freq, dev.channels, frames,
                    frames * 1000.0 / dev.freq);
     }
@@ -446,6 +465,11 @@ void open_output() {
   if (!SDL_SetAudioPostmixCallback(SDL_GetAudioStreamDevice(sStream), limit_postmix, nullptr)) {
     std::fprintf(stderr, "[platform/audio] peak limiter not installed (%s)\n", SDL_GetError());
   }
+#ifdef __ANDROID__
+  const char* fixed = std::getenv("XD_AUDIO_RESERVE");
+  sPhonePriming = !fixed || !fixed[0];
+  if (sPhonePriming) return;
+#endif
   if (!sPaused) SDL_ResumeAudioStreamDevice(sStream);
 }
 
@@ -478,7 +502,6 @@ void reserve_init() {
 
 constexpr double kHighRateReserveMs = 80.0;
 #ifdef __ANDROID__
-constexpr double kPhoneReserveMs = 100.0;
 double sMinReserveMs = kPhoneReserveMs;
 #else
 double sMinReserveMs = kTargetQueuedMs;
@@ -538,9 +561,13 @@ int reserve_on_block(int queuedBytes, bool counted) {
   if (waitMs > r.bucketMaxMs && waitMs <= kOneOffWaitMs) r.bucketMaxMs = waitMs;
   int padBytes = 0;
   const uint32_t starved = sStarved.load();
-  const bool ranDry = !afterFreeze && (starved != r.starvedSeen || queuedBytes == 0);
+  const uint32_t previousStarved = r.starvedSeen;
+  const bool ranDry = !afterFreeze && (starved != previousStarved || queuedBytes == 0);
   r.starvedSeen = starved;
   if (r.adaptive && counted && ranDry) {
+#ifdef __ANDROID__
+    const bool isolated = !r.lastUnderrunNs || now - r.lastUnderrunNs > 8'000'000'000ull;
+#endif
     r.lastUnderrunNs = now;
     const double longest = r.bucketMaxMs > r.prevBucketMaxMs ? r.bucketMaxMs : r.prevBucketMaxMs;
     const double wanted = reserve_wanted(longest);
@@ -554,7 +581,11 @@ int reserve_on_block(int queuedBytes, bool counted) {
       r.targetMs = wanted;
       r.grown++;
     }
-    const double padMs = r.targetMs - waitMs * 0.5;
+    double padMs = r.targetMs - waitMs * 0.5;
+#ifdef __ANDROID__
+    if (isolated && starved == previousStarved + 1 && sPhonePullMs > 0 && r.targetMs <= kPhoneReserveMs)
+      padMs = std::min(padMs, std::max(60.0, sPhonePullMs + 10.0));
+#endif
     if (r.targetMs > kTargetQueuedMs && padMs > 1.0) padBytes = static_cast<int>(kSampleRate * padMs / 1000.0) * 4;
     if (padBytes > 0) {
       sPaddedBytes.fetch_add(static_cast<uint32_t>(padBytes), std::memory_order_relaxed);
@@ -808,6 +839,10 @@ void PortAudio_SetPaused(bool paused) {
   if (sStream == nullptr) return;
   if (paused) {
     SDL_PauseAudioStreamDevice(sStream);
+#ifdef __ANDROID__
+  } else if (sPhonePriming) {
+    phone_start_if_ready();
+#endif
   } else {
     SDL_ResumeAudioStreamDevice(sStream);
   }

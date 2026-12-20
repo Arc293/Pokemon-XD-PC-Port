@@ -28,7 +28,7 @@ extern "C" void PortXD_ScriptRunPending(void);
 extern "C" s32 PortXD_TakePendingRoom(s32* floor, s32* entrance);
 extern "C" void floorLink(u32 floorID, u32 posIndex);
 extern "C" void floorWaitForChange(void);
-extern "C" u32 PortXD_TakePendingBattle(void);
+extern "C" void PortXD_RunPendingBattle(void);
 extern "C" s32 PortXD_BattleWon(void);
 extern "C" s32 PortXD_MinigameTakeResult(s32* out);
 extern "C" s32 PortXD_GiftShadow(s32 shadowId, s32 level);
@@ -48,9 +48,7 @@ extern "C" s32 PortXD_ScriptGlobalExt(int function, GSscript::tigaVariant* args,
         }
         PortXD_ScriptRunPending();
         { s32 mg = 0; if (PortXD_MinigameTakeResult(&mg)) result->setInteger(mg); }
-        if (const u32 battle = PortXD_TakePendingBattle()) {
-            scriptEncount(static_cast<u16>(battle), 1, 0);
-        }
+        PortXD_RunPendingBattle();
         s32 roomFloor = 0, roomEntrance = 0;
         if (PortXD_TakePendingRoom(&roomFloor, &roomEntrance)) {
             floorLink(static_cast<u32>(roomFloor), static_cast<u32>(roomEntrance));

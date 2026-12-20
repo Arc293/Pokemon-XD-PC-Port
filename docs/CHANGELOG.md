@@ -7,6 +7,24 @@ place: [FEATURES.md](FEATURES.md).
 Optional mods (More Player Models, Pokemon Follow, Co-op: Player 2, Battle Tower, Safari Zone and mods by other people) are **not part of
 these updates**. They are separate downloads: add them on the launcher's **Mods** page ("Add a mod (.zip)...", or the **Browse** tab).
 
+## 0.9.17
+
+- **Online battles** require 0.9.17 on both sides. Gen 4 to 7 battles now work out differently (battle X-items, No Guard with one-hit KO moves, stat moves) and Gen 7 move tutors changed what teams can learn. Trades are not affected.
+- **Battle Sim lessons from story menus.** A story mod's own choice menu can start a Battle Sim lesson, and a lesson can link each side to a named trainer. See the [menu example](modding/story-scripts.md#launching-a-battle-sim-lesson).
+- **Co-op with story partners.** Player 2 keeps walking alongside Jovi, also with Pokemon Follow, and the story partner stays in the save. Player 2 recovers after a scripted move in the same room. Briefly unplugging and reconnecting a controller no longer switches Player 2 to automatic walking at once.
+- **Android sound** starts smoothly (the sound system is filled before it plays), and a single short audio gap now leaves a much shorter silence.
+- **Android second discs:** a second disc picked through the file picker (for Pokemon XG with a plain USA XD disc, or a mod's own disc) is now found and read.
+- **Gen 7 move tutors:** under the Gen 7 rules, the Agate Village Move Tutor also teaches the Ultra Sun and Ultra Moon tutor moves once his last lessons unlock, to every Pokemon and form that can learn them there. Moves from a later generation need that generation's pack.
+- **Gen 7 battle X-items** (X Attack, X Defense, X Speed, X Accuracy, X Sp. Atk) raise a stat by two stages under the Gen 7 rules.
+- **No Guard** now also removes the miss chance of one-hit KO moves (Fissure, Sheer Cold and others). The level rules of those moves still apply.
+- **Stat move messages:** String Shot and Sweet Scent (two stages from Gen 6), Minimize and Growth in sun now show the right stat message and respect Contrary and stat protection.
+- **The Pokemon summary shows Hidden Power's real type**, also on the move list while you learn it.
+- **Level caps:** Rare Candies can raise a Pokemon above the cap, up to level 100. Experience from battles still stops at the cap.
+- **Bug reports** are lighter: sending one scrubs your name from big log files in small pieces instead of loading them whole.
+- **Pokemon can learn up to 64 moves by leveling up.** Gen 4-7 rules keep the moves that used to drop out of longer lists. Mods can add moves without replacing the ones a Pokemon already learns.
+- **Mods:** story mods can give a party egg (and hatch it in place), give a Pokemon three PP Ups on chosen moves, read a species' hidden ability, show a token balance and coin prices in the PC pick menu, and start Battle Sim lessons from their menus. Field Pokemon can be placed in finer steps, in height (jumps, swimming) and sideways.
+- **Pyrite Game Corner 1.0.3** (separate download): works on Pokemon XG too (a plain USA XD disc is needed to build it).
+
 ## 0.9.16
 
 - **Thunderstore updates** show up again after you restart the launcher. Mods installed with older versions are recognized automatically.

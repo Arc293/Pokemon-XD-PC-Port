@@ -1,4 +1,5 @@
 #include "xd_long_texts.h"
+#include "levelup_moves.h"
 #include "xd_real_windows.h"
 #include "xd_port_window.h"
 #include "xd_safari.h"
@@ -48,6 +49,7 @@ bool sBankOpened = false;
 namespace xd::added {
 
 void Install(const engine::mods::LoadResult& result) {
+  xd::levelup::Install(result);
   xd::longtext::Install(result.longTexts);
   sRows = result.addedRows;
   sTexts = result.addedTexts;

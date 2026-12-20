@@ -389,6 +389,30 @@ a metre (as the Pokédex shows it) for a size of your own (the Safari Zone's cur
 `play_cry(species [, volume])` plays that species' own cry once (volume 1 to 100, default 100; the player's cries volume applies). It answers `"ok"`, `"busy"` (a cry started by this call is still sounding: never two at once, ask again later) or `"bad"` (no such species, or no cry of its own). Sound only: no game state, no random numbers (the Safari Zone's roaming Pokemon use it, with the volume falling with the distance).
 `field_in_view(x, z [, y [, margin]])` answers whether a point is in the picture now (the game's camera; `margin` in degrees widens the edges, may
 be negative): for things that should appear out of sight. It answers 1 (shown), 0 (its model is still loading: it appears when loaded) or -1 (no model for that species, or a bad slot).
+For smooth horizontal motion, supply absolute signed targets in 1/64 of a world unit.
+Always include whole-unit `x` and `z`. Each optional target overrides its own axis for that call.
+Movement speed and interpolation still apply.
+
+```lua
+local pose = {slot=1, species=SPECIES.EEVEE, x=math.round(x), z=math.round(z)}
+if field_pokemon_xz64 and field_pokemon_xz64() then
+  pose.x64 = math.round(x * 64)
+  pose.z64 = math.round(z * 64)
+end
+field_pokemon(pose)
+```
+
+From 0.9.17, pass `y64` to `field_pokemon` for a smooth jump. It is an absolute height in 1/64 of a world unit.
+For a height of 3.25, pass `y64 = 208`. It takes precedence over `y`. Set the height every frame, including the landing.
+The model follows that height directly, so a room change or a hidden slot cannot leave it easing from an old height.
+Without `y64`, the whole-unit `y` and the default of the hero's height work as before.
+
+```lua
+local pose = {slot=1, species=SPECIES.EEVEE, x=120, z=-40, y=math.round(h)}
+if field_pokemon_y64 and field_pokemon_y64() then pose.y64 = math.round(h * 64) end
+field_pokemon(pose)
+```
+
 After a slot is visible (the show call returned 1), use `field_pokemon_sleep(slot, true)` to close its eyes. Keep showing the model
 as usual, standing still. Its body keeps its idle motion. Call `field_pokemon_sleep(slot, false)` to wake it. The optional third argument
 `true` asks the game for the battle Zs if the room has the effect loaded. Leave it out if you draw your own. Repeating the same request
@@ -538,6 +562,7 @@ local who = triggered_by().player  -- 1, or 2 while a talk script that Player 2'
 - **A mod's own New Game choices: `mod_choice("id")`** answers the value the player picked for that choice of your mod.json `"choices"` (kept with the playthrough), or the choice's default when none was picked; nil for an id your mod.json does not have. Reading only. An option is offered on the setup screen when it is the default or the folder `choices/<id>/<value>/` is in the mod (it may hold only a read me when the script does all the work, as in the co-op example).
 - Like `follower_set`, `player2_enable` is accepted in `on_room_ready` and Player 2 appears a few frames later (`"later"`). Call it again in every room (check `player2_get().on`).
 - Controller 2 not plugged in: Player 2 walks behind Player 1 as the game's own follower, and nobody is held by the tether (changed after 0.9.2: before, Player 2 stood still and the tether held Player 1 near her, which looked like a freeze). Plugged in again, the edge rule is back.
+- As of 0.9.17 a human Player 2 in slot 2 can walk alongside Jovi in slot 1. The story owns the saved follower record. With Pokemon Follow enabled, the Pokemon follows Jovi.
 - A story follower in the same slot wins: `player2_enable` answers `"story"` and does nothing.
 - **Player 2 and a mod's follower together (0.9.4):** Player 2 as a person model keeps its own place and the hero's follower record (the game re-makes that person in every room; the port puts the chosen model back after every room set-up, also after a menu, so the mod does not have to ask again). A `follower_set` from another mod (Pokemon Follow) takes another place: when it asks for Player 2's slot it is moved to a free one, and its person is walked by the port 22 units behind the hero (the game itself walks only the record's follower). `follower_get()` never reports Player 2 as a follower. Player 2 shown as a Pokémon (`{pokemon = ...}`) still shares the one follower with `follower_set`, as before.
 - Recordings hold both controllers; a recorded two-player run replays the same.
@@ -725,6 +750,25 @@ currency_get("bp")
 
 A mod has at most 8 currencies. The currency lives only in the save-side data: nothing of it is in the GameCube save layout.
 
+### Launching a Battle Sim lesson
+
+From XD 0.9.17, call `start_tutorial("practice")` from a story function or its menu callback. The key names a [lesson added by your mod](change-data.md#linking-teams-to-a-lesson) in `deckdata_virtual`. For a built-in lesson use its numeric row, e.g. `start_tutorial(56)` for the first US lesson. Only rows listed by the tutorial terminal qualify. Exit, ordinary Battle CDs and missing keys return false.
+
+```lua
+story_function("practice_menu", function()
+  mod_page{title = "Battle Sim", choices = {"Practice", "Leave"}, on_choice = "practice_choice"}
+end)
+story_function("practice_choice", function(index)
+  if index == 1 and (not start_tutorial or not start_tutorial("practice")) then
+    notice("This lesson is unavailable.")
+  end
+end)
+```
+
+Set an NPC's `talk_lua` to `practice_menu`. A true result queues the native lesson after the menu closes. Only request one battle per interaction. Calls outside the story thread, during battle or with a battle already queued return false. The lesson supplies both teams and its floor. The encounter number is 13 for every tutorial, so keep the chosen lesson key if you need to tell them apart later. This bypasses the terminal screen and its room restriction. It does not run the original NPC's dialogue or rewards.
+
+See the [working menu example](../../tools/examples/data_mods/sim-trainer-links/scripts/practice.luau).
+
 ### Pages, picks and shops
 
 A page is shown in the game's own menu style over the field, and **waits for the player** while the story script waits. A `mod_page` looks like a person talking: its text (the `title` first, as the first line) is in the game's message window at the bottom of the screen with the world behind it as it is, and the `choices` are in the game's choice box above the window (a long text is set out the way the game's own talk is: whole sentences fill windows of up to 3 lines, a window always ends where a sentence ends, and which sentences share a window is chosen for the fewest, fullest windows; A turns them; a word is never cut; a sentence too long for one window may take a 4th line or is cut where a comma, colon or semicolon is; write `\n` for a new line and `\n\n` for a new window; up to 1000 letters; the choices come with the last window). A page does not block your Luau (a script cannot wait); it is *queued*, the story command shows it when your
@@ -775,6 +819,9 @@ mod_shop{ currency = "bp", title = "Prize counter", items = { { item = ITEM.LEFT
   item's own description). The answer to `on_choice` is the same (purchases made, the last item whose number in the bag went up). `real = false` keeps the drawn look; from a MODS menu
   entry (no story thread to wait on) the drawn look is used anyway. For tests: `XD_MODSHOP_REAL=0` = the drawn look, `XD_SHOP_BORROW=<shop number>` = which of the game's shops the
   screen is borrowed from (default 0, a Poke Mart).
+- **PC token display.** Pass `tokens = balance` with `look = "small"` in `pc_pick` to show the amount and a gold coin at the top left. The header stays at the top right.
+  To refresh it after a purchase without replacing the box marks, use `pc_pick{on_choose = "fn", append_marks = true, tokens = balance}` with the original callback.
+  Side menu choices such as `"PP Max\t{coin}2"` put a price and coin on the right. The mod still handles purchases and saves the balance.
 - **The PC box screen as a chooser.** `pc_pick{ on_choose = "fn", header = "...", count = 1, of = 3, note = "...", marks = {{box = 1, place = 3, text = "1", mark = "normal"}}, straight = true }`
   makes the game's own PC box screen a chooser: **A on a Pokemon** (party or box) does not open the PC's action menu (nothing can be moved, withdrawn or released) but calls your story
   function `fn(box, place)` (box 0 = the party, places 1-6; boxes 1 and up, places 1-30). Answer 1 for "chosen / taken off" (the game's decide sound) or 0 for "not allowed" (its "can't"
@@ -909,13 +956,13 @@ exp_rules{ two_balls = true }                              -- both Pokémon of t
 - `percent` (10 to 1000; 100 = the game as it is): every gain from a battle is that percent of what the game works out, and the game's own "gained N EXP. Points!" line
   shows the new number. It acts where the cheat "more experience" acts (`games/xd/src/cheats_hooks.cpp`) and multiplies with it. Below 100 the difference is taken off,
   never below the start of the Pokémon's level (nobody ever loses a level). A purified Shadow's stored experience is scaled the same way.
-- `level_cap` (1 to 100): no Pokémon gains experience past that level (and a RARE CANDY "has no effect" there), using the game's own limit, the one the level cap
-  challenge uses; with both, the lower one wins. Pokémon already above it keep their levels.
+- `level_cap` (1 to 100) stops experience gains at the specified level. When the level cap challenge is active, the lower cap applies.
+  Rare Candies can raise eligible Pokémon above either cap up to level 100. Pokémon already above the cap keep their levels.
 - `team_exp_share` (true / false): true makes the whole team share the experience (the bench gets half what a Pokémon that battled gets) **with every rule set**, whatever the
   player's setting "Exp. Share for the whole team" says, while the mod's rules stand; false gives the player's setting back. The story game never changes.
 - `friendship_gain` (1 to 4; 1 = the game's own): every friendship GAIN (a level-up, a vitamin, a walk...) counts that many times, for a Pokémon's own friendship and a Shadow
   Pokémon's pooled friendship. Losses stay as they are. It acts at the game's one friendship change (`pokemonGetFriendFormPokemonFriendFilterId`, renamed in `games/xd/CMakeLists.txt`).
-- `two_balls` (true / false): true lets BOTH of the player's Pokémon throw a ball (or the Snag Machine) in the same turn of a double battle while the mod's rules stand; the game allows one a turn ("needs to charge"). false gives the game's own rule back. It acts at the one check "a Pokémon of this trainer already chose a ball" (`fightTrainerIsSelectedItemBall`, renamed in `games/xd/CMakeLists.txt`); the story game, Original and online battles never see it unless a mod asks.
+- `two_balls` allows both party members to throw in a double battle. The game checks each Snag Ball again when the throw begins. If the target is gone, the ball goes to another live Shadow opponent. Two Snag Balls resolve in player command order. If no eligible Shadow remains, the player calls the Pokémon whose throw is no longer needed. The unused ball stays in the bag. Set the option to false to restore the one-ball rule.
 - Either field may be left out. The rules stay until changed, the script is switched off or the game starts again: set them again from `on_room_ready` after a CONTINUE.
 - Not in a save, not in a recording; a replay of a run made with them needs the same mod. A mod that never calls `exp_rules` changes nothing.
 - Example: the example mod (`tools/story/examples/battle_run/battle_run.lua`, its `EXP` table; `tools/story/examples/battle_run_exp_sim.py` works out the numbers).
@@ -993,11 +1040,16 @@ party()                         -- each member also has ivs (6 numbers: HP, Atk,
                                 -- for a Shadow Pokemon's record, heart (its heart gauge) and purified (0/1)
                                 -- and pp (the PP of each move in `moves`, same order; 0.9.12)
 box_pokemon(box, place)         -- the same for a PC box place (1-based), nil when it is empty
+show_pokemon_summary(box, place) -- open the native summary for one boxed Pokemon
+show_pokemon_summary(slot)       -- open the summary for a party member
+choose_party_slot()              -- native party picker, 1 to 6 or 0 on cancel
 party_box_swap(slot, box, place) -- the party member and that box Pokemon change places: true, or false + a log line
 evolutions(species)             -- the species it evolves into (a list)
 first_evolution(species)        -- the earliest species of its line (itself when nothing evolves into it)
 ```
 
+- `show_pokemon_summary` and `choose_party_slot` wait for input on a field story thread. Neither changes the party.
+  Summary returns false for invalid slots or eggs. Both calls refuse to open in battle. Check for the functions before calling on older builds.
 - `party_box_swap` does it the game's way: the party member goes into the box place through the game's own PC call (healed, as a deposit heals; a Shadow
   Pokemon's record now says "in the box"), the box Pokemon takes the party slot (its Shadow record now says "in the party"). Refused in a battle and for an
   empty slot or place.
@@ -1018,6 +1070,15 @@ first_evolution(species)        -- the earliest species of its line (itself when
   the gift and put back after it, as `set_trainer_team` does after its battle), with the row's Shadow moves (`moves` on a Shadow Pokémon: its Shadow moves stay where the game put them, and the asked moves, in order, take the other places; a move asked beyond those goes under the Shadow move, where it shows once the Pokémon is purified; left out: the places stay as the game made them). **`shadow_moves = {a, b, c, d}`** (a Shadow only, up to 4; step 17) is the other way, where the Shadow chooses all four places: each number is the move of that place. A number from `356` to `373` (the game's 18 Shadow moves) is written into that place of the row's own list of Shadow moves (`darkWaza`, the four numbers the game shows while the heart is closed); any other number is the Pokémon's own move of that place. The game's own rule then does the rest: a place with a Shadow move shows it, a place with an own move shows `?????` until the heart's level reveals it (the first place after the first, up to three) and shows itself once the Pokémon is purified. All four Shadow, all four own, or a mix are all allowed. **`under = {x, y, ..}`** gives the Pokémon's own moves (in order) for the places that hold a Shadow move: they are the moves it shows after purification, so there is no empty place and no move twice (leave out moves the Pokémon already has among its picks). A Shadow with no Shadow move at all fights with Struggle until its heart opens enough to show its moves, as the game does when nothing can be used. The row's first Shadow-move list is put back whenever the row is made meetable again (`reset_shadow_row`, a release, `box_clear`) or given without `shadow_moves`, so a trainer's Shadow on a reused row has the data file's moves; `heart` = its heart gauge (the game's raw number: the caught event's and `party()`'s `heart`).
   Then `ivs` (one number for all six, or a list of 6: HP, Atk, Def, SpA, SpD, Spe) are written and the stats worked out again by the game's own rule (`pokemonResetBasisStatus`; it stays at full HP), and
   `shiny = true` changes the personality as a team member's `shiny` does (nature and gender kept). Refused in a battle.
+  `egg = true` gives a party egg. It takes a slot and cannot battle. It cannot be a Shadow.
+  The script tracks hatch conditions. Call `hatch_party_egg(slot, species)` outside battle to hatch in place.
+  It returns false for an empty slot, a different species or a Pokémon that is already hatched.
+  Check `party()` for the current slot after a reorder. The gift already has its species, IVs and shiny status.
+
+  `pp_max = {move1, move2}` applies three PP Ups and fills PP for matching personal moves on the gift.
+  Pass at most four move IDs. Shared Shadow attacks and moves with fewer than five base PP are excluded.
+  `species_info(n).hidden_ability` gives the available hidden ability ID or zero when unavailable.
+
   `ability = 0 | 1` picks which of the species' two abilities it has (XD has two slots). `hidden_ability = true` gives the port's hidden-ability mark
   ([GEN57.md](../GEN57.md) "Hidden abilities"; `xd_hidden_ability.h`) only where that rule is in force (Gen 5-7 rules with a table) and the species has one: the
   answer's `hidden` (true / false) says whether it was given, so a script can fall back (the battle run passes `ability = 1` too). `extra_move = <move>` writes one

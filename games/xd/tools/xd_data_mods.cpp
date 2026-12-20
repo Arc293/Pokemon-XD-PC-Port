@@ -326,7 +326,7 @@ int list_fields(const em::DataCatalog& cat, const char* name) {
   return 0;
 }
 
-int show_entry(const em::DataCatalog& cat, const char* name, const char* entryText) {
+int show_entry(const em::DataCatalog& cat, const char* name, const char* entryText, const em::LoadResult* mods = nullptr) {
   const em::DataTable* t = cat.FindTable(name);
   if (t == nullptr) {
     std::fprintf(stderr, "no table %s (--tables lists them)\n", name);
@@ -346,14 +346,31 @@ int show_entry(const em::DataCatalog& cat, const char* name, const char* entryTe
       }
     }
   }
-  if (entry >= t->count) {
+  const em::AddedRow* added = nullptr;
+  if (mods && t->levelMoves) {
+    for (const auto& r : mods->addedRows) {
+      if (r.table == t->name && (r.row == entry || (entry == UINT32_MAX && em::NameKey(r.key) == em::NameKey(entryText)))) {
+        added = &r;
+        entry = r.row;
+        break;
+      }
+    }
+  }
+  if (!added && entry >= t->count) {
     std::fprintf(stderr, "%s has no entry %s\n", t->name.c_str(), entryText);
     return 1;
   }
   std::vector<uint8_t> bytes;
   if (!read_disc_entry(t->places[0].archive, t->places[0].entry, bytes)) return 1;
-  const uint8_t* e = bytes.data() + t->places[0].offset + static_cast<size_t>(entry) * t->entrySize;
-  const std::string en = name_of(cat, t->entryNames, entry);
+  const auto& place = t->places.front();
+  if (mods && !added) {
+    for (const auto& r : mods->files)
+      if (r.rebuilt && r.discPath == place.archive) bytes = extract(r.data, place.entry);
+  }
+  const size_t at = place.offset + static_cast<size_t>(entry) * t->entrySize;
+  if (added ? added->bytes.size() != t->entrySize : at + t->entrySize > bytes.size()) return 1;
+  const uint8_t* e = added ? added->bytes.data() : bytes.data() + at;
+  const std::string en = added ? added->key : name_of(cat, t->entryNames, entry);
   std::printf("%s #%u%s\n", t->name.c_str(), entry, en.empty() ? "" : (" (" + en + ")").c_str());
   for (const em::DataField& f : t->fields) {
     std::string values;
@@ -361,6 +378,28 @@ int show_entry(const em::DataCatalog& cat, const char* name, const char* entryTe
       values += (i == 0 ? "" : ", ") + value_text(cat, &f, em::ReadDataField(e, f, i));
     }
     std::printf("  %-32s %s%s%s\n", f.name.c_str(), f.count > 1 ? "[" : "", values.c_str(), f.count > 1 ? "]" : "");
+  }
+  if (mods && t->levelMoves) {
+    const em::DataField *levels = nullptr, *moves = nullptr;
+    for (const auto& field : t->fields) {
+      if (field.name == "waza.level") levels = &field;
+      if (field.name == "waza.dataId") moves = &field;
+    }
+    if (!levels || !moves) return 1;
+    std::printf("  level_up_moves                   [");
+    bool first = true;
+    auto print = [&](unsigned level, unsigned move) {
+      std::printf("%s[%u, %u]", first ? "" : ", ", level, move);
+      first = false;
+    };
+    for (unsigned i = 0; i < levels->count; ++i) {
+      const auto level = em::ReadDataField(e, *levels, i);
+      if (!level) break;
+      print(level, em::ReadDataField(e, *moves, i));
+    }
+    if (auto it = mods->levelMoveTails.find(entry); it != mods->levelMoveTails.end())
+      for (const auto& [level, move] : it->second) print(level, move);
+    std::printf("]\n");
   }
   return 0;
 }
@@ -679,7 +718,7 @@ int selftest(const em::DataCatalog& cat) {
 int main(int argc, char** argv) {
   if (argc < 3) {
     std::fprintf(stderr,
-                 "Usage: %s <disc> --tables | --fields <table> | --show <table> <entry> | --names <list> |\n"
+                 "Usage: %s <disc> --tables | --fields <table> | --show <table> <entry> [mods-folder [list]] | --names <list> |\n"
                  "                 --mods [mods folder] [mods.ini] | --labels <species|move|item> | --selftest\n",
                  argv[0]);
     return 2;
@@ -705,7 +744,21 @@ int main(int argc, char** argv) {
   if (cat == nullptr) return 1;
   if (mode == "--tables") return list_tables(*cat);
   if (mode == "--fields" && argc >= 4) return list_fields(*cat, argv[3]);
-  if (mode == "--show" && argc >= 5) return show_entry(*cat, argv[3], argv[4]);
+  if (mode == "--show" && argc >= 5) {
+    const auto* table = cat->FindTable(argv[3]);
+    if (!table || !table->levelMoves) return show_entry(*cat, argv[3], argv[4]);
+    const fs::path user = xd::SettingsFolder();
+    em::LoadOptions options;
+    options.modsFolder = argc >= 6 ? fs::path(argv[5]) : user / L"mods";
+    options.listFile = argc >= 7 ? fs::path(argv[6]) : user / em::kListFile;
+    options.disc = em::OpenDiscView();
+    options.dataCatalog = xd::data::BuildDataCatalog;
+    options.listReadOnly = true;
+    const auto result = em::Load(options);
+    for (const auto& m : result.messages)
+      if (m.level == em::Message::Level::Problem) std::fprintf(stderr, "%s\n", m.text.c_str());
+    return show_entry(*cat, argv[3], argv[4], &result);
+  }
   if (mode == "--labels" && argc >= 4) return list_labels(*cat, argv[3]);
   if (mode == "--show-range" && argc >= 6) {
     int rc = 0;

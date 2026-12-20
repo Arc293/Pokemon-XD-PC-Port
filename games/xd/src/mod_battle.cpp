@@ -2536,6 +2536,22 @@ bool ProtectForced(void* fop) {
   return used == 182 || used == 197 || used == 203 || SharedGuard(used);
 }
 
+static void RulesStatAmount(uint8_t flags) {
+  const int g = xd::rulegen::Gen();
+  if (g < 5 || !UserWork || !sRuleMove.mon || sRuleMove.failed) return;
+  void* user = Target(0x11);
+  if (user != sRuleMove.mon || fightOutPokemon_GetUseWazaDataId(user) != sRuleMove.move) return;
+  const bool self = (flags & 0x40) != 0;
+  const auto packed = UserWork[0x1601E];
+  if (g >= 6 && !self && ((sRuleMove.move == 81 && packed == 0x93) ||
+                          (sRuleMove.move == 230 && packed == 0x97))) {
+    UserWork[0x1601E] = packed + 0x10;
+  } else if (self && ((sRuleMove.move == 107 && packed == 0x17) ||
+                      (sRuleMove.move == 74 && packed == 0x14 && Weather() == 1))) {
+    UserWork[0x1601E] = packed + 0x10;
+  }
+}
+
 void RulesMoveEnd() {
   const int g = xd::rulegen::Gen();
   const RuleMove m = sRuleMove;
@@ -2544,29 +2560,14 @@ void RulesMoveEnd() {
   void* user = Target(0x11);
   if (user != m.mon || !Alive(user) || fightOutPokemon_GetUseWazaDataId(user) != m.move) return;
   void* def = Target(0x12);
-  const bool hit = fightWazaIsHit(fightOutPokemon_GetFightWazaPtr(user)) == 1;
   switch (m.move) {
   case 74:
     if (g >= 5) {
-      if (Weather() == 1) { Log("Gen 5 and later: Growth in sun: Sp. Atk +2 and Attack +2", ""); ChangeStat(user, 4, 1); ChangeStat(user, 1, 2); }
+      if (Weather() == 1) { Log("Gen 5 and later: Growth in sun: Sp. Atk +2 and Attack +2", ""); ChangeStat(user, 1, 2); }
       else { Log("Gen 5 and later: Growth raises Attack too", ""); ChangeStat(user, 1, 1); }
     }
     break;
-  case 107: if (g >= 5 && StageOf(user, 7) < 12) { Log("Gen 5 and later: Minimize raises evasion by two", ""); ChangeStat(user, 7, 1); } break;
   case 294: if (g >= 5 && StageOf(user, 4) < 12) { Log("Gen 5 and later: Tail Glow raises Sp. Atk by three", ""); ChangeStat(user, 4, 1); } break;
-  case 81:
-  case 230:
-    if (g >= 6 && hit) {
-      void* foes[8] = {};
-      uint16_t n = 0;
-      Foes(user, foes, n);
-      for (uint16_t i = 0; i < n; i++) {
-        if (foes[i] == nullptr || !Alive(foes[i]) || fightOutPokemonIsJoutaiDataId(foes[i], 0x14) == 1) continue;
-        Log(m.move == 81 ? "Gen 6 and later: String Shot lowers Speed by two" : "Gen 6 and later: Sweet Scent lowers evasion by two", "");
-        ChangeStat(foes[i], m.move == 81 ? 3 : 7, -1);
-      }
-    }
-    break;
   case 344:
     if (Landed(user, def) && fightOutPokemonIsJoutaiDataId(def, 0x14) != 1) {
       const uint32_t chance = fightOutPokemonGetTokuseiDataId(user) == 0x20 ? 20 : 10;
@@ -3375,8 +3376,9 @@ extern "C" void PortXD_ModOpenMsg(uint32_t msg) {
   fightSeqOpenMsg(msg);
 }
 void PortXD_ModCondChg(void) {
+  const auto* c = static_cast<const uint8_t*>(fightSeq_GetWazaSeq());
+  if (c) xd::modbattle::RulesStatAmount(c[1]);
   if (xd::modbattle::Active()) {
-    const auto* c = static_cast<const uint8_t*>(fightSeq_GetWazaSeq());
     if (c != nullptr && xd::modbattle::CondChgPre(c[1])) { fightSeq_JumpWazaSeq(PortXD_GameAddress((uint32_t(c[2]) << 24) | (uint32_t(c[3]) << 16) | (uint32_t(c[4]) << 8) | c[5])); return; }
   }
   void* atk = fightTargetGetPtrAsNowFightType(0x11, 0);

@@ -73,7 +73,7 @@ int main() {
     check(Has(bulba, 3, kGrowl) && Has(bulba, 31, 388 + 20) && Has(bulba, 37, 402 + 20), "Gen 4 Bulbasaur: Growl 3, Worry Seed 31, Seed Bomb 37");
     size_t most = 0;
     for (const xl::Raw& r : g4) most = std::max(most, xl::Build(r, all).size());
-    check(most <= 20, "every Gen 4 row fits the game's 20 places (most: " + std::to_string(most) + ")");
+    check(most <= xl::kMaxEntries, "every Gen 4 row fits the port's 64 places (most: " + std::to_string(most) + ")");
   }
   for (const auto* list : {&g5, &g6}) {
     const xl::Raw* eevee = Find(*list, 133);
@@ -82,7 +82,7 @@ int main() {
     const Row r = xl::Build(*eevee, gen4Only);
     check(!Has(r, 16, kGrowl), "Eevee: no Growl at 16 (that is XD's own list)");
     check(Has(r, 17, kBite), "Eevee: Bite at 17");
-    check(r.size() <= 20, "at most 20 entries");
+    check(r.size() <= xl::kMaxEntries, "at most 64 entries");
   }
   {
     const Row r6 = xl::Build(*Find(g6, 133), gen4Only);
@@ -118,7 +118,7 @@ int main() {
     const Row r = xl::Build(*Find(g7, 6), all);
     check(Has(r, 36, 17) && !Has(r, 1, 17), "Charizard: Wing Attack (an evolution move, level 0) at 36, Charmeleon's evolution level; its level-1 copy goes");
     check(Has(r, 77, 394 + 20) && !Has(r, 1, 394 + 20), "a move listed twice keeps its highest level (Flare Blitz 77)");
-    check(r.size() <= 20, "Charizard: at most 20 entries");
+    check(r.size() <= xl::kMaxEntries, "Charizard: at most 64 entries");
     check(std::is_sorted(r.begin(), r.end(), [](auto& a, auto& b) { return a.first < b.first; }), "the row is in level order");
   }
   check(xl::Build(*Find(g7, 6), none).size() < xl::Build(*Find(g7, 6), all).size(), "fewer moves without the packs' moves");
@@ -129,9 +129,9 @@ int main() {
     for (int k = 0; k < 6; k++) big.entries.push_back({1, static_cast<uint16_t>(1 + k)});
     for (int k = 0; k < 24; k++) big.entries.push_back({static_cast<uint8_t>(2 + k), static_cast<uint16_t>(10 + k)});
     const Row r = xl::Build(big, none);
-    check(r.size() == 20, "30 moves -> 20");
+    check(r.size() == 30, "all 30 moves");
     check(r[0] == std::make_pair(1u, 1u) && r[3] == std::make_pair(1u, 4u), "the first 4 (level 1) stay");
-    check(r[4] == std::make_pair(10u, 18u) && r[19] == std::make_pair(25u, 33u), "then the last 16 (the highest levels)");
+    check(r.at(6) == std::make_pair(2u, 10u) && r.at(29) == std::make_pair(25u, 33u), "middle and last move retained");
   }
   {
     xl::Raw odd;

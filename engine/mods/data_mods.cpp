@@ -431,6 +431,8 @@ public:
 
   DataApplyResult Finish() {
     DataApplyResult out;
+    out.levelMoveTails = std::move(mTails);
+    out.rejectedMod = mRejected;
     SayOverrides();
     for (auto& [key, o] : mOverrides) out.overrides.push_back(std::move(o));
     FinishTexts(out);
@@ -1030,7 +1032,82 @@ private:
     return nullptr;
   }
 
+  LevelMoveTails mTails;
+  std::string mRejected;
+
+  bool LevelMoves(const DataModFile& file, const DataTable& t, uint32_t entry, bool append, const Value& v) {
+    const auto* levels = FindField(t, "waza.level");
+    const auto* moves = FindField(t, "waza.dataId");
+    if (!levels || !moves || levels->count != 20 || moves->count != 20 || v.kind != Value::Kind::Array) {
+      Problem(file, v.line, "level-up moves need a list of [level, move] pairs");
+      return false;
+    }
+    std::vector<std::pair<uint8_t, uint16_t>> row;
+    if (append) {
+      const uint8_t* bytes = nullptr;
+      if (const auto* added = AddedAt(t.name, entry)) {
+        if (added->row.bytes.size() == t.entrySize) bytes = added->row.bytes.data();
+      } else if (!t.places.empty()) {
+        const auto& p = t.places.front();
+        const auto& data = WorkFor(p).now;
+        const size_t at = p.offset + static_cast<size_t>(entry) * t.entrySize;
+        if (at + t.entrySize <= data.size()) bytes = data.data() + at;
+      }
+      if (!bytes) {
+        Problem(file, v.line, "cannot append moves before the species row is available");
+        return false;
+      }
+      for (uint32_t i = 0; i < 20; ++i) {
+        const auto level = ReadDataField(bytes, *levels, i);
+        if (!level) break;
+        row.emplace_back(level, ReadDataField(bytes, *moves, i));
+      }
+      if (auto it = mTails.find(entry); it != mTails.end()) row.insert(row.end(), it->second.begin(), it->second.end());
+    }
+    if (row.size() + v.items.size() > 64) {
+      Problem(file, v.line, "a species can have at most 64 level-up moves, including earlier entries");
+      return false;
+    }
+    const size_t start = row.size();
+    for (const Value& pair : v.items) {
+      if (pair.kind != Value::Kind::Array || pair.items.size() != 2 || pair.items[0].kind != Value::Kind::Number ||
+          pair.items[0].number < 1 || pair.items[0].number > 100 || pair.items[1].kind == Value::Kind::Bool) {
+        Problem(file, pair.line, "expected [level, move] with a level from 1 to 100 and a move name or number");
+        return false;
+      }
+      uint32_t level, move;
+      if (!ToNumber(file, *levels, "level", pair.items[0], level) ||
+          !ToNumber(file, *moves, "level-up move", pair.items[1], move)) return false;
+      if (!move) {
+        Problem(file, pair.line, "move 0 is empty, use a move name or positive number");
+        return false;
+      }
+      row.emplace_back(level, move);
+    }
+    Value n;
+    n.kind = Value::Kind::Number;
+    n.line = v.line;
+    for (uint32_t i = static_cast<uint32_t>(start); i < 20; ++i) {
+      n.number = i < row.size() ? row[i].first : 0;
+      Set(file, t, entry, *levels, i, n);
+      n.number = i < row.size() ? row[i].second : 0;
+      Set(file, t, entry, *moves, i, n);
+    }
+    if (row.size() > 20) mTails[entry].assign(row.begin() + 20, row.end());
+    else mTails.erase(entry);
+    if (!file.builtIn) Say(Message::Level::Info, "level-up moves: " + file.modName + ", " + EntryText(t, entry) +
+                           " (" + std::to_string(row.size()) + " moves)");
+    return true;
+  }
+
   void Field(const DataModFile& file, const DataTable& t, uint32_t entry, const std::string& key, const Value& v) {
+    if (t.levelMoves && (key == "level_up_moves" || key == "level_up_moves_add")) {
+      if (!LevelMoves(file, t, entry, key == "level_up_moves_add", v) && !file.builtIn && mRejected.empty()) {
+        mRejected = file.mod;
+        Problem(file, v.line, "invalid level-up moves, mod off");
+      }
+      return;
+    }
     const DataField* f = FindField(t, key);
     int element = -1;
     if (f == nullptr && key.size() > 3 && key.back() == ']') {

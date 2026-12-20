@@ -674,8 +674,8 @@ const std::vector<Rule>& Rules() {
        "and five more for every later generation you chose (Gen 5, 6, 7), with the Alolan forms for Gen 7. The Pokemon the game has there stay, with smaller chances. "
        "Levels stay the same."); }},
       {"level_cap", [] { return Tr("Level caps"); },
-       [] { return Tr("Your Pokemon can't grow past the level of the next story boss's strongest Pokemon: at the cap they gain no "
-       "experience, and Rare Candy has no effect. The cap rises when the boss is beaten."); }},
+       [] { return Tr("Your Pokemon stop gaining experience at the level of the next story boss's strongest Pokemon. "
+       "Rare Candies can raise them above the cap. The cap rises when you beat the boss."); }},
       {"level_cap_solo", [] { return Tr("Level cap: lone bosses let go"); },
        [] { return Tr("Recommended on Pokemon XG. A boss battle with only one Pokemon sets the cap while it is ahead of you, but once it is "
        "beaten it no longer holds the cap up. Without this, Chobin's Robo Groudon (one level 50 Pokemon on XG) keeps the cap at 50 until the "

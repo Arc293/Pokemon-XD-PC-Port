@@ -7247,8 +7247,8 @@
 = Level caps
 > レベル上限
 
-= Your Pokemon can't grow past the level of the next story boss's strongest Pokemon: at the cap they gain no experience, and Rare Candy has no effect. The cap rises when the boss is beaten.
-> あなたのポケモンは、次のストーリーのボスの最強のポケモンのレベルより上には育ちません: 上限では経験値を得られず、ふしぎなアメも効きません。ボスを倒すと上限が上がります。
+= Your Pokemon stop gaining experience at the level of the next story boss's strongest Pokemon. Rare Candies can raise them above the cap. The cap rises when you beat the boss.
+> 次のボスの一番強いポケモンと同じレベルに達すると、経験値を得られなくなります。ふしぎなアメを使うと上限を超えられます。ボスを倒すと上限が上がります。
 
 = Level cap: lone bosses let go
 > レベル上限：1匹ボスは解除

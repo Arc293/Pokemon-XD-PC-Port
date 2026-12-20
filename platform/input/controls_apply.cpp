@@ -216,8 +216,14 @@ aurora::input::SourceId AutoPick(const Pads& pads, bool followPresses) {
 }
 
 void ApplyChoices(const std::array<ec::ControllerChoice, ec::kPorts>& choices, const Pads& pads) {
-  const aurora::input::SourceId autoPick =
-      choices[0].mode == ec::ControllerChoice::Mode::Auto ? AutoPick(pads, ec::AutoFollowsPresses(choices)) : aurora::input::kInvalidSourceId;
+  const auto assigned = ec::AssignControllers(choices, pads.pads);
+  auto autoPick = choices[0].mode == ec::ControllerChoice::Mode::Auto
+                      ? AutoPick(pads, ec::AutoFollowsPresses(choices)) : aurora::input::kInvalidSourceId;
+  for (size_t i = 1; i < choices.size(); ++i) {
+    if (choices[i].mode == ec::ControllerChoice::Mode::Pinned && assigned[i] >= 0 &&
+        pads.sources[static_cast<size_t>(assigned[i])] == autoPick)
+      autoPick = aurora::input::kInvalidSourceId;
+  }
   if (autoPick != sAutoPick && choices[0].mode == ec::ControllerChoice::Mode::Auto) {
     sAutoPick = autoPick;
     if (autoPick != aurora::input::kInvalidSourceId) {
@@ -267,13 +273,7 @@ void ApplyChoices(const std::array<ec::ControllerChoice, ec::kPorts>& choices, c
         }
         continue;
       }
-      aurora::input::SourceId found = aurora::input::kInvalidSourceId;
-      for (size_t i = 0; i < pads.pads.size(); i++) {
-        if (pads.pads[i].guid == c.guid && ec::NthOfModel(pads.pads, i) == c.nth) {
-          found = pads.sources[i];
-          break;
-        }
-      }
+      const auto found = assigned[p] >= 0 ? pads.sources[static_cast<size_t>(assigned[p])] : aurora::input::kInvalidSourceId;
       if (found != aurora::input::kInvalidSourceId) {
         if (aurora::pad::port_controller(p) != found) {
           aurora::pad::set_port_controller(p, found);

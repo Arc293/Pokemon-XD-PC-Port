@@ -67,6 +67,7 @@ struct DataTable {
   bool addInChunk = false;
   bool editText = false;
   std::vector<std::string> textFields;
+  bool levelMoves = false;
   std::string primaryText;
 };
 
@@ -171,7 +172,10 @@ struct ModOverride {
   std::vector<std::string> examples;
 };
 
+using LevelMoveTails = std::map<uint32_t, std::vector<std::pair<uint8_t, uint16_t>>>;
 struct DataApplyResult {
+  LevelMoveTails levelMoveTails;
+  std::string rejectedMod;
   std::map<std::pair<std::string, std::string>, std::vector<uint8_t>> entries;
   std::vector<DataChange> changes;
   std::vector<TextChange> texts;

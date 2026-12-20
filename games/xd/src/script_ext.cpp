@@ -471,6 +471,19 @@ void DrawRunner(const Runner& r) {
   xd::ui::NpcMessage(dl, std::string(), r.page.confirmText.empty() ? std::string(Tr("Keep your choices?")) : r.page.confirmText, 0);
   xd::ui::ChoiceBox(dl, {Tr("Keep choosing"), Tr("Cancel")}, r.confirmCursor, 0);
 }
+void DrawToken(ImDrawList* dl, float x, float y) {
+  const auto c = xd::ui::At(x, y);
+  const float sc = xd::ui::Scale();
+  dl->AddCircleFilled(xd::ui::At(x, y + 1.f), 9.f * sc, IM_COL32(26, 11, 2, 245), 32);
+  dl->AddCircleFilled(c, 8.5f * sc, IM_COL32(255, 235, 156, 255), 32);
+  dl->AddCircleFilled(c, 7.2f * sc, IM_COL32(153, 75, 11, 255), 32);
+  dl->AddCircleFilled(c, 6.2f * sc, IM_COL32(248, 177, 47, 255), 32);
+  dl->AddTriangleFilled(xd::ui::At(x - 5.f, y + 3.f), xd::ui::At(x, y - 4.f),
+                        xd::ui::At(x + 5.f, y + 3.f), IM_COL32(133, 61, 13, 255));
+  dl->AddTriangleFilled(xd::ui::At(x - 2.f, y - 1.f), xd::ui::At(x, y - 4.f),
+                        xd::ui::At(x + 2.f, y - 1.f), IM_COL32(255, 248, 204, 255));
+}
+
 void DrawRunnerPage(const Runner& r) {
   ImDrawList* dl = port_imgui::Foreground();
   if (r.page.side) {
@@ -496,7 +509,13 @@ void DrawRunnerPage(const Runner& r) {
       const std::string val = pick ? (r.chosen[idx] ? "Set" : "") : (tab == std::string::npos ? "" : label.substr(tab + 1));
       if (idx < p.icons.size()) DrawCategory(dl, 487.f, y + 12.f, p.icons[idx]);
       xd::ui::Text(dl, 282.f, y + 3.f, label.substr(0, tab), kText, .9f, pick ? 185.f : val.empty() ? 295.f : 180.f, 1);
-      if (!val.empty()) xd::ui::Text(dl, 577.f - std::min(106.f, Width(val, .88f)), y + 3.f, val, kGold, .88f, 106.f);
+      if (val.rfind("{coin}", 0) == 0) {
+        const auto amount = val.substr(6);
+        xd::ui::Text(dl, 553.f - std::min(82.f, Width(amount, .88f)), y + 3.f, amount, kGold, .88f, 82.f);
+        DrawToken(dl, 568.f, y + 13.f);
+      } else if (!val.empty()) {
+        xd::ui::Text(dl, 577.f - std::min(106.f, Width(val, .88f)), y + 3.f, val, kGold, .88f, 106.f);
+      }
     }
     if (n > visible) {
       const float h = bottom - top - 15.f, thumb = std::max(15.f, h * float(shown) / float(n));
@@ -1908,6 +1927,7 @@ struct PickMark {
 struct PickState {
   bool on = false;
   std::string mod, fn, header, note;
+  int tokens = -1;
   int count = -1, total = 0;
   std::vector<PickMark> marks;
   bool draft = false;
@@ -2027,6 +2047,8 @@ Value ApiPcPick(const std::string& mod, const std::vector<Value>& a, std::string
     return true;
   };
   if (!text("on_choose", s.fn, 60) || !text("header", s.header, 80) || !text("note", s.note, 160)) { error = usage; return Value(); }
+  if (const Value* t = Field(tb, "tokens"); t && t->kind == Value::Kind::Int)
+    s.tokens = static_cast<int>(std::clamp<int64_t>(t->integer, 0, 2147483647));
   if (s.fn.empty()) { error = "pc_pick: on_choose (a story function) is needed"; return Value(); }
   if (const Value* party = Field(tb, "draft_party"); party && party->kind != Value::Kind::Nil) {
     if (!xd::rentalbox::Active() || party->fieldValues.size() > 6 ||
@@ -2075,6 +2097,7 @@ Value ApiPcPick(const std::string& mod, const std::vector<Value>& a, std::string
       error = "pc_pick: invalid continuation of marks";
       return Value();
     }
+    if (s.tokens >= 0) sPick.tokens = s.tokens;
     sPick.marks.insert(sPick.marks.end(), s.marks.begin(), s.marks.end());
     return Value::Bool(true);
   }
@@ -2283,6 +2306,14 @@ void DrawPcPick() {
     xd::ui::Window(dl, sx0, sy0, sx1, sy1, false);
     const float ty = sy0 + ((sy1 - sy0) - (two ? kLine + 17.f : kLine)) / 2.f + 1.f;
     if (!s.header.empty()) xd::ui::TextC(dl, sx0 + kSide, ty, tw, s.header, xd::ui::kGold, 0.7f);
+    if (s.tokens >= 0) {
+      const std::string amount = std::to_string(s.tokens);
+      constexpr float left = 6.f;
+      const float right = left + 2.f * kSide + xd::ui::Width(amount, .7f) + 24.f;
+      xd::ui::Window(dl, left, sy0, right, sy0 + 30.f, false);
+      xd::ui::Text(dl, left + kSide, sy0 + 6.5f, amount, xd::ui::kGold, .7f);
+      DrawToken(dl, right - kSide - 9.f, sy0 + 14.5f);
+    }
     if (two) xd::ui::TextC(dl, sx0 + kSide, ty + kLine, tw, s.note, xd::ui::kText, 0.6f);
     return;
   }
@@ -2801,6 +2832,96 @@ void pokemonGetFriendFormPokemonFriendFilterId(void* pokemon, uint16_t item, uin
 }
 extern "C" int PortXD_ModTeamShare(void) { return xd::scriptext::sModTeamShare.load(std::memory_order_relaxed); }
 extern "C" {
+void PortXD_RealItemExec(void*, uint16_t);
+uint8_t itemDB_GetKind(uint16_t);
+void* fightTargetGetPtrAsNowFightType(uint16_t, void*);
+void* fightTargetGetPtr(uint16_t, void*, uint16_t);
+uint16_t fightFloor_GetFightType(void*);
+uint8_t fightFloor_GetFightKind(void*);
+uint8_t fightOutPokemonCheckFightOut(void*);
+void* fightOutPokemonGetPokemonPtr(void*);
+void* fightOutPokemon_GetFightPokemonPtr(void*);
+uint8_t fightPokemon_GetHokakuFlag(void*);
+uint8_t pokemonIsDarkPokemon(void*);
+void fightFloor_SetDefensePokemonPtr(void*, void*);
+
+void fightSeqCallExec(void*);
+void fightFloorSortFightOutPokemonPtrAry(void*, uint8_t);
+void* fightFloor_GetFightOutPokemonPtrAry(void*, uint16_t);
+void fightFloor_SetfightoutPokemonPtrAryPtr(void*, void**);
+uint16_t fightOutPokemonGetFightActionUseItemDataId(void*);
+uint8_t fightOutPokemonIsGcHeroFightOutPokemon(void*);
+void* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*, void*);
+void* fightTrainer_GetFightoutPokemonPtr(void*, uint16_t);
+
+void PortXD_SortTurnActions(void* floor, uint8_t useAction) {
+  fightFloorSortFightOutPokemonPtrAry(floor, useAction);
+  if (!useAction || !xd::scriptext::sModTwoBalls.load(std::memory_order_relaxed)) return;
+  const auto kind = fightFloor_GetFightKind(floor);
+  if (kind == 0xC || kind == 0xD) return;
+  void* order[8];
+  int first = -1, second = -1;
+  void* trainer = nullptr;
+  for (uint16_t i = 0; i < 8; ++i) {
+    void* actor = order[i] = fightFloor_GetFightOutPokemonPtrAry(floor, i);
+    if (!actor || !fightOutPokemonCheckFightOut(actor)) continue;
+    const auto item = fightOutPokemonGetFightActionUseItemDataId(actor);
+    if (!item || itemDB_GetKind(item) != 1 || !fightOutPokemonIsGcHeroFightOutPokemon(actor)) continue;
+    void* owner = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(floor, actor);
+    if (!owner || (trainer && trainer != owner)) return;
+    trainer = owner;
+    if (actor == fightTrainer_GetFightoutPokemonPtr(owner, 0)) first = i;
+    if (actor == fightTrainer_GetFightoutPokemonPtr(owner, 1)) second = i;
+  }
+  if (first < 0 || second < 0) return;
+  if (first > second) {
+    std::swap(order[first], order[second]);
+    fightFloor_SetfightoutPokemonPtrAryPtr(floor, order);
+  }
+  std::fprintf(stderr, "[battle] two Snag Balls in command order (reordered %d)\n", first > second);
+}
+
+void fightSeqItemExec(void* action, uint16_t item) {
+  if (xd::scriptext::sModTwoBalls.load(std::memory_order_relaxed) && itemDB_GetKind(item) == 1) {
+    const auto kind = fightFloor_GetFightKind(nullptr);
+    if (kind != 0xC && kind != 0xD) {
+      auto eligible = [](void* foe) {
+        if (!foe || !fightOutPokemonCheckFightOut(foe)) return false;
+        void* fp = fightOutPokemon_GetFightPokemonPtr(foe);
+        if (!fp || fightPokemon_GetHokakuFlag(fp)) return false;
+        void* mon = fightOutPokemonGetPokemonPtr(foe);
+        return mon && pokemon_GetHp(static_cast<Pokemon*>(mon)) > 0 && pokemonIsDarkPokemon(mon);
+      };
+      void* actor = fightTargetGetPtrAsNowFightType(0x11, nullptr);
+      void* selected = fightTargetGetPtrAsNowFightType(0x12, nullptr);
+      void* target = nullptr;
+      if (actor) {
+        const auto type = fightFloor_GetFightType(nullptr);
+        for (uint16_t slot : {0xF, 0x10}) {
+          void* foe = fightTargetGetPtr(slot, actor, type);
+          if (!eligible(foe)) continue;
+          target = foe;
+          if (foe == selected) break;
+        }
+      }
+      if (!target) {
+        void* mon = actor && fightOutPokemonCheckFightOut(actor) ? fightOutPokemonGetPokemonPtr(actor) : nullptr;
+        if (mon && pokemon_GetHp(static_cast<Pokemon*>(mon)) > 0 && fightOutPokemonIsGcHeroFightOutPokemon(actor)) {
+          fightFloor_SetDefensePokemonPtr(nullptr, nullptr);
+          fightSeqCallExec(action);
+          std::fprintf(stderr, "[battle] queued ball became Call: no live Shadow target\n");
+        }
+        return;
+      }
+      if (target != selected) {
+        fightFloor_SetDefensePokemonPtr(nullptr, target);
+        std::fprintf(stderr, "[battle] redirected queued ball to remaining Shadow\n");
+      }
+    }
+  }
+  PortXD_RealItemExec(action, item);
+}
+
 uint8_t PortXD_RealSelectedItemBall(void* trainer);
 uint8_t fightTrainerIsSelectedItemBall(void* trainer) {
   if (xd::scriptext::sModTwoBalls.load(std::memory_order_relaxed) == 1) return 0;

@@ -345,7 +345,7 @@ bool ReadSpecies(const Tables& t, Species& sp, std::string& error) {
 
 std::vector<uint32_t> NaturalMoves(const Tables& t, uint32_t species, uint32_t level) {
   std::vector<uint32_t> moves;
-  for (uint32_t k = 0; k < 20; k++) {
+  for (uint32_t k = 0; k < xd::learnsets::kMaxEntries; k++) {
     const uint32_t lv = t.Get("pokemon_data", species, "waza.level", k);
     const uint32_t mv = t.Get("pokemon_data", species, "waza.dataId", k);
     if (mv == 0) break;
@@ -670,7 +670,7 @@ std::vector<uint32_t> CoverShadowMoves(const Tables& t, uint32_t species, uint32
   for (uint32_t k = 0; k < needed && k < 4; k++) missing |= moves[k] == 0;
   if (!missing) return added;
   std::vector<uint32_t> below, above;
-  for (uint32_t k = 0; k < 20; k++) {
+  for (uint32_t k = 0; k < xd::learnsets::kMaxEntries; k++) {
     const uint32_t lv = t.Get("pokemon_data", species, "waza.level", k);
     const uint32_t mv = t.Get("pokemon_data", species, "waza.dataId", k);
     if (mv == 0) break;

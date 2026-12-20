@@ -9,7 +9,7 @@
 
 namespace xd::learnsets {
 
-constexpr int kMaxEntries = 20;
+constexpr int kMaxEntries = 64;
 constexpr int kLastSpecies = 493;
 
 struct Raw {
