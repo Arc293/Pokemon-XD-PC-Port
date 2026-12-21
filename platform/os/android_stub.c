@@ -322,7 +322,10 @@ static int load_game(void) {
   snprintf(path, sizeof(path), "%s", info.dli_fname);
   slash = strrchr(path, '/');
   if (slash == NULL) return 0;
-  if (sFixedMissing) {
+  // The crash-test APK can contain only the source-built window library.
+  snprintf(slash + 1, sizeof(path) - (size_t)(slash + 1 - path), "libxdgame.so");
+  const int plainAvailable = access(path, R_OK) == 0;
+  if (sFixedMissing || !plainAvailable) {
     snprintf(slash + 1, sizeof(path) - (size_t)(slash + 1 - path), WIN_LIB);
     if (access(path, R_OK) == 0) {
       useWindow = 1;
@@ -330,7 +333,8 @@ static int load_game(void) {
       unsetenv("XD_ANDROID_TAKEOVER");
       unsetenv("XD_ANDROID_EARLY_TAKEN");
       setenv("XD_ANDROID_WINDOW", "1", 1);
-      LOGE("LIBRARY CHOICE: the window library " WIN_LIB " (the fixed GameCube address ranges could not all be taken: see the 'fixed range' lines above)");
+      LOGI("LIBRARY CHOICE: the window library " WIN_LIB " (%s)",
+           plainAvailable ? "fixed address ranges unavailable" : "window-only test package");
     } else {
       LOGE("LIBRARY CHOICE: the fixed ranges are not all ours and this app has no " WIN_LIB " (%s): the plain library, as before", strerror(errno));
     }
