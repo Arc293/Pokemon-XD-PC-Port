@@ -141,6 +141,13 @@ def clang_args(flags, lang, target, extra=()):
                 "-std=c11" if lang == "c" else "-std=c++20", "-fms-extensions", "-fms-compatibility",
                 "-Wno-everything", "-ferror-limit=0", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"]
         args += ["-fms-compatibility-version=19.44"]
+    if "android" in target:
+        # The host libclang must use the Android NDK headers exclusively.
+        for include in flags.get("system_includes", []):
+            directory = Path(include)
+            if directory.name == "include" and directory.parent.name == "usr" and directory.parent.parent.name == "sysroot":
+                args += ["--sysroot=" + str(directory.parent.parent), "-nostdinc"]
+                break
     for d in flags["defines"]:
         args.append("-D" + d)
 
