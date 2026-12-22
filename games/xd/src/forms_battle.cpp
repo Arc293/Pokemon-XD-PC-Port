@@ -717,8 +717,8 @@ int RowState() {
 }
 }
 
-extern "C" int32_t PortXD_RealMenuFightOpenWaza(void* trainer, void* status, uint32_t b, int32_t c);
-extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uint32_t b, int32_t c) {
+extern "C" int32_t PortXD_RealMenuFightOpenWaza(void* trainer, void* status, uintptr_t cursorAddress, int32_t c);
+extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uintptr_t cursorAddress, int32_t c) {
   if (xd::forms::MegaRule() && status != nullptr && !sShifted) {
     void* fop = static_cast<MenuWazaStatus*>(status)->fightOutPokemon;
     const xd::forms::Form* f = fop != nullptr && fightOutPokemonIsGcHeroFightOutPokemon(fop) ? ResolveMega(fop, true) : nullptr;
@@ -738,7 +738,7 @@ extern "C" int32_t menuFightOpenWaza(void* trainer, void* status, uint32_t b, in
       sSpriteTick = sTick.load();
     }
   }
-  return PortXD_RealMenuFightOpenWaza(trainer, status, b, c);
+  return PortXD_RealMenuFightOpenWaza(trainer, status, cursorAddress, c);
 }
 
 extern "C" bool PortXD_MegaRowSprite(void* window, void* sprite, void (*draw)(void*, void*)) {
