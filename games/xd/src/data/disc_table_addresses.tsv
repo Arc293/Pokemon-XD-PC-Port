@@ -937,10 +937,10 @@ table	game/pxdvs/app/reliveHall/reliveHall.cpp	_tempoNormal	0x8041A7D8	0x14
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	_bonusStageBonusTbl	0x8041A7EC	0x28
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::darkRateTbl	0x8041A814	0x50
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2294	0x804E8680	0x8
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2298	0x804E8688	0x6
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl	0x8041A864	0x12
+table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2298	0x804E8688	0x8
+table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl	0x8041A864	0x14
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::tempMaxTbl2317	0x804E8690	0x8
-table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl2	0x8041A878	0x12
+table	game/pxdvs/app/reliveHall/reliveHall.cpp	debugPokemonSetup::dptbl2	0x8041A878	0x14
 table	game/pxdvs/app/reliveHall/reliveHall.cpp	jyoutaiLevel::jyoutai2levelTbl	0x804E8698	0x8
 table	game/pxdvs/app/script/appScript.cpp	emptyPrintBuffer	0x802F4AB8	0x100
 table	game/pxdvs/app/script/objPeople.cpp	_pokeRareCol	0x8040C038	0x48
